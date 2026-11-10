@@ -56,6 +56,8 @@ import EmployeeHeaderCard from '../components/dashboard/EmployeeHeaderCard';
 import DualRoleLandingGate from '../components/dashboard/DualRoleLandingGate';
 import DualRoleHeroCarousel from '../components/dashboard/DualRoleHeroCarousel';
 import TeacherDashboardView from '../components/dashboard/TeacherDashboardView';
+import TeacherDisciplineModal from '../components/dashboard/TeacherDisciplineModal';
+import { StudentDisciplineModal } from '../components/StudentDisciplineModal';
 import TeacherRombelSelectorCard from '../components/dashboard/TeacherRombelSelectorCard';
 import FoundationDashboardView from '../components/dashboard/FoundationDashboardView';
 import StaffDashboardView from '../components/dashboard/StaffDashboardView';
@@ -876,6 +878,8 @@ export default function HomeScreen({ navigation, route }: any) {
     if (!childId) return;
     try {
       setSppLoading(true);
+      setSppBills([]);
+      setSppPaymentInfo(null);
       const res = await mobileApiService.getPortalBills(childId, 1);
       const payload = unwrapApiData<any>(res) || {};
       const rows = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
@@ -886,6 +890,7 @@ export default function HomeScreen({ navigation, route }: any) {
       }
     } catch {
       setSppBills([]);
+      setSppPaymentInfo(null);
     } finally {
       setSppLoading(false);
     }
@@ -1084,6 +1089,8 @@ export default function HomeScreen({ navigation, route }: any) {
   const [activeMenuPage, setActiveMenuPage] = useState(0);
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
   const [showAllMenusModal, setShowAllMenusModal] = useState(false);
+  const [showTeacherDisciplineModal, setShowTeacherDisciplineModal] = useState(false);
+  const [showStudentDisciplineModal, setShowStudentDisciplineModal] = useState(false);
   // Menu Utama aktif secara dinamis untuk peran pendidik (Guru, Musyrif) dan manajemen sekolah
   const isEducatorOrStaff = isTeacherRole(roles) || isMusyrifRole(roles) || isStaffRole(roles) || isPrincipalRole(roles) || isFoundationRole(roles) || isDivisiRole(roles);
   const SHOW_MAIN_MENU = isEducatorOrStaff;
@@ -1617,6 +1624,7 @@ export default function HomeScreen({ navigation, route }: any) {
         ['Materi Belajar', 'book-multiple', '#0D9488', '#E6FFFA', 'Materi', 'materials'],
         ['Tugas Siswa', 'clipboard-text', '#F59E0B', '#FEF9EC', 'Tugas'],
         ['Penilaian & Rapor', 'chart-box', '#10B981', '#E8FAF2', 'Nilai'],
+        ['Tata Tertib & Poin', 'shield-alert-outline', '#EA580C', '#FFF7ED', '__OPEN_DISCIPLINE_MODAL__'],
         ['Tahfizh', 'book-marker', '#2563EB', '#EFF6FF', 'Tahfizh'],
         ['Mutabaah Yaumiyah', 'clipboard-check', '#D97706', '#FEF3C7', 'Mutabaah'],
         ['Buku Penghubung', 'book-open-page-variant', '#8B5CF6', '#F5F3FF', 'Chat'],
@@ -1636,6 +1644,7 @@ export default function HomeScreen({ navigation, route }: any) {
         ['Tugas LMS', 'clipboard-text-outline', '#10B981', '#ECFDF5', 'Tugas'],
         ['Materi Belajar', 'book-open-page-variant', '#0284C7', '#EFF6FF', 'Materi'],
         ['Penilaian & Rapor', 'chart-box-outline', '#8B5CF6', '#F5F3FF', 'Nilai'],
+        ['Tata Tertib & Poin', 'shield-alert-outline', '#E11D48', '#FFF1F2', '__OPEN_STUDENT_DISCIPLINE_MODAL__'],
         ['Tagihan SPP', 'cash-multiple', '#059669', '#ECFDF5', 'Tagihan'],
         ['Tahfizh Al-Qur\'an', 'book-marker', '#059669', '#ECFDF5', 'Tahfizh'],
         ['Mutaba\'ah Yaumiyyah', 'clipboard-check-outline', '#D97706', '#FFFBEB', 'Mutabaah'],
@@ -1658,6 +1667,7 @@ export default function HomeScreen({ navigation, route }: any) {
         ['Tugas LMS', 'clipboard-text-outline', '#10B981', '#ECFDF5', 'Tugas'],
         ['Materi Belajar', 'book-open-page-variant', '#0284C7', '#EFF6FF', 'Materi'],
         ['Penilaian & Rapor', 'chart-box-outline', '#8B5CF6', '#F5F3FF', 'Nilai'],
+        ['Tata Tertib & Poin', 'shield-alert-outline', '#E11D48', '#FFF1F2', '__OPEN_STUDENT_DISCIPLINE_MODAL__'],
         ['Tahfizh Al-Qur\'an', 'book-marker', '#059669', '#ECFDF5', 'Tahfizh'],
         ['Mutaba\'ah Yaumiyyah', 'clipboard-check-outline', '#D97706', '#FFFBEB', 'Mutabaah'],
         ['Buku Hubung', 'notebook-edit-outline', '#E11D48', '#FFF1F2', 'Komentar'],
@@ -1688,6 +1698,7 @@ export default function HomeScreen({ navigation, route }: any) {
         ['Bank Soal', 'database-outline', '#0D9488', '#E6FFFA', 'BankSoal'],
         ['Kisi-kisi', 'file-question', '#EF4444', '#FEF2F2', 'KisiKisi'],
         ['Nilai Siswa', 'chart-box', '#10B981', '#E8FAF2', 'Nilai'],
+        ['Tata Tertib & Poin', 'shield-alert-outline', '#E11D48', '#FFF1F2', '__OPEN_DISCIPLINE_MODAL__'],
         ['Catatan Siswa', 'book-open-page-variant', '#8B5CF6', '#F5F3FF', 'Komentar'],
         ['Tagihan Siswa', 'cash-multiple', '#E11D48', '#FFF1F2', 'Tagihan'],
         ['Kalender', 'calendar-month', '#2563EB', '#EFF6FF', 'Kalender'],
@@ -1746,6 +1757,14 @@ export default function HomeScreen({ navigation, route }: any) {
 
   const handleMenuNavigation = useCallback(
     (route: string, tabKey?: string) => {
+      if (route === '__OPEN_DISCIPLINE_MODAL__' || route === '__OPEN_STUDENT_DISCIPLINE_MODAL__' || route === '__DISCIPLINE__') {
+        if (parent || student) {
+          setShowStudentDisciplineModal(true);
+        } else {
+          setShowTeacherDisciplineModal(true);
+        }
+        return;
+      }
       if (route === '__OPEN_MODAL__' || route === 'Lihat Semua') {
         setShowAllMenusModal(true);
         return;
@@ -4186,6 +4205,8 @@ export default function HomeScreen({ navigation, route }: any) {
             announcements={announcements}
             topInset={topInset}
             unreadNotificationCount={unreadNotificationCount}
+            onOpenDiscipline={() => setShowTeacherDisciplineModal(true)}
+            onOpenAllMenus={() => setShowAllMenusModal(true)}
           />
         ) : principal ? (
           /* ============================================================ */
@@ -6984,10 +7005,22 @@ export default function HomeScreen({ navigation, route }: any) {
                 const targetChild = parentChildren.find(
                   (c) => String(c.id || c.student_id) === String(sppSelectedChildId)
                 ) || parentChildren[0];
-                const studentName = targetChild?.nama_lengkap || targetChild?.name || 'Ananda';
-                const studentNis = targetChild?.nis || '';
-                const cleanNis = String(studentNis).replace(/\D/g, '');
-                const vaNumber = sppPaymentInfo?.student_va || (cleanNis ? `9023${cleanNis}` : null);
+                const studentName = targetChild?.nama_lengkap || targetChild?.name || targetChild?.full_name || 'Ananda';
+                const targetMeta = targetChild?.metadata || {};
+                const targetPembiayaan = targetMeta?.pembiayaan || {};
+                const rawId =
+                  targetMeta?.nis_pembayaran ||
+                  targetPembiayaan?.nip_pembayaran ||
+                  targetPembiayaan?.nis_pembayaran ||
+                  targetMeta?.no_pendaftaran ||
+                  targetChild?.nis ||
+                  '';
+                const cleanId = String(rawId).replace(/\D/g, '');
+                const bsiPrefix = sppPaymentInfo?.va_biller_code || '9023';
+                const fallbackVa = cleanId
+                  ? (cleanId.startsWith(bsiPrefix) ? cleanId : `${bsiPrefix}${cleanId}`)
+                  : null;
+                const vaNumber = sppPaymentInfo?.student_va || fallbackVa;
                 const bankName = sppPaymentInfo?.va_bank_name || 'Bank Syariah Indonesia (BSI)';
 
                 if (!vaNumber) return null;
@@ -7195,22 +7228,24 @@ export default function HomeScreen({ navigation, route }: any) {
                         <View
                           key={String(b.id || bIdx)}
                           style={{
-                            backgroundColor: '#FFFFFF',
+                            backgroundColor: isPaid ? '#F0FDF4' : '#FFFBEB',
                             borderRadius: 16,
                             padding: 14,
                             borderWidth: 1.5,
-                            borderColor: isPaid ? '#A7F3D0' : '#FED7AA',
-                            shadowColor: '#000',
-                            shadowOffset: { width: 0, height: 1 },
-                            shadowOpacity: 0.05,
+                            borderColor: isPaid ? '#86EFAC' : '#FDE68A',
+                            borderLeftWidth: 4.5,
+                            borderLeftColor: isPaid ? '#059669' : '#D97706',
+                            shadowColor: isPaid ? '#047857' : '#B45309',
+                            shadowOffset: { width: 0, height: 1.5 },
+                            shadowOpacity: 0.06,
                             shadowRadius: 3,
                             elevation: 1,
                           }}
                         >
                           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                              <View style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 }}>
-                                <Text style={{ fontSize: 10, fontWeight: '700', color: '#047857' }}>
+                              <View style={{ backgroundColor: isPaid ? '#DCFCE7' : '#FEF3C7', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 }}>
+                                <Text style={{ fontSize: 10, fontWeight: '700', color: isPaid ? '#047857' : '#B45309' }}>
                                   {b.fee_category?.name || 'SPP'}
                                 </Text>
                               </View>
@@ -7222,7 +7257,9 @@ export default function HomeScreen({ navigation, route }: any) {
 
                             <View
                               style={{
-                                backgroundColor: isPaid ? '#ECFDF5' : '#FFF7ED',
+                                backgroundColor: isPaid ? '#D1FAE5' : '#FEF3C7',
+                                borderWidth: 1,
+                                borderColor: isPaid ? '#A7F3D0' : '#FDE68A',
                                 paddingHorizontal: 8,
                                 paddingVertical: 3,
                                 borderRadius: 8,
@@ -7234,23 +7271,23 @@ export default function HomeScreen({ navigation, route }: any) {
                               <MaterialCommunityIcons
                                 name={isPaid ? 'check-decagram' : 'clock-outline'}
                                 size={12}
-                                color={isPaid ? '#047857' : '#EA580C'}
+                                color={isPaid ? '#047857' : '#B45309'}
                               />
-                              <Text style={{ fontSize: 10, fontWeight: '800', color: isPaid ? '#047857' : '#EA580C' }}>
+                              <Text style={{ fontSize: 10, fontWeight: '800', color: isPaid ? '#047857' : '#B45309' }}>
                                 {isPaid ? 'LUNAS' : 'BELUM LUNAS'}
                               </Text>
                             </View>
                           </View>
 
-                          <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A', marginTop: 4 }}>
+                          <Text style={{ fontSize: 13.5, fontWeight: '800', color: isPaid ? '#064E3B' : '#1E293B', marginTop: 4 }}>
                             {b.title}
                           </Text>
 
                           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-                            <Text style={{ fontSize: 11, color: '#64748B' }}>
+                            <Text style={{ fontSize: 11, color: isPaid ? '#047857' : '#92400E' }}>
                               Jatuh tempo: {b.due_date ? String(b.due_date).substring(0, 10) : '-'}
                             </Text>
-                            <Text style={{ fontSize: 14, fontWeight: '900', color: '#004D32' }}>
+                            <Text style={{ fontSize: 14, fontWeight: '900', color: isPaid ? '#047857' : '#B45309' }}>
                               {formatRp(Number(b.amount || 0))}
                             </Text>
                           </View>
@@ -7261,6 +7298,53 @@ export default function HomeScreen({ navigation, route }: any) {
                 );
               })()}
             </ScrollView>
+
+            {/* FOOTER CTA: MENUJU LAYANAN PEMBAYARAN VA */}
+            <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderColor: '#F1F5F9' }}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  const targetChild = parentChildren.find(
+                    (c) => String(c.id || c.student_id) === String(sppSelectedChildId)
+                  ) || parentChildren[0];
+                  const childId = targetChild?.id || targetChild?.student_id;
+                  setShowSppModal(false);
+                  navigation?.navigate('Tagihan', {
+                    child_id: childId ? String(childId) : undefined,
+                    student_id: childId ? String(childId) : undefined,
+                  });
+                }}
+                style={{
+                  borderRadius: 14,
+                  overflow: 'hidden',
+                  shadowColor: '#059669',
+                  shadowOffset: { width: 0, height: 3 },
+                  shadowOpacity: 0.25,
+                  shadowRadius: 5,
+                  elevation: 3,
+                }}
+              >
+                <LinearGradient
+                  colors={['#059669', '#047857', '#004D32']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    paddingVertical: 13,
+                    paddingHorizontal: 16,
+                  }}
+                >
+                  <MaterialCommunityIcons name="credit-card-outline" size={18} color="#FFFFFF" />
+                  <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#FFFFFF' }}>
+                    Buka Layanan Pembayaran VA (BSI / Nagari)
+                  </Text>
+                  <MaterialCommunityIcons name="chevron-right" size={18} color="#FFFFFF" />
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -8249,6 +8333,23 @@ export default function HomeScreen({ navigation, route }: any) {
           </View>
         </View>
       </Modal>
+
+      {/* ============================================================ */}
+      {/* MODAL: Tata Tertib & Poin Siswa (Guru / Pendidik)             */}
+      {/* ============================================================ */}
+      <TeacherDisciplineModal
+        visible={showTeacherDisciplineModal}
+        onClose={() => setShowTeacherDisciplineModal(false)}
+      />
+
+      {/* ============================================================ */}
+      {/* MODAL: Tata Tertib & Poin Siswa (Orang Tua / Santri)          */}
+      {/* ============================================================ */}
+      <StudentDisciplineModal
+        visible={showStudentDisciplineModal}
+        student={parentChildren[activeChildIndex] || parentChildren[0] || null}
+        onClose={() => setShowStudentDisciplineModal(false)}
+      />
 
       {/* ============================================================ */}
       {/* MODAL: Tugas Terbaru                                         */}

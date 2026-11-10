@@ -54,29 +54,29 @@ export const SERVER_PRESETS: ServerPreset[] = [
   },
   {
     id: 'staging',
-    title: 'Server Staging (Uji Coba)',
-    subtitle: 'Server simulasi & validasi fitur baru',
-    badge: 'STAGING',
+    title: 'Server Demo (Dareliman)',
+    subtitle: 'Server uji coba online resmi dareliman.sch.id',
+    badge: 'DEMO',
     badgeColor: '#D97706', // Amber
     icon: 'test-tube',
     getUrl: () => {
       return (
         process.env.EXPO_PUBLIC_STAGING_API_URL?.trim() ||
-        'https://staging-simsit.sekolah.sch.id/api'
+        'https://demoapi.dareliman.sch.id/api'
       );
     },
   },
   {
     id: 'production',
     title: 'Server Live (Production)',
-    subtitle: 'Server operasional resmi sekolah',
+    subtitle: 'Server operasional resmi dareliman.sch.id',
     badge: 'LIVE',
     badgeColor: '#059669', // Emerald
     icon: 'shield-check',
     getUrl: () => {
       return (
         process.env.EXPO_PUBLIC_PROD_API_URL?.trim() ||
-        'https://simsit.sekolah.sch.id/api'
+        'https://demoapi.dareliman.sch.id/api'
       );
     },
   },
@@ -105,7 +105,7 @@ interface ServerConfigState {
 }
 
 export const useServerConfigStore = create<ServerConfigState>((set, get) => ({
-  currentEnv: 'local',
+  currentEnv: API_BASE_URL.includes('demoapi') ? 'staging' : 'local',
   activeUrl: API_BASE_URL,
   customUrl: '',
   isTesting: false,
@@ -113,31 +113,12 @@ export const useServerConfigStore = create<ServerConfigState>((set, get) => ({
   isHydrated: false,
 
   hydrate: async () => {
-    try {
-      const stored = await AsyncStorage.getItem(SERVER_STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed.activeUrl) {
-          try {
-            setActiveBaseUrl(parsed.activeUrl);
-            set({
-              currentEnv: parsed.currentEnv || 'local',
-              activeUrl: parsed.activeUrl,
-              customUrl: parsed.customUrl || '',
-              isHydrated: true,
-            });
-            return;
-          } catch {
-            // Jika URL tersimpan tidak valid, abaikan dan gunakan default
-          }
-        }
-      }
-    } catch {
-      // Abaikan kegagalan baca AsyncStorage
-    }
-
+    const env: ServerEnvironment = API_BASE_URL.includes('demoapi') ? 'staging' : 'local';
+    setActiveBaseUrl(API_BASE_URL);
     set({
-      activeUrl: getActiveBaseUrl(),
+      currentEnv: env,
+      activeUrl: API_BASE_URL,
+      customUrl: '',
       isHydrated: true,
     });
   },

@@ -558,7 +558,6 @@ const styles = StyleSheet.create({
   stickyTitleText: {
     fontSize: 15,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
     letterSpacing: -0.2,
   },

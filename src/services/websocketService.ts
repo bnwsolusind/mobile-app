@@ -32,8 +32,18 @@ class RealtimeWebSocketService {
    * Derive WebSocket URL from API_BASE_URL
    */
   private getWebSocketUrl(): string {
+    const configuredWsUrl = process.env.EXPO_PUBLIC_WS_URL?.trim();
+    if (configuredWsUrl) {
+      return configuredWsUrl;
+    }
+
     try {
       const url = new URL(API_BASE_URL);
+      // Auto-route production/staging subdomain to dedicated WebSocket Gateway
+      if (url.hostname.includes('dareliman.sch.id')) {
+        return 'wss://ws.dareliman.sch.id';
+      }
+
       const protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
       const hostname = url.hostname;
       const port = process.env.EXPO_PUBLIC_WS_PORT || '6001';

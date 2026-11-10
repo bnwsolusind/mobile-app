@@ -15,6 +15,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { mobileApiService, unwrapApiData } from '../../services/mobileApiService';
 import { getProfileImageUrl, DEFAULT_PARENT_AVATAR } from '../../utils/profile';
 import { useAuthStore } from '../../stores/authStore';
+import DivisiDisciplineModal from './DivisiDisciplineModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -68,6 +69,7 @@ export default function DivisiHomeScreenView({
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<any>(null);
   const [empDashboardStats, setEmpDashboardStats] = useState<any>(null);
   const [studentDashboardStats, setStudentDashboardStats] = useState<any>(null);
+  const [isDisciplineModalOpen, setIsDisciplineModalOpen] = useState(false);
 
   // Sinkronisasi data dinamis dari backend tanpa mock
   useEffect(() => {
@@ -225,15 +227,15 @@ export default function DivisiHomeScreenView({
       route: 'PresensiMandiriStaff',
     },
     {
-      id: 'presensi_gerbang',
-      label: 'Presensi Gerbang',
-      icon: 'gate' as const,
-      color: '#EA580C',
+      id: 'supervisi_disiplin',
+      label: 'Supervisi Disiplin',
+      icon: 'shield-alert-outline' as const,
+      color: '#D97706',
       cardBg: '#FFFBEB',
       cardBorder: '#FDE68A',
       iconBg: '#FEF3C7',
       textColor: '#92400E',
-      route: 'Absensi',
+      action: () => setIsDisciplineModalOpen(true),
     },
     {
       id: 'kalender_pendidikan',
@@ -742,7 +744,102 @@ export default function DivisiHomeScreenView({
           </LinearGradient>
         </View>
 
-        {/* ── 4. PENGUMUMAN & INFORMASI RESMI ── */}
+        {/* ── 4. SUPERVISI KEDISIPLINAN & BENCHMARKING SP ANTAR-UNIT (STANDAR TU) ── */}
+        <View style={[styles.sectionCard, { borderColor: '#FDE68A' }]}>
+          <LinearGradient
+            colors={['#D97706', '#F59E0B', '#B45309']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.cardTopAccentBar}
+          />
+          <LinearGradient
+            colors={['#FFFBEB', '#FFFFFF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 0.3 }}
+            style={styles.sectionCardInner}
+          >
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.sectionTitleWithIcon}>
+                <View style={[styles.sectionIconBadgeRound, { backgroundColor: '#FEF3C7' }]}>
+                  <MaterialCommunityIcons name="shield-alert-outline" size={17} color="#D97706" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text numberOfLines={1} style={styles.sectionTitleBold}>Supervisi Disiplin & SP Antar-Unit</Text>
+                    <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, marginLeft: 6 }}>
+                      <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#B45309' }}>6 UNIT</Text>
+                    </View>
+                  </View>
+                  <Text numberOfLines={1} style={styles.sectionSubtitleText}>
+                    Benchmarking kepatuhan adab & audit penerbitan SP santri
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => setIsDisciplineModalOpen(true)}
+                style={[styles.kpiHeaderLinkBtn, { backgroundColor: '#FEF3C7' }]}
+              >
+                <Text style={[styles.kpiHeaderLinkText, { color: '#B45309' }]}>Buka Supervisi</Text>
+                <MaterialCommunityIcons name="chevron-right" size={13} color="#B45309" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={{
+              flexDirection: 'row',
+              backgroundColor: '#FFFFFF',
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: '#FDE68A',
+              padding: 12,
+              marginTop: 10,
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                <View style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  backgroundColor: '#FEF3C7',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginRight: 10,
+                }}>
+                  <MaterialCommunityIcons name="domain" size={20} color="#D97706" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: '#92400E' }}>
+                    Audit Kepatuhan & Kluster Kasus
+                  </Text>
+                  <Text style={{ fontSize: 11, color: '#78350F', marginTop: 1 }}>
+                    Deteksi santri &ge;100 poin tanpa SP & komparasi TK s.d. Ponpes
+                  </Text>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => setIsDisciplineModalOpen(true)}
+                style={{
+                  backgroundColor: '#D97706',
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  borderRadius: 8,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF', marginRight: 4 }}>
+                  Audit Unit
+                </Text>
+                <MaterialCommunityIcons name="arrow-right" size={14} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          </LinearGradient>
+        </View>
+
+        {/* ── 5. PENGUMUMAN & INFORMASI RESMI ── */}
         <View style={[styles.sectionCard, styles.announcementSectionCard]}>
           <LinearGradient
             colors={['#E11D48', '#FB7185', '#F43F5E']}
@@ -898,6 +995,12 @@ export default function DivisiHomeScreenView({
 
         <View style={{ height: 40 }} />
       </ScrollView>
+
+      {/* ── MODAL SUPERVISI DISIPLIN & AUDIT SP DIVISI PENDIDIKAN (STANDAR TU) ── */}
+      <DivisiDisciplineModal
+        visible={isDisciplineModalOpen}
+        onClose={() => setIsDisciplineModalOpen(false)}
+      />
 
       {/* ── MODAL BACA PENGUMUMAN ── */}
       {selectedAnnouncement && (

@@ -35,6 +35,7 @@ import {
 } from '../utils/profile';
 import AppFeedbackModal, { FeedbackType } from '../components/AppFeedbackModal';
 import EmptyStateCard from '../components/EmptyStateCard';
+import TeacherDisciplineModal from '../components/dashboard/TeacherDisciplineModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const HEADER_MOSQUE_BG = require('../../assets/header_mosque_bg.png');
@@ -125,6 +126,8 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
   const [form, setForm] = useState<FormState>({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [disciplineModalVisible, setDisciplineModalVisible] = useState(false);
+  const [selectedDisciplineStudentId, setSelectedDisciplineStudentId] = useState<string | undefined>(undefined);
   const [feedbackModal, setFeedbackModal] = useState<{
     visible: boolean;
     type?: FeedbackType;
@@ -1497,8 +1500,21 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                 <MaterialCommunityIcons name="account-group" size={20} color="#059669" />
                 <Text style={styles.sectionTitleText}>Siswa Bimbingan & Mengajar</Text>
               </View>
-              <View style={styles.countBadge}>
-                <Text style={styles.countBadgeText}>{filteredStudents.length} Santri</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    setSelectedDisciplineStudentId(undefined);
+                    setDisciplineModalVisible(true);
+                  }}
+                  style={[styles.countBadge, { backgroundColor: '#FFF7ED', borderColor: '#FDBA74', borderWidth: 1, flexDirection: 'row', gap: 4 }]}
+                >
+                  <MaterialCommunityIcons name="scale-balance" size={13} color="#EA580C" />
+                  <Text style={[styles.countBadgeText, { color: '#C2410C' }]}>+ Tata Tertib</Text>
+                </TouchableOpacity>
+                <View style={styles.countBadge}>
+                  <Text style={styles.countBadgeText}>{filteredStudents.length} Santri</Text>
+                </View>
               </View>
             </View>
 
@@ -1645,15 +1661,30 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                       </View>
 
                       {canNote && (
-                        <TouchableOpacity
-                          activeOpacity={0.8}
-                          onPress={() => openNote(st)}
-                          style={styles.addNoteActionBtn}
-                          accessibilityLabel={`Beri catatan evaluasi untuk ${sName}`}
-                        >
-                          <MaterialCommunityIcons name="notebook-plus-outline" size={15} color="#047857" />
-                          <Text style={styles.addNoteActionBtnText}>+ Catatan Evaluasi</Text>
-                        </TouchableOpacity>
+                        <View style={{ flexDirection: 'row', gap: 6 }}>
+                          <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={() => {
+                              setSelectedDisciplineStudentId(String(st.id));
+                              setDisciplineModalVisible(true);
+                            }}
+                            style={[styles.addNoteActionBtn, { backgroundColor: '#FFF7ED', borderColor: '#FDBA74' }]}
+                            accessibilityLabel={`Catat tata tertib / poin untuk ${sName}`}
+                          >
+                            <MaterialCommunityIcons name="scale-balance" size={14} color="#EA580C" />
+                            <Text style={[styles.addNoteActionBtnText, { color: '#C2410C' }]}>+ Tata Tertib</Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={() => openNote(st)}
+                            style={styles.addNoteActionBtn}
+                            accessibilityLabel={`Beri catatan evaluasi untuk ${sName}`}
+                          >
+                            <MaterialCommunityIcons name="notebook-plus-outline" size={15} color="#047857" />
+                            <Text style={styles.addNoteActionBtnText}>+ Catatan</Text>
+                          </TouchableOpacity>
+                        </View>
                       )}
                     </View>
                   </View>
@@ -3371,6 +3402,24 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
           onClose={() => setFeedbackModal(null)}
         />
       )}
+
+      {/* Modal Tata Tertib & Poin Siswa (122 Regulasi Resmi TU) */}
+      <TeacherDisciplineModal
+        visible={disciplineModalVisible}
+        onClose={() => {
+          setDisciplineModalVisible(false);
+          setSelectedDisciplineStudentId(undefined);
+        }}
+        initialStudentId={selectedDisciplineStudentId}
+        onSuccess={(msg) => {
+          setFeedbackModal({
+            visible: true,
+            type: 'success',
+            title: 'Berhasil Dicatat',
+            message: msg,
+          });
+        }}
+      />
     </View>
   );
 }

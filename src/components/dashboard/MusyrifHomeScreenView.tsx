@@ -16,6 +16,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getProfileImageUrl, DEFAULT_PARENT_AVATAR } from '../../utils/profile';
 import { resolveUnitName } from '../../utils/employeeUtils';
+import MusyrifDisciplineModal from './MusyrifDisciplineModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const KPI_CARD_WIDTH = Math.min(SCREEN_WIDTH - 44, 340);
@@ -94,6 +95,7 @@ export default function MusyrifHomeScreenView({
   onSwitchDualRole,
 }: MusyrifHomeScreenViewProps) {
   const [showAllMenusModal, setShowAllMenusModal] = useState(false);
+  const [showDisciplineModal, setShowDisciplineModal] = useState(false);
   const [menuSearchQuery, setMenuSearchQuery] = useState('');
   const [avatarError, setAvatarError] = useState(false);
   const [activeKpiSlide, setActiveKpiSlide] = useState(0);
@@ -342,13 +344,13 @@ export default function MusyrifHomeScreenView({
       route: 'Quran',
     },
     {
-      id: 'doa',
-      label: 'Doa & Dzikir',
-      subtitle: 'Al-Ma\'tsurat & Doa',
-      icon: 'hands-pray' as const,
-      color: '#F97316',
+      id: 'poin_disiplin',
+      label: 'Poin Disiplin',
+      subtitle: 'Sanksi & Prestasi',
+      icon: 'shield-alert-outline' as const,
+      color: '#EA580C',
       bgPastel: '#FFF7ED',
-      route: 'DoaDzikir',
+      route: '__OPEN_DISCIPLINE_MODAL__',
     },
     {
       id: 'semua_menu',
@@ -371,6 +373,7 @@ export default function MusyrifHomeScreenView({
         { label: 'Izin Santri', icon: 'card-account-details-outline' as const, color: '#EF4444', bg: '#FEF2F2', route: 'Perizinan', tab: 'asrama', desc: 'Izin kepulangan, keluar darurat & sakit' },
         { label: 'Mutaba\'ah Asrama', icon: 'clipboard-check' as const, color: '#D97706', bg: '#FEF9EC', route: 'Mutabaah', desc: 'Pemantauan ibadah & kebersihan kamar santri' },
         { label: 'Setoran Tahfizh', icon: 'book-marker' as const, color: '#2563EB', bg: '#EFF6FF', route: 'Tahfizh', desc: 'Pencatatan setoran hafalan & ujian tasmi\'' },
+        { label: 'Poin Kedisiplinan', icon: 'shield-alert-outline' as const, color: '#EA580C', bg: '#FFF7ED', route: '__OPEN_DISCIPLINE_MODAL__', desc: 'Pencatatan sanksi pelanggaran & prestasi santri' },
       ],
     },
     {
@@ -410,6 +413,10 @@ export default function MusyrifHomeScreenView({
   const handleMenuPress = (route: string, tab?: string) => {
     if (route === '__OPEN_MODAL__') {
       setShowAllMenusModal(true);
+      return;
+    }
+    if (route === '__OPEN_DISCIPLINE_MODAL__') {
+      setShowDisciplineModal(true);
       return;
     }
     if (tab) {
@@ -933,6 +940,12 @@ export default function MusyrifHomeScreenView({
           </ScrollView>
         </View>
       </Modal>
+
+      {/* ── Modal Transaksi Poin Kedisiplinan Santri (Sanksi & Prestasi Tata Tertib TU) ── */}
+      <MusyrifDisciplineModal
+        visible={showDisciplineModal}
+        onClose={() => setShowDisciplineModal(false)}
+      />
     </View>
   );
 }

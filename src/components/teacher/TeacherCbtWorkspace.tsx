@@ -2556,7 +2556,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: '#FFFFFF',
-    fontFamily: 'Poppins_700Bold',
   },
   actionBtnOutline: {
     flexDirection: 'row',
@@ -2572,7 +2571,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: '#0E5C44',
-    fontFamily: 'Poppins_700Bold',
   },
   // ── Search & Dropdown Filters ──
   containerBlock: {
@@ -2917,7 +2915,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     color: '#FFFFFF',
-    fontFamily: 'Poppins_700Bold',
   },
   coloredModalSub: {
     fontSize: 11,

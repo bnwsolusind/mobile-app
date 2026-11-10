@@ -144,6 +144,8 @@ interface GradeRow {
   nilai_uts: string;
   nilai_uas: string;
   nilai_akhir: string;
+  catatan?: string;
+  notes?: string;
 }
 
 interface TeacherGradeWorkspaceProps {
@@ -226,6 +228,7 @@ export default function TeacherGradeWorkspace({
   const [editKuis, setEditKuis] = useState<string>('');
   const [editUts, setEditUts] = useState<string>('');
   const [editUas, setEditUas] = useState<string>('');
+  const [editCatatan, setEditCatatan] = useState<string>('');
 
   // Feedback Notification Modal
   const [feedback, setFeedback] = useState<{
@@ -306,6 +309,7 @@ export default function TeacherGradeWorkspace({
         const uts = existing.score_midterm ?? existing.nilai_uts ?? '';
         const uas = existing.score_final ?? existing.nilai_uas ?? '';
         const akhir = existing.final_score ?? existing.nilai_akhir ?? '';
+        const catatan = existing.notes ?? existing.catatan ?? existing.metadata?.notes ?? '';
 
         return {
           student_id: sid,
@@ -316,6 +320,8 @@ export default function TeacherGradeWorkspace({
           nilai_uts: uts !== '' ? String(uts) : '',
           nilai_uas: uas !== '' ? String(uas) : '',
           nilai_akhir: akhir !== '' ? String(akhir) : '',
+          catatan: catatan ? String(catatan) : '',
+          notes: catatan ? String(catatan) : '',
         };
       });
 
@@ -412,6 +418,7 @@ export default function TeacherGradeWorkspace({
     setEditKuis(row.nilai_kuis);
     setEditUts(row.nilai_uts);
     setEditUas(row.nilai_uas);
+    setEditCatatan(row.catatan || row.notes || '');
   };
 
   // Apply single student edit
@@ -428,6 +435,8 @@ export default function TeacherGradeWorkspace({
               nilai_uts: editUts,
               nilai_uas: editUas,
               nilai_akhir: finalScore,
+              catatan: editCatatan,
+              notes: editCatatan,
             }
           : r
       )
@@ -455,6 +464,8 @@ export default function TeacherGradeWorkspace({
         score_final: r.nilai_uas !== '' ? parseFloat(r.nilai_uas) : null,
         nilai_akhir: r.nilai_akhir !== '' ? parseFloat(r.nilai_akhir) : null,
         final_score: r.nilai_akhir !== '' ? parseFloat(r.nilai_akhir) : null,
+        catatan: r.catatan || r.notes || '',
+        notes: r.catatan || r.notes || '',
       }));
 
       await mobileApiService.saveTeacherGrades({
@@ -951,6 +962,16 @@ export default function TeacherGradeWorkspace({
                       </View>
                     </View>
 
+                    {/* Catatan Guru (Jika Ada) */}
+                    {Boolean(row.catatan || row.notes) && (
+                      <View style={styles.catatanBox}>
+                        <MaterialCommunityIcons name="comment-text-outline" size={13} color="#0D9488" style={{ marginTop: 1 }} />
+                        <Text style={styles.catatanText} numberOfLines={2}>
+                          {row.catatan || row.notes}
+                        </Text>
+                      </View>
+                    )}
+
                     {/* Card Footer Status */}
                     <View style={styles.cardFooter}>
                       {row.nilai_akhir !== '' ? (
@@ -1360,6 +1381,23 @@ export default function TeacherGradeWorkspace({
                 </View>
               );
             })()}
+
+            {/* Input Catatan Penilaian Guru (Feedback / Catatan Rapor) */}
+            <View style={{ marginTop: 10, marginBottom: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 }}>
+                <MaterialCommunityIcons name="comment-edit-outline" size={14} color="#0E5C44" />
+                <Text style={styles.modalInputLabel}>Catatan Penilaian Guru (Feedback / Rapor)</Text>
+              </View>
+              <TextInput
+                value={editCatatan}
+                onChangeText={setEditCatatan}
+                placeholder="Tuliskan evaluasi capaian atau catatan perkembangan santri..."
+                placeholderTextColor="#94A3B8"
+                multiline
+                numberOfLines={3}
+                style={[styles.modalInputBox, { height: 64, textAlignVertical: 'top', paddingTop: 8 }]}
+              />
+            </View>
 
             {/* Actions */}
             <View style={styles.modalActions}>
@@ -2450,5 +2488,23 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '800',
     color: '#FFFFFF',
+  },
+  catatanBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#F0FDFA',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#CCFBF1',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    marginTop: 8,
+    gap: 6,
+  },
+  catatanText: {
+    flex: 1,
+    fontSize: 11,
+    color: '#0F766E',
+    fontStyle: 'italic',
   },
 });

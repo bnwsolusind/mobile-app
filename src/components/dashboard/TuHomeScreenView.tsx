@@ -55,6 +55,8 @@ interface TuHomeScreenViewProps {
   announcements?: any[];
   topInset?: number;
   unreadNotificationCount?: number;
+  onOpenDiscipline?: () => void;
+  onOpenAllMenus?: () => void;
 }
 
 /**
@@ -315,6 +317,8 @@ export default function TuHomeScreenView({
   announcements = [],
   topInset = 0,
   unreadNotificationCount = 0,
+  onOpenDiscipline,
+  onOpenAllMenus,
 }: TuHomeScreenViewProps) {
   const [activeKpiType, setActiveKpiType] = useState<TuKpiType | null>(null);
   const [activeAbsensiTab, setActiveAbsensiTab] = useState<'siswa_hadir' | 'siswa_belum_absen' | 'pegawai'>('siswa_hadir');
@@ -703,6 +707,7 @@ export default function TuHomeScreenView({
         { id: 'pantau_kelas', label: 'Manajemen Rombel & Kenaikan', icon: 'google-classroom', color: '#EA580C', screen: 'PantauKelas' },
         { id: 'alumni', label: 'Kelola Alumni & Mutasi', icon: 'account-switch-outline', color: '#D97706', screen: 'MutasiSiswa' },
         { id: 'tagihan', label: 'Tagihan & SPP Siswa', icon: 'cash-multiple', color: '#E11D48', screen: 'Tagihan' },
+        { id: 'tata_tertib', label: 'Tata Tertib & Poin', icon: 'shield-alert-outline', color: '#E11D48', screen: '__OPEN_DISCIPLINE_MODAL__' },
         { id: 'komentar', label: 'Catatan & Surat Siswa', icon: 'book-open-page-variant', color: '#8B5CF6', screen: 'Komentar' },
       ],
     },
@@ -759,6 +764,17 @@ export default function TuHomeScreenView({
       case 'jadwal_kbm':
         navigation?.navigate('Jadwal');
         break;
+      case 'tata_tertib':
+        if (onOpenDiscipline) {
+          onOpenDiscipline();
+        } else {
+          try {
+            navigation?.navigate('TataTertib' as any);
+          } catch {
+            navigation?.navigate('Lainnya');
+          }
+        }
+        break;
       case 'laporan_nilai':
         navigation?.navigate('Nilai');
         break;
@@ -771,6 +787,14 @@ export default function TuHomeScreenView({
     setShowAllMenusModal(false);
     setTimeout(() => {
       try {
+        if (screen === '__OPEN_DISCIPLINE_MODAL__') {
+          if (onOpenDiscipline) {
+            onOpenDiscipline();
+          } else {
+            navigation?.navigate('TataTertib' as any);
+          }
+          return;
+        }
         if (params) {
           navigation?.navigate(screen, params);
         } else {
@@ -1166,16 +1190,16 @@ export default function TuHomeScreenView({
             <Text style={styles.menuItemLabel}>Surat & Dokumen</Text>
           </TouchableOpacity>
 
-          {/* 6. Jadwal & KBM */}
+          {/* 6. Tata Tertib & Poin */}
           <TouchableOpacity
             activeOpacity={0.8}
-            onPress={() => handleMenuClick('jadwal_kbm')}
+            onPress={() => handleMenuClick('tata_tertib')}
             style={styles.menuItemCard}
           >
-            <View style={[styles.menuIconWrap, { backgroundColor: '#F0F9FF' }]}>
-              <MaterialCommunityIcons name="calendar-clock-outline" size={24} color="#0284C7" />
+            <View style={[styles.menuIconWrap, { backgroundColor: '#FFF1F2' }]}>
+              <MaterialCommunityIcons name="shield-alert-outline" size={24} color="#E11D48" />
             </View>
-            <Text style={styles.menuItemLabel}>Jadwal & KBM</Text>
+            <Text style={styles.menuItemLabel}>Tata Tertib & Poin</Text>
           </TouchableOpacity>
 
           {/* 7. Laporan Nilai */}

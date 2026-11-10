@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import DivisiDisciplineModal from './DivisiDisciplineModal';
 
 interface FoundationDashboardViewProps {
   dashboard: Record<string, any>;
@@ -17,6 +18,7 @@ export default function FoundationDashboardView({
   dashboard,
   navigation,
 }: FoundationDashboardViewProps) {
+  const [isDisciplineModalOpen, setIsDisciplineModalOpen] = useState(false);
   const data = dashboard?.overview || dashboard?.data || dashboard || {};
   const totalStudents = data?.total_students ?? dashboard?.total_students ?? data?.totalStudents ?? '-';
   const totalEmployees = data?.total_employees ?? dashboard?.total_employees ?? data?.totalEmployees ?? '-';
@@ -145,6 +147,67 @@ export default function FoundationDashboardView({
         </TouchableOpacity>
       </View>
 
+      {/* 2.5 Executive Disiplin & SP Alert/Card */}
+      <TouchableOpacity
+        activeOpacity={0.88}
+        onPress={() => setIsDisciplineModalOpen(true)}
+        style={{
+          backgroundColor: '#FFFBEB',
+          borderRadius: 20,
+          borderWidth: 1.5,
+          borderColor: '#FDE68A',
+          padding: 14,
+          marginBottom: 16,
+          shadowColor: '#D97706',
+          shadowOffset: { width: 0, height: 3 },
+          shadowOpacity: 0.08,
+          shadowRadius: 6,
+          elevation: 2,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 10 }}>
+            <View style={{
+              width: 42,
+              height: 42,
+              borderRadius: 12,
+              backgroundColor: '#FEF3C7',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginRight: 12,
+            }}>
+              <MaterialCommunityIcons name="shield-alert-outline" size={22} color="#D97706" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#92400E' }}>
+                  Supervisi Disiplin & SP Yayasan
+                </Text>
+                <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, marginLeft: 6 }}>
+                  <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#B45309' }}>6 UNIT</Text>
+                </View>
+              </View>
+              <Text style={{ fontSize: 11, color: '#78350F', marginTop: 2 }}>
+                Monitoring eskalasi SP, akumulasi pelanggaran & kepatuhan adab
+              </Text>
+            </View>
+          </View>
+          <View style={{
+            backgroundColor: '#D97706',
+            paddingHorizontal: 12,
+            paddingVertical: 7,
+            borderRadius: 10,
+            flexDirection: 'row',
+            alignItems: 'center',
+          }}>
+            <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF', marginRight: 4 }}>
+              Audit
+            </Text>
+            <MaterialCommunityIcons name="chevron-right" size={14} color="#FFFFFF" />
+          </View>
+        </View>
+      </TouchableOpacity>
+
       {/* 3. Quick Controls */}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeaderRow}>
@@ -200,6 +263,12 @@ export default function FoundationDashboardView({
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Modal Supervisi Disiplin & SP Yayasan */}
+      <DivisiDisciplineModal
+        visible={isDisciplineModalOpen}
+        onClose={() => setIsDisciplineModalOpen(false)}
+      />
     </View>
   );
 }

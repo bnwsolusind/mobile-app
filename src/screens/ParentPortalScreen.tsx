@@ -1784,7 +1784,6 @@ const styles = StyleSheet.create({
   heroModuleTitle: {
     fontSize: 16,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
     textAlign: 'center',
     letterSpacing: -0.2,
@@ -1792,7 +1791,6 @@ const styles = StyleSheet.create({
   heroModuleSubtitle: {
     fontSize: 11.5,
     fontWeight: '600',
-    fontFamily: 'Nunito_600SemiBold',
     color: 'rgba(255, 255, 255, 0.9)',
     textAlign: 'center',
     marginTop: 1,

@@ -5,29 +5,35 @@ Dokumen ini adalah **pedoman baku dan patokan resmi emas (Gold Standard)** untuk
 
 ---
 
-## 📐 1. ATURAN EMAS TIPOGRAFI (TYPOGRAPHY SPECIFICATION)
+## 📐 1. ATURAN EMAS TIPOGRAFI (SENIOR UI/UX TYPOGRAPHY SPECIFICATION)
 
-### A. Skala & Hierarki Font
-Dilarang menggunakan ukuran teks acak atau terlalu kecil. Seluruh teks dalam aplikasi wajib mengikuti skala berikut:
+### A. Skala & Hierarki Font Harmonis (Anti-Faux Bold & Anti-Muddy)
+Seluruh teks dalam aplikasi mobile wajib menggunakan modul token terpusat (`src/constants/typography.ts`) dan komponen universal `<AppText>` (`src/components/common/AppText.tsx`) agar otomatis tersinkronisasi dengan tema Google Fonts (`Poppins`, `Nunito`, atau `System`) yang diatur dari Web Dashboard.
 
-| Token / Role | Font Size | Font Weight | Line Height | Contoh Penggunaan |
+Bobot teks dilunakkan dari angka ekstrem '900'/'800' menjadi rasio kontras visual yang seimbang (Senior Humanist Scale):
+
+| Token / Role | Font Size | Font Weight (Clean OS Scale) | Line Height | Contoh Penggunaan |
 | :--- | :--- | :--- | :--- | :--- |
-| **Display / Hero** | `20px - 22px` | `900` (Black) | `26px - 28px` | Salam Utama Beranda, Header Modal Besar |
-| **Title 1 (Page Title)** | `16px - 17px` | `900` (Black) | `22px` | Judul Halaman di Header Navigasi, Judul Modul Utama |
-| **Title 2 (Card Header)** | `13.5px - 14.5px`| `800` (ExtraBold) | `19px - 20px` | Judul Kartu Penugasan, Judul Card Rekap KPI, Judul Jadwal |
-| **Title 3 (Section / Sub)**| `12.5px - 13px` | `800` (Bold) | `17px - 18px` | Sub-header di dalam Card, Nama Guru, Nama Mapel |
-| **Body (Isi Teks)** | `12px - 12.5px` | `500 - 600` (Medium) | `17px - 18px` | Deskripsi tugas, instruksi, catatan guru, keterangan libur |
-| **Button Text** | `11.5px - 12px` | `800` (ExtraBold) | `16px` | Teks tombol: "Kumpulkan Tugas", "Detail", "Ganti Anak", "Filter" |
-| **Meta / Label / Badge** | `10.5px - 11px` | `700 - 800` (Bold) | `14px - 15px` | Label KPI ("TOTAL TUGAS"), Status Pill ("Terlambat"), Tag Mapel |
-| **Micro Counter / Count** | `9.5px - 10px` | `900` (Black) | `12px` | Badge angka kecil di dalam pill (misal: pill count status filter) |
+| **Display / Hero** | `20px - 21px` | `700` (Bold) | `26px - 27px` | Salam Utama Beranda, Header Modal Besar |
+| **Title 1 (Page Title)** | `16px - 17px` | `700` (Bold) | `22px - 23px` | Judul Halaman di Header Navigasi, Judul Modul Utama |
+| **Title 2 (Card Header)** | `13.5px - 14.5px`| `600` (SemiBold) | `19px - 20px` | Judul Kartu Penugasan, Judul Card Rekap KPI, Judul Jadwal |
+| **Title 3 (Section / Sub)**| `12.5px - 13px` | `600` (SemiBold) | `17px - 18px` | Sub-header di dalam Card, Nama Guru, Nama Mapel |
+| **Body (Isi Teks)** | `12px - 12.5px` | `400` (Regular) / `500` (Medium)| `17px - 18px` | Deskripsi tugas, instruksi, catatan guru, keterangan libur |
+| **Button Text** | `11.5px - 12px` | `600` (SemiBold) | `16px` | Teks tombol: "Kumpulkan Tugas", "Detail", "Ganti Anak", "Filter" |
+| **Meta / Label / Badge** | `10.5px - 11px` | `600` (SemiBold) | `14px - 15px` | Label KPI ("TOTAL TUGAS"), Status Pill ("Terlambat"), Tag Mapel |
+| **Micro Counter / Count** | `10px` | `700` (Bold) | `13px` | Badge angka kecil di dalam pill (misal: pill count status filter) |
+| **Monospace / Code** | `11px - 12px` | `500` (`FONT_FAMILIES.mono`) | `16px` | Nomor VA, Kuitansi, Token, Stempel Waktu Presensi |
+| **Arabic Verse / Surah** | `18px - 24px` | `600 - 700` (`lineHeight: 1.85x`)| `32px - 44px` | Ayat Al-Qur'an, Doa Dzikir, Setoran Tahfizh |
 
 ### B. Golden Rules Kontras & Keterbacaan (Anti-Invisible Text)
-1. **Zero Text Below 10.5px**: Dilarang menggunakan teks di bawah `10.5px` untuk label, subteks, atau metadata penting agar orang tua dan siswa dapat membaca tanpa kendala *outdoor glare*.
+1. **Zero Text Below 10px**: Dilarang menggunakan teks di bawah `10px` (dan minimal `10.5px` untuk metadata utama) agar orang tua dan siswa dapat membaca tanpa kendala *outdoor glare*.
 2. **Jaminan Kontras Tinggi (WCAG AAA)**:
-   - Latar Gelap/Vivid (`#065F46`, `#047857`, `#1E3A8A`, `#7C3AED`): Wajib teks putih murni `#FFFFFF` dengan subteks `#CCFBF1` atau `#BFDBFE`.
+   - Latar Gelap/Vivid (`#064E3B`, `#0D6B42`, `#047857`, `#1E3A8A`, `#7C3AED`): Wajib teks putih murni `#FFFFFF` dengan subteks `#CCFBF1` atau `#BFDBFE`.
    - Latar Terang/Pastel (`#ECFDF5`, `#FFFBEB`, `#FFF1F2`, `#FAF5FF`): Wajib teks gelap pekat semantik (`#065F46`, `#92400E`, `#9F1239`, `#5B21B6`).
    - **DILARANG KERAS** menggunakan teks putih di atas latar putih/mint pucat.
-3. **Truncation & Ellipsis Safety**:
+3. **Komponen Universal `<AppText>`**:
+   - Gunakan `<AppText>` sebagai pengganti `<Text>` standar untuk menjamin pemilihan varian Google Fonts yang tepat di Android tanpa sintetis font yang pecah/kabur.
+4. **Truncation & Ellipsis Safety**:
    - Seluruh judul kartu, nama siswa, nama guru, dan label badge wajib menggunakan `numberOfLines={1}` atau `numberOfLines={2}` dengan `ellipsizeMode="tail"` agar tidak terjadi *text clipping* atau overflow horizontal.
 
 ---

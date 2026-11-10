@@ -74,6 +74,12 @@ export const normalizeApiUrl = (
   return parsed.toString().replace(/\/+$/, '');
 };
 
+/**
+ * Hardcoded API Server Endpoint
+ * Ubah alamat ini di kode jika ingin mengganti target server mobile-app.
+ */
+export const HARDCODED_API_URL = 'https://demoapi.dareliman.sch.id/api';
+
 const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 export const hasConfiguredApiUrl = Boolean(configuredApiUrl);
 
@@ -91,40 +97,21 @@ export const resolveBaseUrlSafe = (): string => {
     if (__DEV__) {
       console.log(`[API] Konfigurasi URL bermasalah, pakai fallback: ${(err as Error)?.message}`);
     }
-    return 'http://127.0.0.1:8000/api';
+    return HARDCODED_API_URL;
   }
 };
 
 export const getBaseUrl = (): string => {
-  if (Platform.OS === 'web' && typeof window !== 'undefined' && window?.location?.hostname) {
-    const host = window.location.hostname;
-    if (host === 'localhost' || host === '127.0.0.1') {
-      return 'http://127.0.0.1:8000/api';
-    }
-  }
-
   if (configuredApiUrl) {
     return normalizeApiUrl(configuredApiUrl);
   }
-
-  const isDev = typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production';
-
-  if (isDev) {
-    return normalizeApiUrl(
-      Platform.OS === 'android'
-        ? 'http://10.0.2.2:8000/api'
-        : 'http://127.0.0.1:8000/api'
-    );
-  }
-
-  throw new Error('EXPO_PUBLIC_API_URL environment variable is required in production');
+  return HARDCODED_API_URL;
 };
 
 export const API_BASE_URL = resolveBaseUrlSafe();
 
 // Deterministic candidate URL policy:
-// If EXPO_PUBLIC_API_URL is explicitly configured, it is the sole source of truth.
-// Runtime failover to other hosts is strictly prohibited when an explicit URL is provided.
+// Hardcoded API URL is the sole source of truth.
 export const getMetroHostIp = (): string | null => {
   try {
     const { NativeModules } = require('react-native');
@@ -143,19 +130,18 @@ export const getMetroHostIp = (): string | null => {
 
 const getCandidateUrls = (): string[] => {
   const isDev = typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production';
-  if (!isDev) {
+  const isLocal = API_BASE_URL.includes('127.0.0.1') || API_BASE_URL.includes('localhost') || API_BASE_URL.includes('10.0.2.2');
+  if (!isDev || !isLocal) {
     return [API_BASE_URL];
   }
 
-  // Development-only fallback candidates
   const metroHostIp = getMetroHostIp();
   const metroApiUrl = metroHostIp ? `http://${metroHostIp}:8000/api` : null;
 
   const rawCandidates: (string | null)[] = [
     API_BASE_URL,
-    'http://localhost:8000/api',
     Platform.OS === 'android' ? 'http://10.0.2.2:8000/api' : 'http://127.0.0.1:8000/api',
-    'http://127.0.0.1:8000/api',
+    'http://localhost:8000/api',
     metroApiUrl,
   ];
 

@@ -16,6 +16,7 @@ import { mobileApiService, unwrapApiData } from '../../services/mobileApiService
 import { getProfileImageUrl, DEFAULT_PARENT_AVATAR } from '../../utils/profile';
 import PrincipalKpiDrilldownModal, { PrincipalKpiType } from './PrincipalKpiDrilldownModal';
 import PrincipalTeacherMonitoringModal from './PrincipalTeacherMonitoringModal';
+import PrincipalDisciplineModal from './PrincipalDisciplineModal';
 
 import { useAuthStore } from '../../stores/authStore';
 import { isDivisiRole } from '../../utils/roles';
@@ -71,24 +72,27 @@ export default function PrincipalHomeScreenView({
   const [avatarError, setAvatarError] = useState(false);
   const [activeKpiModal, setActiveKpiModal] = useState<PrincipalKpiType | null>(null);
   const [isTeacherMonitoringModalOpen, setIsTeacherMonitoringModalOpen] = useState(false);
+  const [isDisciplineModalOpen, setIsDisciplineModalOpen] = useState(false);
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<any | null>(null);
 
   const [empDashboardStats, setEmpDashboardStats] = useState<any>(null);
   const [studentDashboardStats, setStudentDashboardStats] = useState<any>(null);
+
+  const targetUnitId = useMemo(() => (
+    dashboard?.school_info?.id ||
+    dashboard?.data?.school_info?.id ||
+    dashboard?.data?.context?.unit?.id ||
+    dashboard?.context?.unit?.id ||
+    user?.employee?.unit_id ||
+    user?.employee?.education_unit_id ||
+    user?.education_unit?.id
+  ), [dashboard, user]);
 
   // Sinkronisasi data dinamis dari backend tanpa mock
   useEffect(() => {
     let isMounted = true;
     const fetchAuxDashboards = async () => {
       try {
-        const targetUnitId =
-          dashboard?.school_info?.id ||
-          dashboard?.data?.school_info?.id ||
-          dashboard?.data?.context?.unit?.id ||
-          dashboard?.context?.unit?.id ||
-          user?.employee?.unit_id ||
-          user?.employee?.education_unit_id ||
-          user?.education_unit?.id;
 
         const [empRes, studentRes] = await Promise.allSettled([
           mobileApiService.getEmployeeDashboard({
@@ -764,7 +768,102 @@ export default function PrincipalHomeScreenView({
           </LinearGradient>
         </View>
 
-        {/* ── 5. PENGUMUMAN & INFORMASI SEKOLAH ── */}
+        {/* ── 5. RADAR KEDISIPLINAN & SP SANTRI/SISWA (STANDAR RESMI TU) ── */}
+        <View style={[styles.sectionCard, { borderColor: '#FDE68A' }]}>
+          <LinearGradient
+            colors={['#D97706', '#F59E0B', '#B45309']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.cardTopAccentBar}
+          />
+          <LinearGradient
+            colors={['#FFFBEB', '#FFFFFF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 0.3 }}
+            style={styles.sectionCardInner}
+          >
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.sectionTitleWithIcon}>
+                <View style={[styles.sectionIconBadgeRound, { backgroundColor: '#FEF3C7' }]}>
+                  <MaterialCommunityIcons name="shield-alert-outline" size={17} color="#D97706" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text numberOfLines={1} style={styles.sectionTitleBold}>Radar Disiplin & SP Siswa</Text>
+                    <View style={[styles.livePulseBadge, { backgroundColor: '#FEF3C7' }]}>
+                      <Text style={[styles.livePulseText, { color: '#B45309' }]}>STANDAR TU</Text>
+                    </View>
+                  </View>
+                  <Text numberOfLines={1} style={styles.sectionSubtitleText}>
+                    Deteksi dini ambang batas akumulasi sanksi & eskalasi SP
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => setIsDisciplineModalOpen(true)}
+                style={[styles.supervisiHeaderLinkBtn, { backgroundColor: '#FEF3C7' }]}
+              >
+                <Text style={[styles.supervisiHeaderLinkText, { color: '#B45309' }]}>Lihat Radar</Text>
+                <MaterialCommunityIcons name="chevron-right" size={13} color="#B45309" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={{
+              flexDirection: 'row',
+              backgroundColor: '#FFFFFF',
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: '#FDE68A',
+              padding: 12,
+              marginTop: 10,
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                <View style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  backgroundColor: '#FEF3C7',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginRight: 10,
+                }}>
+                  <MaterialCommunityIcons name="scale-balance" size={20} color="#D97706" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: '#92400E' }}>
+                    Pengawasan Perilaku Santri
+                  </Text>
+                  <Text style={{ fontSize: 11, color: '#78350F', marginTop: 1 }}>
+                    Batas peringatan Level 1 s.d. Level 6 (Maks 250 Poin)
+                  </Text>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => setIsDisciplineModalOpen(true)}
+                style={{
+                  backgroundColor: '#D97706',
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  borderRadius: 8,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF', marginRight: 4 }}>
+                  Buka Radar
+                </Text>
+                <MaterialCommunityIcons name="arrow-right" size={14} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          </LinearGradient>
+        </View>
+
+        {/* ── 6. PENGUMUMAN & INFORMASI SEKOLAH ── */}
         <View style={[styles.sectionCard, styles.announcementSectionCard]}>
           <LinearGradient
             colors={['#E11D48', '#FB7185', '#F43F5E']}
@@ -935,6 +1034,14 @@ export default function PrincipalHomeScreenView({
       <PrincipalTeacherMonitoringModal
         visible={isTeacherMonitoringModalOpen}
         onClose={() => setIsTeacherMonitoringModalOpen(false)}
+        unitName={unitName}
+      />
+
+      {/* ── MODAL RADAR KEDISIPLINAN & SP KEPALA SEKOLAH (STANDAR TU) ── */}
+      <PrincipalDisciplineModal
+        visible={isDisciplineModalOpen}
+        onClose={() => setIsDisciplineModalOpen(false)}
+        unitId={targetUnitId ? String(targetUnitId) : undefined}
         unitName={unitName}
       />
 

@@ -54,6 +54,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
   const insets = useSafeAreaInsets();
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? 24 : 0);
   const bottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 36 : 16);
+  const bottomTabHeight = 58 + Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 8);
 
   const user = useAuthStore((state) => state.user);
   const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
@@ -307,6 +308,22 @@ export default function ParentBillsScreen({ route, navigation }: any) {
     return getStudentAttendanceStatus(headerStudent);
   }, [headerStudent]);
 
+  const activeVaNumber = useMemo(() => {
+    if (paymentInfo?.student_va) return paymentInfo.student_va;
+    const meta = headerStudent?.metadata || {};
+    const pemb = meta?.pembiayaan || {};
+    const rawId =
+      meta?.nis_pembayaran ||
+      pemb?.nip_pembayaran ||
+      pemb?.nis_pembayaran ||
+      meta?.no_pendaftaran ||
+      headerStudent?.nis ||
+      '';
+    const clean = String(rawId).replace(/\D/g, '');
+    const prefix = paymentInfo?.va_biller_code || '9023';
+    return clean ? (clean.startsWith(prefix) ? clean : `${prefix}${clean}`) : null;
+  }, [paymentInfo, headerStudent]);
+
   // Back Navigation handler
   const handleBack = () => {
     const handled = useNavigationHistoryStore.getState().goBackDynamic(navigation);
@@ -423,7 +440,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
           style={styles.screen}
           contentContainerStyle={[
             styles.cleanMainScrollContent,
-            { paddingBottom: Math.max(bottomInset + 72, 94) },
+            { paddingBottom: bottomTabHeight + (selectedBillIds.length > 0 ? 110 : 36) },
           ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -588,7 +605,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
               </View>
 
               {/* ── 2. VIRTUAL ACCOUNT BSI ANANDA ── */}
-              {paymentInfo?.student_va ? (
+              {activeVaNumber ? (
                 <View style={styles.vaCardWrapper}>
                   <View style={styles.vaHeaderRow}>
                     <View style={styles.vaBadgePill}>
@@ -603,7 +620,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                         const bankTitle = paymentInfo?.va_bank_name || 'Bank Syariah Indonesia (BSI)';
                         const sName = paymentInfo?.student_name || studentFullName;
                         Share.share({
-                          message: `Nomor Virtual Account ${bankTitle}\nAnanda: ${sName}\nNomor VA: ${paymentInfo.student_va}\nInstitusi: ${paymentInfo?.institution_name || 'Yayasan Sekolah Terpadu'}`,
+                          message: `Nomor Virtual Account ${bankTitle}\nAnanda: ${sName}\nNomor VA: ${activeVaNumber}\nInstitusi: ${paymentInfo?.institution_name || 'Yayasan Sekolah Terpadu'}`,
                         });
                       }}
                       style={styles.vaShareBtn}
@@ -621,7 +638,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
 
                   <View style={styles.vaNumberBox}>
                     <Text selectable style={styles.vaNumberText}>
-                      {paymentInfo.student_va}
+                      {activeVaNumber}
                     </Text>
                   </View>
 
@@ -873,7 +890,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
 
       {/* ── STICKY FLOATING ACTION BAR FOR VA PAYMENT ── */}
       {selectedBillIds.length > 0 && (
-        <View style={[styles.floatingBarContainer, { bottom: bottomInset + 8 }]}>
+        <View style={[styles.floatingBarContainer, { bottom: bottomTabHeight + 12 }]}>
           <View style={styles.floatingBarInner}>
             <View style={{ flex: 1, marginRight: 12 }}>
               <Text style={styles.floatingBarLabel}>
@@ -962,7 +979,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
 
                   <View style={styles.vaNumberContainer}>
                     <Text style={styles.vaNumberLabel}>NOMOR VIRTUAL ACCOUNT</Text>
-                    <Text selectable style={styles.vaNumberText}>
+                    <Text selectable style={styles.vaModalNumberText}>
                       {vaResult.nomor_va || '-'}
                     </Text>
                     <TouchableOpacity
@@ -1763,10 +1780,16 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   billCardPaid: {
-    borderColor: '#A7F3D0',
+    backgroundColor: '#F0FDF4',
+    borderColor: '#86EFAC',
+    borderLeftWidth: 4.5,
+    borderLeftColor: '#059669',
   },
   billCardUnpaid: {
-    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FDE68A',
+    borderLeftWidth: 4.5,
+    borderLeftColor: '#D97706',
   },
   billHead: {
     flexDirection: 'row',
@@ -2029,7 +2052,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 16,
     right: 16,
-    zIndex: 40,
+    zIndex: 999,
+    elevation: 20,
   },
   floatingBarInner: {
     flexDirection: 'row',
@@ -2330,7 +2354,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
     letterSpacing: 0.8,
   },
-  vaNumberText: {
+  vaModalNumberText: {
     fontSize: 24,
     fontWeight: '900',
     color: '#004D32',

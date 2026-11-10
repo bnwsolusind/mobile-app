@@ -46,6 +46,7 @@ import { StudentIdCardModal } from '../components/StudentIdCardModal';
 import { StudentQrModal } from '../components/StudentQrModal';
 import { StudentMenuModal } from '../components/StudentMenuModal';
 import { StudentWeeklyReportModal } from '../components/StudentWeeklyReportModal';
+import { StudentDisciplineModal } from '../components/StudentDisciplineModal';
 import { AppFeedbackModal, FeedbackType } from '../components/AppFeedbackModal';
 import { appFeedback } from '../stores/feedbackStore';
 import { EmptyStateCard } from '../components/EmptyStateCard';
@@ -255,6 +256,7 @@ export default function StudentNotesScreen({ route }: any) {
   const [reply, setReply] = useState('');
   const [signing, setSigning] = useState(false);
   const [agreedSignature, setAgreedSignature] = useState(false);
+  const [disciplineModalVisible, setDisciplineModalVisible] = useState<boolean>(() => Boolean(route?.params?.open_discipline));
 
   // Guru Note Form State & Students
   const [noteModalVisible, setNoteModalVisible] = useState(false);
@@ -1620,6 +1622,30 @@ export default function StudentNotesScreen({ route }: any) {
             {/* ── 2B. TOOLBAR FILTER & PENCARIAN (MUTABA'AH SCREEN STYLE) ── */}
             {!isTu && (
               <View style={styles.containerBlock}>
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  onPress={() => setDisciplineModalVisible(true)}
+                  style={styles.disciplineBannerBtn}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                    <View style={styles.disciplineBannerIcon}>
+                      <MaterialCommunityIcons name="shield-alert-outline" size={18} color="#FFF" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.disciplineBannerTitle}>
+                        Buku Poin & Tata Tertib Santri
+                      </Text>
+                      <Text style={styles.disciplineBannerSubtitle}>
+                        Rekapitulasi sisa poin, sanksi SP, dan kepatuhan tata tertib TU
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.disciplineBannerBadge}>
+                    <Text style={styles.disciplineBannerBadgeText}>Lihat Poin</Text>
+                    <MaterialCommunityIcons name="chevron-right" size={14} color="#FFF" />
+                  </View>
+                </TouchableOpacity>
+
               <View style={styles.sectionHeader}>
                 <View style={styles.sectionHeaderIconBox}>
                   <MaterialCommunityIcons name="notebook-edit-outline" size={17} color="#FFFFFF" />
@@ -2760,6 +2786,12 @@ export default function StudentNotesScreen({ route }: any) {
           </View>
         </View>
       </Modal>
+
+      <StudentDisciplineModal
+        visible={disciplineModalVisible}
+        student={activeChild || (user as any)?.student || user}
+        onClose={() => setDisciplineModalVisible(false)}
+      />
     </View>
   );
 }
@@ -2768,6 +2800,51 @@ const styles = StyleSheet.create({
   rootContainer: {
     flex: 1,
     backgroundColor: '#F0FDF4',
+  },
+  disciplineBannerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFF1F2',
+    borderWidth: 1.5,
+    borderColor: '#FECDD3',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  disciplineBannerIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#E11D48',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  disciplineBannerTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#881337',
+  },
+  disciplineBannerSubtitle: {
+    fontSize: 10.5,
+    color: '#BE123C',
+    marginTop: 1,
+  },
+  disciplineBannerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E11D48',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 10,
+    gap: 4,
+  },
+  disciplineBannerBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#FFF',
   },
   topFoliageWrapper: {
     position: 'absolute',
@@ -3060,7 +3137,6 @@ const styles = StyleSheet.create({
   heroModuleTitle: {
     fontSize: 16,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#064E3B',
     textAlign: 'center',
     letterSpacing: -0.2,
@@ -3068,7 +3144,6 @@ const styles = StyleSheet.create({
   heroModuleSubtitle: {
     fontSize: 11.5,
     fontWeight: '600',
-    fontFamily: 'Nunito_600SemiBold',
     color: '#047857',
     textAlign: 'center',
     marginTop: 1,

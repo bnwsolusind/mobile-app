@@ -628,6 +628,23 @@ export const mobileApiService = {
   getMusyrifStudents: async () => (
     await api.get('/musyrif/students')
   ).data,
+  getMusyrifDisciplineCategories: async (params: { type?: string } = {}) => (
+    await api.get('/musyrif/discipline-categories', { params })
+  ).data,
+  getMusyrifPointTransactions: async (params: { student_id?: string; page?: number; per_page?: number } = {}) => (
+    await api.get('/musyrif/point-transactions', { params })
+  ).data,
+  storeMusyrifPointTransaction: async (payload: {
+    student_id: string;
+    category_id?: string;
+    type?: 'violation' | 'achievement';
+    points: number;
+    transaction_date?: string;
+    notes?: string;
+    status?: string;
+  }) => (
+    await api.post('/musyrif/point-transactions', payload)
+  ).data,
 
   getAcademicCalendar: async (params?: { range?: string; date?: string; child_id?: string }) => (
     await api.get('/portal/academic-calendar', {
@@ -663,6 +680,12 @@ export const mobileApiService = {
     return (await api.get('/portal/student-notes', {
       ...(childConfig || {}),
       params: { ...(childConfig?.params || {}), page },
+    })).data;
+  },
+  getPortalDisciplineSummary: async (childId?: string) => {
+    const childConfig = childRequest(childId);
+    return (await api.get('/portal/discipline-summary', {
+      ...(childConfig || {}),
     })).data;
   },
   getPortalBills: async (childId?: string, page = 1) => {
@@ -1279,5 +1302,16 @@ export const mobileApiService = {
   ).data,
   publishLmsRapor: async (id: string) => (
     await api.post(`/lms/rapor/${id}/publish`)
+  ).data,
+
+  // Discipline Management & Overviews (Principal, Divisi, Foundation)
+  getPrincipalDisciplineOverview: async (unitId?: string) => (
+    await api.get('/discipline/principal-overview', { params: unitId ? { unit_id: unitId } : {} })
+  ).data,
+  getDivisiDisciplineOverview: async (params?: { unit_id?: string; sort_by?: string }) => (
+    await api.get('/discipline/divisi-overview', { params: params || {} })
+  ).data,
+  getFoundationDisciplineOverview: async () => (
+    await api.get('/discipline/foundation-overview')
   ).data,
 };

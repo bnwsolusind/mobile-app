@@ -25,7 +25,6 @@ import { useAuthStore } from '../stores/authStore';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
 import { biometricService, BiometricSessionData } from '../services/biometricService';
 import { AppFeedbackModal, FeedbackType } from '../components/AppFeedbackModal';
-import ServerSwitchModal from '../components/ServerSwitchModal';
 
 let CameraViewComponent: any = null;
 let useCameraPermissionsHook: any = null;
@@ -62,24 +61,7 @@ export default function LoginScreen() {
   const [biometricLoading, setBiometricLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const [serverModalVisible, setServerModalVisible] = useState(false);
-  const [logoTapCount, setLogoTapCount] = useState(0);
-  const lastLogoTapRef = React.useRef(0);
 
-  const handleLogoTap = () => {
-    const now = Date.now();
-    if (now - lastLogoTapRef.current > 3000) {
-      setLogoTapCount(1);
-    } else {
-      const nextCount = logoTapCount + 1;
-      setLogoTapCount(nextCount);
-      if (nextCount >= 5) {
-        setLogoTapCount(0);
-        setServerModalVisible(true);
-      }
-    }
-    lastLogoTapRef.current = now;
-  };
 
   const [storedBiometric, setStoredBiometric] = useState<BiometricSessionData | null>(null);
   const [qrModalVisible, setQrModalVisible] = useState(false);
@@ -323,11 +305,7 @@ export default function LoginScreen() {
         {/* Header Branding Container */}
         <View style={styles.brandingSection}>
           {/* Circular/Squircle Card with logo (Matching Splash Screen 1) */}
-          <TouchableOpacity
-            activeOpacity={0.9}
-            onPress={handleLogoTap}
-            style={styles.logoCardOuter}
-          >
+          <View style={styles.logoCardOuter}>
             {loginLogoUrl ? (
               <SafeRemoteImage
                 url={loginLogoUrl}
@@ -342,7 +320,7 @@ export default function LoginScreen() {
                 resizeMode="contain"
               />
             )}
-          </TouchableOpacity>
+          </View>
 
           {/* School Name Typography (White high-contrast on emerald background) */}
           <Text style={styles.brandTitle}>{appName}</Text>
@@ -634,22 +612,7 @@ export default function LoginScreen() {
         />
       )}
 
-      {/* Dynamic Server Switcher Modal */}
-      <ServerSwitchModal
-        visible={serverModalVisible}
-        onClose={() => setServerModalVisible(false)}
-        onSuccess={(newUrl) => {
-          setError('');
-          setFeedbackModal({
-            visible: true,
-            type: 'success',
-            title: 'Server Diperbarui',
-            message: `Koneksi API berhasil dialihkan ke:\n${newUrl}`,
-            confirmText: 'OK',
-            onConfirm: () => setFeedbackModal(null),
-          });
-        }}
-      />
+
     </KeyboardAvoidingView>
   );
 }

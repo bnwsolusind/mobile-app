@@ -21,6 +21,7 @@ import {
   ServerEnvironment,
 } from '../stores/serverConfigStore';
 import { appFeedback } from '../stores/feedbackStore';
+import { FONT_FAMILIES } from '../constants/typography';
 
 interface ServerSwitchModalProps {
   visible: boolean;
@@ -517,7 +518,7 @@ const styles = StyleSheet.create({
   },
   presetUrlText: {
     fontSize: 11,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    fontFamily: FONT_FAMILIES.mono,
     color: '#059669',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 8,
@@ -558,7 +559,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     color: '#0F172A',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    fontFamily: FONT_FAMILIES.mono,
   },
   customHelperText: {
     fontSize: 11,
@@ -613,7 +614,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#0F172A',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    fontFamily: FONT_FAMILIES.mono,
   },
   feedbackBox: {
     flexDirection: 'row',

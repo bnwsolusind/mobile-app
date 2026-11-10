@@ -17,6 +17,7 @@ import { useActiveChildStore } from '../stores/activeChildStore';
 import { useAuthStore } from '../stores/authStore';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
 import { isParentRole } from '../utils/roles';
+import { StudentDisciplineModal } from './StudentDisciplineModal';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -43,6 +44,7 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
   onClose,
   navigation,
 }) => {
+  const [showDisciplineModal, setShowDisciplineModal] = React.useState(false);
   if (!student) return null;
 
   const user = useAuthStore((state) => state.user);
@@ -97,6 +99,7 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
       { label: 'Pembiasaan Bahasa', icon: 'translate', color: '#0D9488', bg: '#F0FDFA', route: 'Tahfizh', tab: 'bahasa' },
       { label: 'Mutaba\'ah Yaumiyyah', icon: 'clipboard-check-outline', color: '#D97706', bg: '#FFFBEB', route: 'Mutabaah' },
       { label: 'Buku Hubung', icon: 'notebook-edit-outline', color: '#E11D48', bg: '#FFF1F2', route: 'Komentar' },
+      { label: 'Tata Tertib & Poin', icon: 'shield-alert-outline', color: '#E11D48', bg: '#FFF1F2', route: '__DISCIPLINE__' },
       { label: 'Bank Soal', icon: 'database-outline', color: '#0D9488', bg: '#E6FFFA', route: 'BankSoal' },
       { label: 'Presensi Siswa', icon: 'account-check-outline', color: '#059669', bg: '#ECFDF5', route: 'Absensi' },
       { label: 'Perizinan Santri', icon: 'file-document-edit-outline', color: '#EF4444', bg: '#FEF2F2', route: 'Perizinan', tab: 'permissions' },
@@ -125,6 +128,15 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
   }, [isParent, user, mobileConfig?.role_menus]);
 
   const handleMenuPress = (item: StudentMenuItem) => {
+    if (
+      item.route === '__DISCIPLINE__' ||
+      item.route === '__OPEN_DISCIPLINE_MODAL__' ||
+      item.route === '__OPEN_STUDENT_DISCIPLINE_MODAL__'
+    ) {
+      setShowDisciplineModal(true);
+      return;
+    }
+
     onClose();
 
     const studentId = student?.id || student?.student_id;
@@ -155,6 +167,7 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
   };
 
   return (
+    <>
     <Modal
       visible={visible}
       animationType="slide"
@@ -263,6 +276,13 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
         </View>
       </View>
     </Modal>
+
+    <StudentDisciplineModal
+      visible={showDisciplineModal}
+      student={student}
+      onClose={() => setShowDisciplineModal(false)}
+    />
+  </>
   );
 };
 

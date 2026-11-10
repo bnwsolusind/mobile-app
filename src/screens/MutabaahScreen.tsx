@@ -4841,7 +4841,6 @@ const styles = StyleSheet.create({
   heroModuleTitle: {
     fontSize: 16,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
     textAlign: 'center',
     letterSpacing: -0.2,
@@ -4860,7 +4859,6 @@ const styles = StyleSheet.create({
   heroModuleSubtitle: {
     fontSize: 11,
     fontWeight: '600',
-    fontFamily: 'Nunito_600SemiBold',
     color: '#D1FAE5',
     textAlign: 'center',
   },
@@ -5027,27 +5025,23 @@ const styles = StyleSheet.create({
   studentFullName: {
     fontSize: 15,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
     letterSpacing: -0.2,
   },
   childNameHero: {
     fontSize: 15,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
   },
   childSubInfoHero: {
     fontSize: 10.5,
     color: 'rgba(255, 255, 255, 0.88)',
     marginTop: 2,
-    fontFamily: 'Nunito_600SemiBold',
   },
   studentNisText: {
     fontSize: 10.5,
     color: 'rgba(255, 255, 255, 0.88)',
     marginTop: 2,
-    fontFamily: 'Nunito_600SemiBold',
   },
   studentUnitBadge: {
     flexDirection: 'row',
@@ -5066,7 +5060,6 @@ const styles = StyleSheet.create({
   studentUnitText: {
     fontSize: 9.5,
     fontWeight: '700',
-    fontFamily: 'Nunito_700Bold',
     color: '#FFFFFF',
     maxWidth: SCREEN_WIDTH - 220,
   },
@@ -5092,7 +5085,6 @@ const styles = StyleSheet.create({
   selectedActionBtnText: {
     fontSize: 9.5,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#059669',
     marginTop: 2,
   },
@@ -5217,13 +5209,11 @@ const styles = StyleSheet.create({
   },
   tabToggleText: {
     fontSize: 12,
-    fontFamily: 'Nunito_700Bold',
     fontWeight: '700',
     color: '#64748B',
   },
   tabToggleTextActive: {
     color: '#FFFFFF',
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
   },
   datePresetRow: {
@@ -5246,13 +5236,11 @@ const styles = StyleSheet.create({
   },
   dateChipText: {
     fontSize: 11,
-    fontFamily: 'Nunito_700Bold',
     fontWeight: '700',
     color: '#64748B',
   },
   dateChipTextActive: {
     color: '#FFFFFF',
-    fontFamily: 'Poppins_600SemiBold',
   },
   dateDisplayBadge: {
     flex: 1,
@@ -5263,7 +5251,6 @@ const styles = StyleSheet.create({
   },
   dateDisplayText: {
     fontSize: 11.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#047857',
   },
@@ -5307,7 +5294,6 @@ const styles = StyleSheet.create({
   },
   programPillText: {
     fontSize: 10.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
   },
   locationPill: {
@@ -5322,7 +5308,6 @@ const styles = StyleSheet.create({
   locationPillText: {
     fontSize: 10.5,
     color: '#64748B',
-    fontFamily: 'Nunito_600SemiBold',
     fontWeight: '600',
   },
   kpiMainGrid: {
@@ -5342,13 +5327,11 @@ const styles = StyleSheet.create({
   },
   scoreHeroVal: {
     fontSize: 26,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '700',
     color: '#047857',
   },
   scoreHeroLabel: {
     fontSize: 10,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#059669',
     marginTop: 2,
@@ -5370,12 +5353,10 @@ const styles = StyleSheet.create({
   },
   kpiCounterVal: {
     fontSize: 15,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '700',
   },
   kpiCounterLabel: {
     fontSize: 9.5,
-    fontFamily: 'Nunito_700Bold',
     fontWeight: '700',
     color: '#64748B',
     marginTop: 1,
@@ -5399,13 +5380,11 @@ const styles = StyleSheet.create({
   },
   averageLabel: {
     fontSize: 10.5,
-    fontFamily: 'Nunito_600SemiBold',
     fontWeight: '600',
     color: '#64748B',
   },
   averageVal: {
     fontSize: 11.5,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '700',
     color: '#0F172A',
   },
@@ -5458,7 +5437,6 @@ const styles = StyleSheet.create({
   },
   homeActionTitle: {
     fontSize: 13,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#0F172A',
   },
@@ -5467,7 +5445,6 @@ const styles = StyleSheet.create({
     color: '#64748B',
     marginTop: 2,
     lineHeight: 14.5,
-    fontFamily: 'Nunito_600SemiBold',
   },
   homeActionBtn: {
     borderRadius: 12,
@@ -5484,7 +5461,6 @@ const styles = StyleSheet.create({
   homeActionBtnText: {
     color: '#FFFFFF',
     fontSize: 11.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
   },
 
@@ -5502,7 +5478,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#78350F',
     lineHeight: 17,
-    fontFamily: 'Nunito_600SemiBold',
   },
 
   /* ============================================================ */
@@ -5531,7 +5506,6 @@ const styles = StyleSheet.create({
   },
   signedStatusTitle: {
     fontSize: 12,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#065F46',
   },
@@ -5539,14 +5513,12 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: '#059669',
     marginTop: 1,
-    fontFamily: 'Nunito_600SemiBold',
   },
   signedNotesText: {
     fontSize: 11,
     fontStyle: 'italic',
     color: '#334155',
     marginTop: 3,
-    fontFamily: 'Nunito_600SemiBold',
   },
   reSignButton: {
     paddingHorizontal: 12,
@@ -5558,7 +5530,6 @@ const styles = StyleSheet.create({
   },
   reSignButtonText: {
     fontSize: 11,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#475569',
   },
@@ -5569,7 +5540,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#64748B',
     lineHeight: 16,
-    fontFamily: 'Nunito_600SemiBold',
   },
   signButton: {
     borderRadius: 14,
@@ -5586,7 +5556,6 @@ const styles = StyleSheet.create({
   signButtonText: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
   },
 
@@ -5611,13 +5580,11 @@ const styles = StyleSheet.create({
   },
   categoryChipItemText: {
     fontSize: 11,
-    fontFamily: 'Nunito_700Bold',
     fontWeight: '700',
     color: '#64748B',
   },
   categoryChipItemTextActive: {
     color: '#FFFFFF',
-    fontFamily: 'Poppins_600SemiBold',
   },
   agendaItemCard: {
     backgroundColor: '#FFFFFF',
@@ -5649,7 +5616,6 @@ const styles = StyleSheet.create({
   },
   agendaCatText: {
     fontSize: 9.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#059669',
     textTransform: 'uppercase',
@@ -5658,12 +5624,10 @@ const styles = StyleSheet.create({
   agendaLocText: {
     fontSize: 9.5,
     color: '#64748B',
-    fontFamily: 'Nunito_600SemiBold',
     fontWeight: '600',
   },
   agendaTitleText: {
     fontSize: 13.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#0F172A',
     marginTop: 2,
@@ -5672,7 +5636,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#64748B',
     marginTop: 2,
-    fontFamily: 'Nunito_600SemiBold',
   },
   agendaBadgePill: {
     paddingHorizontal: 9,
@@ -5682,7 +5645,6 @@ const styles = StyleSheet.create({
   },
   agendaBadgePillText: {
     fontSize: 10.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
   },
   agendaItemFooter: {
@@ -5697,7 +5659,6 @@ const styles = StyleSheet.create({
   agendaItemFooterText: {
     fontSize: 10,
     color: '#64748B',
-    fontFamily: 'Nunito_600SemiBold',
   },
   agendaItemCardClickable: {
     borderWidth: 1.5,
@@ -5722,13 +5683,11 @@ const styles = StyleSheet.create({
   },
   agendaTapActionText: {
     fontSize: 10.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '800',
     color: '#065F46',
   },
   agendaTapHintText: {
     fontSize: 10.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#059669',
   },
@@ -6254,13 +6213,11 @@ const styles = StyleSheet.create({
   },
   scopeTabBtnText: {
     fontSize: 12,
-    fontFamily: 'Nunito_700Bold',
     fontWeight: '700',
     color: '#64748B',
   },
   scopeTabBtnTextActive: {
     color: '#FFFFFF',
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
   },
   scopeTabCountPill: {
@@ -6336,7 +6293,6 @@ const styles = StyleSheet.create({
   },
   rekapTableTitle: {
     fontSize: 14.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#0F172A',
   },
@@ -6353,7 +6309,6 @@ const styles = StyleSheet.create({
   },
   openTableModalBtnText: {
     fontSize: 11.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#065F46',
   },
@@ -6384,13 +6339,11 @@ const styles = StyleSheet.create({
   },
   rekapSummaryVal: {
     fontSize: 15,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '800',
     color: '#0F172A',
   },
   rekapSummaryLbl: {
     fontSize: 11,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#64748B',
     marginTop: 1,
   },
@@ -6410,7 +6363,6 @@ const styles = StyleSheet.create({
   },
   rekapColHeader: {
     fontSize: 11.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#475569',
     textTransform: 'uppercase',
@@ -6431,20 +6383,17 @@ const styles = StyleSheet.create({
   },
   rekapCellTitle: {
     fontSize: 13.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#1E293B',
     lineHeight: 18,
   },
   rekapCellCat: {
     fontSize: 11,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#059669',
     marginTop: 2,
   },
   rekapCellNotes: {
     fontSize: 11,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#64748B',
     fontStyle: 'italic',
     marginTop: 2,
@@ -6498,7 +6447,6 @@ const styles = StyleSheet.create({
   },
   rekapTableExpandBtnText: {
     fontSize: 12,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#047857',
   },
@@ -6516,7 +6464,6 @@ const styles = StyleSheet.create({
   },
   rekapTableModalLaunchText: {
     fontSize: 12,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#047857',
   },
@@ -6554,13 +6501,11 @@ const styles = StyleSheet.create({
   },
   modalBigCardTitle: {
     fontSize: 14,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#0F172A',
   },
   modalBigCardCategory: {
     fontSize: 11,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#059669',
     textTransform: 'uppercase',
   },
@@ -6598,7 +6543,6 @@ const styles = StyleSheet.create({
   },
   modalCloseFooterText: {
     fontSize: 13,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#64748B',
   },
@@ -6616,7 +6560,6 @@ const styles = StyleSheet.create({
   },
   modalSignProceedText: {
     fontSize: 13,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -6642,7 +6585,6 @@ const styles = StyleSheet.create({
   },
   modalTablePreviewTitle: {
     fontSize: 12,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#0F172A',
   },
@@ -6714,19 +6656,16 @@ const styles = StyleSheet.create({
   },
   singleItemTitle: {
     fontSize: 15,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#0F172A',
   },
   singleItemCategory: {
     fontSize: 11,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#059669',
     textTransform: 'uppercase',
   },
   singleFieldLabel: {
     fontSize: 12.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#334155',
     marginBottom: 8,
@@ -6747,14 +6686,12 @@ const styles = StyleSheet.create({
   },
   singleStatusTitle: {
     fontSize: 13,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#1E293B',
   },
   singleStatusSub: {
     fontSize: 10.5,
     color: '#64748B',
-    fontFamily: 'Nunito_600SemiBold',
     marginTop: 1,
   },
   singleNotesInput: {
@@ -6785,7 +6722,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#065F46',
     lineHeight: 16,
-    fontFamily: 'Nunito_600SemiBold',
   },
   singleActionRow: {
     flexDirection: 'row',
@@ -6805,7 +6741,6 @@ const styles = StyleSheet.create({
   },
   singleCancelText: {
     fontSize: 13,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#64748B',
   },
@@ -6823,7 +6758,6 @@ const styles = StyleSheet.create({
   },
   singleSaveText: {
     fontSize: 13,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -6845,7 +6779,6 @@ const styles = StyleSheet.create({
   },
   cardInternalTitle: {
     fontSize: 14,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '800',
     color: '#064E3B',
   },
@@ -6885,7 +6818,6 @@ const styles = StyleSheet.create({
   },
   datePickerSubtitle: {
     fontSize: 11.5,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#047857',
     marginTop: 1,
   },
@@ -6905,7 +6837,6 @@ const styles = StyleSheet.create({
   },
   headerTodayBadgeText: {
     fontSize: 11,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -6927,7 +6858,6 @@ const styles = StyleSheet.create({
   },
   headerBackTodayBtnText: {
     fontSize: 10.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#047857',
   },
@@ -6955,7 +6885,6 @@ const styles = StyleSheet.create({
   },
   periodTabText: {
     fontSize: 12.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '600',
     color: '#64748B',
   },
@@ -7012,18 +6941,15 @@ const styles = StyleSheet.create({
   },
   dateStripDayName: {
     fontSize: 10,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#64748B',
     marginBottom: 4,
   },
   dateStripDayNameActive: {
     color: '#FFFFFF',
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '700',
   },
   dateStripDayNameToday: {
     color: '#059669',
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '800',
   },
   dateStripCircle: {
@@ -7044,7 +6970,6 @@ const styles = StyleSheet.create({
   },
   dateStripDayNum: {
     fontSize: 12.5,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '700',
     color: '#334155',
   },
@@ -7077,14 +7002,12 @@ const styles = StyleSheet.create({
   },
   dateStripTagPillText: {
     fontSize: 7.5,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 0.3,
   },
   dateStripTagPillTextToday: {
     fontSize: 7.5,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '800',
     color: '#15803D',
     letterSpacing: 0.3,
@@ -7118,7 +7041,6 @@ const styles = StyleSheet.create({
   },
   dateStripCalendarBtnText: {
     fontSize: 9.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#0D6B42',
   },
@@ -7161,13 +7083,11 @@ const styles = StyleSheet.create({
   },
   donutValueText: {
     fontSize: 14.5,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '800',
     color: '#065F46',
   },
   donutLabelText: {
     fontSize: 9.5,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#059669',
     fontWeight: '700',
   },
@@ -7189,7 +7109,6 @@ const styles = StyleSheet.create({
   },
   terlaksanaBadgeText: {
     fontSize: 12,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#047857',
   },
@@ -7206,12 +7125,10 @@ const styles = StyleSheet.create({
   },
   ringkasanMiniPillVal: {
     fontSize: 13,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '800',
   },
   ringkasanMiniPillLbl: {
     fontSize: 9.5,
-    fontFamily: 'Nunito_600SemiBold',
     fontWeight: '700',
     marginTop: 1,
   },
@@ -7226,7 +7143,6 @@ const styles = StyleSheet.create({
   },
   quoteText: {
     fontSize: 11.5,
-    fontFamily: 'Nunito_600SemiBold',
     fontStyle: 'italic',
     color: '#475569',
     lineHeight: 16,
@@ -7263,7 +7179,6 @@ const styles = StyleSheet.create({
   },
   resetFilterText: {
     fontSize: 10.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#059669',
   },
@@ -7301,14 +7216,12 @@ const styles = StyleSheet.create({
   },
   programCardName: {
     fontSize: 12,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#1E293B',
     textAlign: 'center',
   },
   programCardCount: {
     fontSize: 10,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#64748B',
     marginTop: 2,
     textAlign: 'center',
@@ -7330,12 +7243,10 @@ const styles = StyleSheet.create({
   },
   kpiMiniCount: {
     fontSize: 15,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '800',
   },
   kpiMiniLabel: {
     fontSize: 9.5,
-    fontFamily: 'Nunito_600SemiBold',
     fontWeight: '700',
     marginTop: 1,
   },
@@ -7377,13 +7288,11 @@ const styles = StyleSheet.create({
   },
   quranBridgeTitle: {
     fontSize: 13,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '800',
     color: '#064E3B',
   },
   quranBridgeDesc: {
     fontSize: 11,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#047857',
     lineHeight: 16,
     marginTop: 3,
@@ -7406,7 +7315,6 @@ const styles = StyleSheet.create({
   },
   quranBridgeBtnText: {
     fontSize: 11.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -7425,13 +7333,11 @@ const styles = StyleSheet.create({
   singleQuranTipText: {
     flex: 1,
     fontSize: 11,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#065F46',
     lineHeight: 15,
   },
   agendaSectionTitle: {
     fontSize: 13.5,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '800',
     color: '#0F172A',
   },
@@ -7445,7 +7351,6 @@ const styles = StyleSheet.create({
   },
   agendaCountBadgeText: {
     fontSize: 11,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#059669',
   },
@@ -7462,7 +7367,6 @@ const styles = StyleSheet.create({
   },
   openSheetBadgeBtnText: {
     fontSize: 11,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#059669',
   },
@@ -7485,7 +7389,6 @@ const styles = StyleSheet.create({
   },
   agendaNumText: {
     fontSize: 11,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '700',
     color: '#64748B',
   },
@@ -7608,7 +7511,6 @@ const styles = StyleSheet.create({
   },
   categoryProgressTitle: {
     fontSize: 12.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#0F172A',
   },
@@ -7629,13 +7531,11 @@ const styles = StyleSheet.create({
   },
   categoryProgName: {
     fontSize: 12,
-    fontFamily: 'Nunito_600SemiBold',
     fontWeight: '600',
     color: '#334155',
   },
   categoryProgRatio: {
     fontSize: 11,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#059669',
   },
@@ -7679,26 +7579,22 @@ const styles = StyleSheet.create({
   },
   weeklyScoreVal: {
     fontSize: 22,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '800',
     color: '#059669',
   },
   weeklyScoreLabel: {
     fontSize: 9.5,
-    fontFamily: 'Nunito_600SemiBold',
     fontWeight: '700',
     color: '#047857',
     marginTop: 2,
   },
   weeklyStatusTitle: {
     fontSize: 14.5,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '700',
     color: '#0F172A',
   },
   weeklyStatusDesc: {
     fontSize: 11.5,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#64748B',
     lineHeight: 16,
     marginTop: 3,
@@ -7742,7 +7638,6 @@ const styles = StyleSheet.create({
   },
   weeklyDayText: {
     fontSize: 10,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#64748B',
   },
   weeklyDayTextActive: {
@@ -7751,7 +7646,6 @@ const styles = StyleSheet.create({
   },
   weeklyDayNumText: {
     fontSize: 11,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '700',
     color: '#334155',
     marginTop: 1,
@@ -7773,7 +7667,6 @@ const styles = StyleSheet.create({
   },
   weeklyFullReportText: {
     fontSize: 13,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -7791,7 +7684,6 @@ const styles = StyleSheet.create({
   },
   weeklyOpenDailyText: {
     fontSize: 12.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#059669',
   },
@@ -7834,13 +7726,11 @@ const styles = StyleSheet.create({
   },
   calendarModalTitle: {
     fontSize: 14.5,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '700',
     color: '#0F172A',
   },
   calendarModalSub: {
     fontSize: 11,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#64748B',
     marginTop: 1,
   },
@@ -7864,7 +7754,6 @@ const styles = StyleSheet.create({
   },
   calendarPresetText: {
     fontSize: 11.5,
-    fontFamily: 'Nunito_600SemiBold',
     fontWeight: '600',
     color: '#475569',
   },
@@ -7889,7 +7778,6 @@ const styles = StyleSheet.create({
   },
   calendarMonthTitle: {
     fontSize: 13.5,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '700',
     color: '#0F172A',
   },
@@ -7901,7 +7789,6 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     fontSize: 10.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '600',
     color: '#64748B',
   },
@@ -7929,7 +7816,6 @@ const styles = StyleSheet.create({
   },
   calendarGridDayText: {
     fontSize: 12,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '600',
     color: '#334155',
   },
@@ -7950,7 +7836,6 @@ const styles = StyleSheet.create({
   },
   calendarCloseDoneText: {
     fontSize: 13,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '600',
     color: '#475569',
   },
@@ -7974,7 +7859,6 @@ const styles = StyleSheet.create({
   },
   fetchingDatePillText: {
     fontSize: 11,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '600',
     color: '#065F46',
   },
@@ -8081,7 +7965,6 @@ const styles = StyleSheet.create({
   },
   feedbackTypePillText: {
     fontSize: 11,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
   },
   feedbackTypePillTextSuccess: {
@@ -8098,7 +7981,6 @@ const styles = StyleSheet.create({
   },
   feedbackTitle: {
     fontSize: 17,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '800',
     color: '#0F172A',
     textAlign: 'center',
@@ -8106,7 +7988,6 @@ const styles = StyleSheet.create({
   },
   feedbackMessage: {
     fontSize: 12.5,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#475569',
     textAlign: 'center',
     lineHeight: 18,
@@ -8129,7 +8010,6 @@ const styles = StyleSheet.create({
   feedbackItemName: {
     flex: 1,
     fontSize: 13,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#1E293B',
   },
@@ -8149,7 +8029,6 @@ const styles = StyleSheet.create({
   },
   feedbackStatusBadgeText: {
     fontSize: 11,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
   },
   feedbackCategoryBadge: {
@@ -8160,7 +8039,6 @@ const styles = StyleSheet.create({
   },
   feedbackCategoryBadgeText: {
     fontSize: 10.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
     color: '#475569',
   },
@@ -8177,7 +8055,6 @@ const styles = StyleSheet.create({
   },
   feedbackLocationBadgeText: {
     fontSize: 10,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#64748B',
   },
   feedbackNotesQuote: {
@@ -8194,13 +8071,11 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontStyle: 'italic',
     color: '#64748B',
-    fontFamily: 'Nunito_600SemiBold',
     lineHeight: 16,
   },
   feedbackDateText: {
     fontSize: 11,
     color: '#64748B',
-    fontFamily: 'Nunito_600SemiBold',
   },
   feedbackDateChip: {
     flexDirection: 'row',
@@ -8215,7 +8090,6 @@ const styles = StyleSheet.create({
   feedbackDateChipText: {
     fontSize: 11.5,
     color: '#334155',
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '600',
   },
   feedbackActionBtn: {
@@ -8238,7 +8112,6 @@ const styles = StyleSheet.create({
   feedbackActionText: {
     color: '#FFFFFF',
     fontSize: 13.5,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '700',
   },
 
@@ -8267,7 +8140,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 9.5,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
     textTransform: 'uppercase',
     lineHeight: 13,
   },
@@ -8281,17 +8153,14 @@ const styles = StyleSheet.create({
   kpiCategoryTag: {
     fontSize: 8,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
   },
   kpiCategoryRate: {
     fontSize: 18,
     fontWeight: '900',
-    fontFamily: 'Poppins_900Black',
   },
   kpiCategoryCount: {
     fontSize: 10,
     fontWeight: '600',
-    fontFamily: 'Poppins_600SemiBold',
     color: '#64748B',
     marginTop: 1,
     marginBottom: 6,
@@ -8323,7 +8192,6 @@ const styles = StyleSheet.create({
     marginLeft: 6,
     fontSize: 12.5,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
     color: '#0F172A',
     textTransform: 'uppercase',
     letterSpacing: 0.3,
@@ -8331,7 +8199,6 @@ const styles = StyleSheet.create({
   breakdownHeaderSub: {
     fontSize: 10.5,
     fontWeight: '700',
-    fontFamily: 'Poppins_600SemiBold',
     color: '#64748B',
   },
   pillarCard: {
@@ -8364,18 +8231,15 @@ const styles = StyleSheet.create({
   pillarNumText: {
     fontSize: 11,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
   },
   pillarTitle: {
     fontSize: 12.5,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
     color: '#0F172A',
   },
   pillarCount: {
     fontSize: 10.5,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
     color: '#059669',
   },
   pillarGrid: {
@@ -8400,13 +8264,11 @@ const styles = StyleSheet.create({
   pillarItemName: {
     fontSize: 11.5,
     fontWeight: '700',
-    fontFamily: 'Poppins_600SemiBold',
     color: '#1E293B',
   },
   pillarItemSub: {
     fontSize: 9.5,
     color: '#64748B',
-    fontFamily: 'Poppins_500Medium',
     marginLeft: 12,
     marginTop: 1,
   },
@@ -8418,7 +8280,6 @@ const styles = StyleSheet.create({
   pillarItemBadgeText: {
     fontSize: 9.5,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
   },
 
   // Tahfizh Logs Card
@@ -8442,13 +8303,11 @@ const styles = StyleSheet.create({
   tahfizhLogsTitle: {
     fontSize: 12,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
     color: '#115E59',
   },
   tahfizhLogsCount: {
     fontSize: 10,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
     color: '#0D9488',
   },
   tahfizhLogRow: {
@@ -8462,7 +8321,6 @@ const styles = StyleSheet.create({
   tahfizhLogSurah: {
     fontSize: 12,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
     color: '#0F172A',
   },
   tahfizhLogAyahBadge: {
@@ -8474,19 +8332,16 @@ const styles = StyleSheet.create({
   tahfizhLogAyahText: {
     fontSize: 9.5,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
     color: '#0F766E',
   },
   tahfizhLogNotes: {
     fontSize: 10.5,
     color: '#475569',
-    fontFamily: 'Poppins_500Medium',
     marginTop: 2,
   },
   tahfizhLogMeta: {
     fontSize: 9.5,
     color: '#94A3B8',
-    fontFamily: 'Poppins_500Medium',
     marginTop: 2,
   },
   tahfizhLogScoreBadge: {
@@ -8498,13 +8353,11 @@ const styles = StyleSheet.create({
   tahfizhLogScoreText: {
     fontSize: 9.5,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
   },
   tahfizhLogQuality: {
     fontSize: 9,
     fontWeight: '700',
-    fontFamily: 'Poppins_600SemiBold',
     color: '#0D9488',
     marginTop: 2,
   },
@@ -8812,13 +8665,11 @@ const styles = StyleSheet.create({
   },
   accordionGroupTitle: {
     fontSize: 14.5,
-    fontFamily: 'Poppins_700Bold',
     fontWeight: '700',
     color: '#0F172A',
   },
   accordionGroupSub: {
     fontSize: 11,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#64748B',
     marginTop: 2,
   },
@@ -8835,7 +8686,6 @@ const styles = StyleSheet.create({
   },
   accordionCountPillText: {
     fontSize: 10.5,
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
   },
   accordionCountPillTextDefault: {
@@ -8869,7 +8719,6 @@ const styles = StyleSheet.create({
   },
   accordionTapPromptText: {
     fontSize: 10.5,
-    fontFamily: 'Nunito_600SemiBold',
     color: '#059669',
   },
   accordionBodyWrap: {

@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppText } from './common/AppText';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuthStore } from '../stores/authStore';
@@ -133,21 +134,21 @@ export function TeacherHeroCard({
                   color="#10B981"
                   style={{ marginRight: 4 }}
                 />
-                <Text style={styles.roleBadgeText}>{resolvedBadgeText}</Text>
+                <AppText style={styles.roleBadgeText}>{resolvedBadgeText}</AppText>
               </View>
               <View style={styles.unitBadge}>
-                <Text numberOfLines={1} style={styles.unitBadgeText}>
+                <AppText numberOfLines={1} style={styles.unitBadgeText}>
                   {teacherUnit}
-                </Text>
+                </AppText>
               </View>
             </View>
 
-            <Text numberOfLines={1} style={styles.teacherNameText}>
+            <AppText numberOfLines={1} style={styles.teacherNameText}>
               {teacherName}
-            </Text>
-            <Text numberOfLines={1} style={styles.teacherSubText}>
+            </AppText>
+            <AppText numberOfLines={1} style={styles.teacherSubText}>
               {teacherSpecialty} • {teacherNip}
-            </Text>
+            </AppText>
           </View>
         </View>
 
@@ -165,13 +166,13 @@ export function TeacherHeroCard({
                       style={{ marginRight: 4 }}
                     />
                   )}
-                  <Text numberOfLines={1} style={styles.statLabelText}>
+                  <AppText numberOfLines={1} style={styles.statLabelText}>
                     {stat.label}
-                  </Text>
+                  </AppText>
                 </View>
-                <Text numberOfLines={1} style={styles.statValueText}>
+                <AppText numberOfLines={1} style={styles.statValueText}>
                   {stat.value}
-                </Text>
+                </AppText>
               </View>
             ))}
           </View>
@@ -198,7 +199,7 @@ export function TeacherHeroCard({
                     color={isPrimary ? '#065F46' : '#FFFFFF'}
                     style={{ marginRight: 6 }}
                   />
-                  <Text
+                  <AppText
                     style={[
                       styles.actionBtnText,
                       isPrimary
@@ -207,7 +208,7 @@ export function TeacherHeroCard({
                     ]}
                   >
                     {act.label}
-                  </Text>
+                  </AppText>
                 </TouchableOpacity>
               );
             })}
@@ -308,7 +309,7 @@ const styles = StyleSheet.create({
   },
   roleBadgeText: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '600',
     color: '#065F46',
   },
   unitBadge: {
@@ -320,19 +321,19 @@ const styles = StyleSheet.create({
   },
   unitBadgeText: {
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#FFFFFF',
   },
   teacherNameText: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: -0.2,
   },
   teacherSubText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.85)',
+    fontSize: 11.5,
+    fontWeight: '500',
+    color: 'rgba(255,255,255,0.88)',
     marginTop: 2,
   },
   statsRow: {
@@ -360,12 +361,12 @@ const styles = StyleSheet.create({
   },
   statLabelText: {
     fontSize: 10,
-    fontWeight: '600',
+    fontWeight: '500',
     color: 'rgba(255,255,255,0.85)',
   },
   statValueText: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#FFFFFF',
   },
   actionsRow: {
@@ -401,7 +402,7 @@ const styles = StyleSheet.create({
   },
   actionBtnText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   actionBtnTextPrimary: {
     color: '#065F46',

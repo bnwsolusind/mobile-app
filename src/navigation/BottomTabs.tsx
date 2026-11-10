@@ -756,7 +756,6 @@ export default function BottomTabs() {
             fontSize: mobileConfig.theme.font_scale === 'large' ? 10.5 : 9.5,
             lineHeight: 12,
             fontWeight: '700',
-            fontFamily: 'Nunito_700Bold',
             marginTop: 1,
           },
           tabBarIcon: ({ focused }) => {
@@ -1324,7 +1323,6 @@ const moduleHeaderStyles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
     textAlign: 'center',
     letterSpacing: -0.2,
@@ -1332,7 +1330,6 @@ const moduleHeaderStyles = StyleSheet.create({
   subtitle: {
     fontSize: 11,
     fontWeight: '600',
-    fontFamily: 'Nunito_600SemiBold',
     color: 'rgba(255, 255, 255, 0.88)',
     textAlign: 'center',
     marginTop: 1.5,
@@ -1394,14 +1391,12 @@ const moduleHeaderStyles = StyleSheet.create({
   headerModuleTitleText: {
     fontSize: 15.5,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
     letterSpacing: -0.2,
   },
   headerStudentSubnameText: {
     fontSize: 11.5,
     fontWeight: '600',
-    fontFamily: 'Nunito_600SemiBold',
     color: 'rgba(255, 255, 255, 0.9)',
     marginTop: 1,
   },
@@ -1432,7 +1427,6 @@ const moduleHeaderStyles = StyleSheet.create({
   integratedCardStudentName: {
     fontSize: 14.5,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#0F172A',
     letterSpacing: -0.2,
   },
@@ -1454,7 +1448,6 @@ const moduleHeaderStyles = StyleSheet.create({
   unitClassBadgeText: {
     fontSize: 11,
     fontWeight: '600',
-    fontFamily: 'Nunito_600SemiBold',
     color: '#047857',
   },
   nisBadge: {
@@ -1466,7 +1459,6 @@ const moduleHeaderStyles = StyleSheet.create({
   nisBadgeText: {
     fontSize: 11,
     fontWeight: '600',
-    fontFamily: 'Nunito_600SemiBold',
     color: '#64748B',
   },
   activeStatusPill: {

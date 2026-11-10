@@ -2575,7 +2575,6 @@ const styles = StyleSheet.create({
   heroModuleTitle: {
     fontSize: 16,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
     textAlign: 'center',
     letterSpacing: -0.2,
@@ -2583,7 +2582,6 @@ const styles = StyleSheet.create({
   heroModuleSubtitle: {
     fontSize: 11.5,
     fontWeight: '600',
-    fontFamily: 'Nunito_600SemiBold',
     color: 'rgba(255, 255, 255, 0.9)',
     textAlign: 'center',
     marginTop: 1,
@@ -2718,26 +2716,22 @@ const styles = StyleSheet.create({
   studentFullName: {
     fontSize: 15,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
   },
   studentNisText: {
     fontSize: 10.5,
     color: 'rgba(255, 255, 255, 0.88)',
-    fontFamily: 'Nunito_600SemiBold',
     marginTop: 1,
   },
   childNameHero: {
     fontSize: 15,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
   },
   childSubInfoHero: {
     fontSize: 10.5,
     color: 'rgba(255, 255, 255, 0.88)',
     marginTop: 1,
-    fontFamily: 'Nunito_600SemiBold',
   },
   studentUnitBadge: {
     flexDirection: 'row',
@@ -2752,7 +2746,6 @@ const styles = StyleSheet.create({
   studentUnitText: {
     fontSize: 9.5,
     fontWeight: '700',
-    fontFamily: 'Nunito_700Bold',
     color: '#FFFFFF',
     maxWidth: SCREEN_WIDTH - 220,
   },
@@ -2780,7 +2773,6 @@ const styles = StyleSheet.create({
   selectedActionBtnText: {
     fontSize: 9.5,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#059669',
     marginTop: 2,
   },
@@ -3109,12 +3101,10 @@ const styles = StyleSheet.create({
   pillTabText: {
     fontSize: 12,
     fontWeight: '700',
-    fontFamily: 'Poppins_600SemiBold',
     color: '#334155',
   },
   pillTabTextActive: {
     color: '#FFFFFF',
-    fontFamily: 'Poppins_700Bold',
   },
 
   // 4 Horizontal Mini KPI Cards
@@ -3153,12 +3143,10 @@ const styles = StyleSheet.create({
   kpiMiniNumber: {
     fontSize: 17,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
   },
   kpiMiniLabel: {
     fontSize: 9.5,
     fontWeight: '700',
-    fontFamily: 'Poppins_600SemiBold',
     lineHeight: 12,
   },
 
@@ -3183,7 +3171,7 @@ const styles = StyleSheet.create({
   },
   filterActionButtonText: {
     fontSize: 12,
-    fontFamily: 'Poppins_600SemiBold',
+    fontWeight: '600',
     color: '#334155',
   },
 
@@ -3202,7 +3190,6 @@ const styles = StyleSheet.create({
   semesterDropdownText: {
     fontSize: 11.5,
     fontWeight: '700',
-    fontFamily: 'Poppins_600SemiBold',
     color: '#334155',
   },
 
@@ -3518,7 +3505,6 @@ const styles = StyleSheet.create({
   mutabaahPointText: {
     fontSize: 11,
     fontWeight: '700',
-    fontFamily: 'Nunito_700Bold',
     color: '#64748B',
   },
   mutabaahStatusBadge: {
@@ -3541,13 +3527,11 @@ const styles = StyleSheet.create({
   mutabaahStatusBadgeText: {
     fontSize: 10.5,
     fontWeight: '700',
-    fontFamily: 'Poppins_600SemiBold',
   },
   mutabaahProgressText: {
     fontSize: 10,
     color: '#64748B',
     fontWeight: '700',
-    fontFamily: 'Nunito_700Bold',
   },
 
   // Rapor Accordion
@@ -4677,12 +4661,10 @@ const styles = StyleSheet.create({
   mutabaahSubTabText: {
     fontSize: 11.5,
     fontWeight: '700',
-    fontFamily: 'Nunito_700Bold',
     color: '#64748B',
   },
   mutabaahSubTabTextActive: {
     color: '#FFFFFF',
-    fontFamily: 'Poppins_600SemiBold',
     fontWeight: '700',
   },
   subTabCounterBadge: {
@@ -4698,7 +4680,6 @@ const styles = StyleSheet.create({
   subTabCounterText: {
     fontSize: 10,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
     color: '#64748B',
   },
   subTabCounterTextActive: {
@@ -4916,16 +4897,13 @@ const styles = StyleSheet.create({
   prayerKpiValue: {
     fontSize: 20,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
   },
   prayerKpiTitle: {
     fontSize: 11.5,
     fontWeight: '700',
-    fontFamily: 'Poppins_600SemiBold',
   },
   prayerKpiSub: {
     fontSize: 10,
-    fontFamily: 'Nunito_600SemiBold',
     marginTop: 1,
   },
 

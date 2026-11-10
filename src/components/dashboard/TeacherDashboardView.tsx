@@ -20,6 +20,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { useMobileConfigStore } from '../../stores/mobileConfigStore';
 import { resolveUnitName } from '../../utils/employeeUtils';
 import { getProfileImageUrl, DEFAULT_PARENT_AVATAR } from '../../utils/profile';
+import TeacherDisciplineModal from './TeacherDisciplineModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -244,6 +245,7 @@ export default function TeacherDashboardView({
 
   // Modal Bottom Sheet State (Panel 2 & Panel 3)
   const [showAllClassesModal, setShowAllClassesModal] = useState<boolean>(false);
+  const [showDisciplineModal, setShowDisciplineModal] = useState<boolean>(false);
   const [tempSelectedClassId, setTempSelectedClassId] = useState<string | null>(selectedClassId || '__ALL__');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<string>('Semua');
@@ -732,13 +734,12 @@ export default function TeacherDashboardView({
       },
       // Baris 3 (4 Kolom)
       {
-        id: 'kisi_kisi',
-        title: 'Kisi-kisi',
-        icon: 'file-question',
-        color: '#EF4444',
-        bg: '#FEF2F2',
-        route: 'KisiKisi',
-        params: { kelas_id: classId, class_name: className },
+        id: 'poin_disiplin',
+        title: 'Tata Tertib\n& Poin',
+        icon: 'shield-alert-outline',
+        color: '#EA580C',
+        bg: '#FFF7ED',
+        route: '__OPEN_DISCIPLINE_MODAL__',
       },
       {
         id: 'bank_soal',
@@ -770,6 +771,11 @@ export default function TeacherDashboardView({
   }, [selectedClass, selectedClassName, mobileConfig?.role_menus]);
 
   const handleMenuPress = (item: any) => {
+    if (item.route === '__OPEN_DISCIPLINE_MODAL__') {
+      setShowDisciplineModal(true);
+      return;
+    }
+
     if (item.route === '__OPEN_ALL__') {
       if (typeof onOpenAllMenus === 'function') {
         onOpenAllMenus();
@@ -1937,6 +1943,12 @@ export default function TeacherDashboardView({
           </View>
         </View>
       </Modal>
+
+      {/* ── Modal Transaksi Poin Kedisiplinan Siswa (122 Regulasi Resmi TU) ── */}
+      <TeacherDisciplineModal
+        visible={showDisciplineModal}
+        onClose={() => setShowDisciplineModal(false)}
+      />
     </View>
   );
 }

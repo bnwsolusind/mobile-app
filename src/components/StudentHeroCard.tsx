@@ -7,6 +7,7 @@ import {
   Image,
   Dimensions,
 } from 'react-native';
+import { AppText } from './common/AppText';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
@@ -204,9 +205,9 @@ export const StudentHeroCard: React.FC<StudentHeroCardProps> = ({
                 color="#FFFFFF"
                 style={{ marginRight: 4 }}
               />
-              <Text numberOfLines={1} style={styles.studentUnitText}>
+              <AppText numberOfLines={1} style={styles.studentUnitText}>
                 {sUnit}
-              </Text>
+              </AppText>
             </View>
 
             {/* Kanan: 3 Tombol Aksi (Notifikasi, Laporan, QR) ATAU Indikator Pilihan Anak */}
@@ -274,14 +275,14 @@ export const StudentHeroCard: React.FC<StudentHeroCardProps> = ({
                   size={15}
                   color={isSelected ? '#18A165' : '#FFFFFF'}
                 />
-                <Text
+                <AppText
                   style={[
                     styles.selectedActionBtnText,
                     !isSelected && styles.selectedActionBtnTextInactive,
                   ]}
                 >
                   {isSelected ? 'Terpilih' : 'Pilih'}
-                </Text>
+                </AppText>
               </View>
             )}
           </View>
@@ -311,12 +312,12 @@ export const StudentHeroCard: React.FC<StudentHeroCardProps> = ({
             </TouchableOpacity>
 
             <View style={styles.studentInfoCol}>
-              <Text numberOfLines={2} style={styles.studentFullName}>
+              <AppText numberOfLines={2} style={styles.studentFullName}>
                 {sName}
-              </Text>
-              <Text numberOfLines={1} style={styles.studentNisText}>
+              </AppText>
+              <AppText numberOfLines={1} style={styles.studentNisText}>
                 NIS: {sNis} {sNisn && sNisn !== '-' ? `· NISN: ${sNisn}` : ''}
-              </Text>
+              </AppText>
             </View>
           </View>
 
@@ -325,9 +326,9 @@ export const StudentHeroCard: React.FC<StudentHeroCardProps> = ({
             <View style={styles.studentAttrBox}>
               <View style={styles.studentAttrLabelRow}>
                 <MaterialCommunityIcons name="school" size={13} color="#A7F3D0" style={{ marginRight: 3 }} />
-                <Text style={styles.studentAttrLabel}>Kelas</Text>
+                <AppText style={styles.studentAttrLabel}>Kelas</AppText>
               </View>
-              <Text numberOfLines={1} style={styles.studentAttrValue}>{sKelas}</Text>
+              <AppText numberOfLines={1} style={styles.studentAttrValue}>{sKelas}</AppText>
             </View>
 
             <View style={styles.studentAttrDivider} />
@@ -335,9 +336,9 @@ export const StudentHeroCard: React.FC<StudentHeroCardProps> = ({
             <View style={styles.studentAttrBox}>
               <View style={styles.studentAttrLabelRow}>
                 <MaterialCommunityIcons name="domain" size={13} color="#A7F3D0" style={{ marginRight: 3 }} />
-                <Text style={styles.studentAttrLabel}>Jenjang</Text>
+                <AppText style={styles.studentAttrLabel}>Jenjang</AppText>
               </View>
-              <Text numberOfLines={1} style={styles.studentAttrValue}>{sJenjang}</Text>
+              <AppText numberOfLines={1} style={styles.studentAttrValue}>{sJenjang}</AppText>
             </View>
 
             <View style={styles.studentAttrDivider} />
@@ -345,12 +346,12 @@ export const StudentHeroCard: React.FC<StudentHeroCardProps> = ({
             <View style={styles.studentAttrBox}>
               <View style={styles.studentAttrLabelRow}>
                 <MaterialCommunityIcons name="account-group" size={13} color="#A7F3D0" style={{ marginRight: 3 }} />
-                <Text style={styles.studentAttrLabel}>Presensi</Text>
+                <AppText style={styles.studentAttrLabel}>Presensi</AppText>
               </View>
               <View style={styles.studentPresensiValueRow}>
-                <Text numberOfLines={1} style={[styles.studentAttrValue, { color: presensiTextColor }]}>
+                <AppText numberOfLines={1} style={[styles.studentAttrValue, { color: presensiTextColor }]}>
                   {displayPresensi}
-                </Text>
+                </AppText>
                 <View style={[styles.presensiGreenDot, { backgroundColor: presensiDotColor }]} />
               </View>
             </View>
@@ -365,7 +366,7 @@ export const StudentHeroCard: React.FC<StudentHeroCardProps> = ({
                 style={styles.studentActionBtnCard}
               >
                 <MaterialCommunityIcons name="card-account-details" size={15} color="#059669" style={{ marginRight: 4 }} />
-                <Text numberOfLines={1} style={styles.studentActionBtnCardText}>{cardLabel}</Text>
+                <AppText numberOfLines={1} style={styles.studentActionBtnCardText}>{cardLabel}</AppText>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -374,7 +375,7 @@ export const StudentHeroCard: React.FC<StudentHeroCardProps> = ({
                 style={styles.studentActionBtnSecondary}
               >
                 <MaterialCommunityIcons name={(calendarIcon as any) || 'calendar-month'} size={15} color="#2563EB" style={{ marginRight: 4 }} />
-                <Text numberOfLines={1} style={styles.studentActionBtnSecondaryText}>{calendarLabel}</Text>
+                <AppText numberOfLines={1} style={styles.studentActionBtnSecondaryText}>{calendarLabel}</AppText>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -383,7 +384,7 @@ export const StudentHeroCard: React.FC<StudentHeroCardProps> = ({
                 style={styles.studentActionBtnPrimary}
               >
                 <MaterialCommunityIcons name={portalIcon === 'view-grid-outline' ? 'view-grid' : ((portalIcon as any) || 'view-grid')} size={15} color="#7C3AED" style={{ marginRight: 4 }} />
-                <Text numberOfLines={1} style={styles.studentActionBtnPrimaryText}>{portalLabel}</Text>
+                <AppText numberOfLines={1} style={styles.studentActionBtnPrimaryText}>{portalLabel}</AppText>
               </TouchableOpacity>
             </View>
           )}
@@ -502,14 +503,15 @@ const styles = StyleSheet.create({
   },
   studentFullName: {
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#FFFFFF',
     lineHeight: 22,
+    letterSpacing: -0.2,
   },
   studentNisText: {
-    fontSize: 11,
+    fontSize: 11.5,
     color: 'rgba(255, 255, 255, 0.9)',
-    fontWeight: '600',
+    fontWeight: '500',
     marginTop: 2,
   },
   studentUnitBadge: {
@@ -525,8 +527,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.35)',
   },
   studentUnitText: {
-    fontSize: 9,
-    fontWeight: '800',
+    fontSize: 10,
+    fontWeight: '600',
     color: '#FFFFFF',
   },
   studentCardHeaderActions: {
@@ -572,8 +574,8 @@ const styles = StyleSheet.create({
     elevation: 0,
   },
   selectedActionBtnText: {
-    fontSize: 8.5,
-    fontWeight: '800',
+    fontSize: 10,
+    fontWeight: '600',
     color: '#18A165',
     marginTop: 2,
   },
@@ -603,13 +605,13 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   studentAttrLabel: {
-    fontSize: 9.5,
+    fontSize: 10,
     color: '#A7F3D0',
-    fontWeight: '700',
+    fontWeight: '500',
   },
   studentAttrValue: {
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 11.5,
+    fontWeight: '700',
     color: '#FFFFFF',
   },
   studentPresensiValueRow: {
@@ -659,8 +661,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   studentActionBtnCardText: {
-    fontSize: 10.5,
-    fontWeight: '800',
+    fontSize: 11,
+    fontWeight: '600',
     color: '#059669',
   },
   studentActionBtnSecondary: {
@@ -681,8 +683,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   studentActionBtnSecondaryText: {
-    fontSize: 10.5,
-    fontWeight: '800',
+    fontSize: 11,
+    fontWeight: '600',
     color: '#2563EB',
   },
   studentActionBtnPrimary: {
@@ -703,8 +705,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   studentActionBtnPrimaryText: {
-    fontSize: 10.5,
-    fontWeight: '800',
+    fontSize: 11,
+    fontWeight: '600',
     color: '#7C3AED',
   },
 });

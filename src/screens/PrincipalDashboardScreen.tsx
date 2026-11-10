@@ -297,7 +297,6 @@ const styles = StyleSheet.create({
   headerMainTitle: {
     fontSize: 16,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
     letterSpacing: -0.2,
     textAlign: 'center',

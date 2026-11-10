@@ -2566,7 +2566,6 @@ const styles = StyleSheet.create({
   heroModuleTitle: {
     fontSize: 16,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
     textAlign: 'center',
     letterSpacing: -0.2,
@@ -2574,7 +2573,6 @@ const styles = StyleSheet.create({
   heroModuleSubtitle: {
     fontSize: 11.5,
     fontWeight: '600',
-    fontFamily: 'Nunito_600SemiBold',
     color: 'rgba(255, 255, 255, 0.9)',
     textAlign: 'center',
     marginTop: 1,
@@ -2676,7 +2674,6 @@ const styles = StyleSheet.create({
   kpiValue: {
     fontSize: 16,
     fontWeight: '800',
-    fontFamily: 'Nunito_800ExtraBold',
   },
   kpiSub: {
     fontSize: 9,
@@ -2711,7 +2708,6 @@ const styles = StyleSheet.create({
   listSubtitle: {
     fontSize: 11.5,
     color: '#64748B',
-    fontFamily: 'Nunito_500Medium',
     marginTop: 1,
   },
   subjectCard: {
@@ -2744,7 +2740,6 @@ const styles = StyleSheet.create({
   subjectCardTitle: {
     fontSize: 14.5,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#0F172A',
     marginBottom: 3,
   },
@@ -2756,7 +2751,6 @@ const styles = StyleSheet.create({
   subjectTeacherText: {
     fontSize: 11,
     color: '#64748B',
-    fontFamily: 'Nunito_500Medium',
   },
   subjectBadgeRow: {
     flexDirection: 'row',
@@ -2773,7 +2767,6 @@ const styles = StyleSheet.create({
   subjectCountBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    fontFamily: 'Nunito_700Bold',
   },
   subjectCodeBadge: {
     paddingHorizontal: 7,
@@ -2785,7 +2778,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '600',
     color: '#64748B',
-    fontFamily: 'Nunito_600SemiBold',
   },
   subjectDoneBadge: {
     flexDirection: 'row',
@@ -2801,7 +2793,6 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '700',
     color: '#059669',
-    fontFamily: 'Nunito_700Bold',
   },
   subjectPendingBadge: {
     flexDirection: 'row',
@@ -2817,7 +2808,6 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '700',
     color: '#B45309',
-    fontFamily: 'Nunito_700Bold',
   },
   subjectArrowWrap: {
     marginLeft: 8,
@@ -3214,7 +3204,6 @@ const styles = StyleSheet.create({
   modalTopBarTitle: {
     fontSize: 16,
     fontWeight: '800',
-    fontFamily: 'Poppins_700Bold',
     color: '#004D32',
     textAlign: 'center',
   },
@@ -3230,7 +3219,6 @@ const styles = StyleSheet.create({
   modalTopBarSubtitle: {
     fontSize: 11,
     fontWeight: '600',
-    fontFamily: 'Nunito_600SemiBold',
     color: '#047857',
     textAlign: 'center',
   },
@@ -3259,7 +3247,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12,
     color: '#0F766E',
-    fontFamily: 'Nunito_500Medium',
     lineHeight: 18,
   },
   modalFinishBtn: {
@@ -3283,7 +3270,6 @@ const styles = StyleSheet.create({
   modalFinishBtnText: {
     fontSize: 14.5,
     fontWeight: '700',
-    fontFamily: 'Poppins_700Bold',
     color: '#FFFFFF',
   },
 
@@ -3338,7 +3324,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: '#64748B',
-    fontFamily: 'Nunito_700Bold',
   },
   statusFilterChipTextActive: {
     color: '#047857',
@@ -3383,7 +3368,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#065F46',
-    fontFamily: 'Nunito_700Bold',
   },
   filterDropdownBtnTextActive: {
     color: '#047857',
@@ -3636,7 +3620,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     color: '#004D32',
-    fontFamily: 'Poppins_700Bold',
   },
   filterModalSubtitle: {
     fontSize: 11,
