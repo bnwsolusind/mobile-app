@@ -1246,13 +1246,13 @@ export default function StaffSelfAttendanceScreen({ navigation, route }: any) {
                 end={{ x: 1, y: 1 }}
                 style={s.staffIdCardGradient}
               >
-                {/* Header Kop SIMSIT */}
+                {/* Header Kop Dareliman Edu */}
                 <View style={s.idCardHeaderRow}>
                   <View style={s.schoolBadgeLogo}>
                     <MaterialCommunityIcons name="shield-check" size={20} color="#FFFFFF" />
                   </View>
                   <View style={{ flex: 1, marginLeft: 8 }}>
-                    <Text style={s.idCardSchoolName}>SIMSIT TERPADU</Text>
+                    <Text style={s.idCardSchoolName}>DARELIMAN EDU</Text>
                     <Text style={s.idCardTypeLabel}>KARTU IDENTITAS PEGAWAI RESMI</Text>
                   </View>
                   <View style={s.staffRoleBadge}>

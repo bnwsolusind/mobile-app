@@ -1,5 +1,6 @@
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { PaperProvider, MD3LightTheme, configureFonts } from 'react-native-paper';
 import { useFonts } from 'expo-font';
@@ -42,10 +43,13 @@ export default function App() {
   const handleSplashFinish = React.useCallback(() => {
     setSplashFinished(true);
   }, []);
+  const { width: screenWidth } = useWindowDimensions();
   const [onboardingHydrated, setOnboardingHydrated] = useState(false);
   const [onboardingCompleted, setOnboardingCompleted] = useState(false);
+  const [isTransitioningFromOnboarding, setIsTransitioningFromOnboarding] = useState(false);
+  const onboardingTransitionAnim = useRef(new Animated.Value(0)).current;
   const handleOnboardingFinish = React.useCallback(() => {
-    setOnboardingCompleted(true);
+    setIsTransitioningFromOnboarding((active) => (active ? active : true));
   }, []);
   const [fontTimeout, setFontTimeout] = useState(false);
   const [forceHideSplash, setForceHideSplash] = useState(false);
@@ -96,11 +100,11 @@ export default function App() {
     // 4. Font fallback timeout: batas cepat 1.2 detik agar tidak menghambat pembukaan aplikasi
     const fontTimer = setTimeout(() => setFontTimeout(true), 1200);
 
-    // 5. Maximum splash timeout guard: jaminan transisi maksimal 2.2 detik (mencegah stuck)
+    // 5. Maximum splash timeout guard: jaminan transisi maksimal 3.0 detik (mencegah stuck)
     const maxSplashTimer = setTimeout(() => {
       setForceHideSplash(true);
       void ExpoSplashScreen.hideAsync().catch(() => {});
-    }, 2200);
+    }, 3000);
 
     return () => {
       clearTimeout(fontTimer);
@@ -112,6 +116,26 @@ export default function App() {
   const showingSplash =
     !forceHideSplash &&
     (!isHydrated || !configHydrated || !onboardingHydrated || !splashFinished || !fontsReady);
+
+  useEffect(() => {
+    if (!isTransitioningFromOnboarding) return;
+    onboardingTransitionAnim.setValue(0);
+    const transition = Animated.timing(onboardingTransitionAnim, {
+      toValue: 1,
+      duration: 420,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+      useNativeDriver: true,
+    });
+    transition.start(({ finished }) => {
+      if (finished) {
+        setOnboardingCompleted(true);
+        setIsTransitioningFromOnboarding(false);
+      }
+    });
+    return () => {
+      transition.stop();
+    };
+  }, [isTransitioningFromOnboarding, onboardingTransitionAnim]);
 
   useEffect(() => {
     // Sembunyikan native splash screen segera setelah React Native siap me-render UI
@@ -194,18 +218,70 @@ export default function App() {
           },
         }}
       >
-        {showingSplash ? (
-          <SplashScreen onFinish={handleSplashFinish} />
-        ) : isMaintenance ? (
+        {/* Main Content Rendered Underneath for Seamless Transition */}
+        {isMaintenance ? (
           <MaintenanceScreen />
         ) : isForceUpdate ? (
           <UpdateRequiredScreen currentVersion={CURRENT_APP_VERSION} />
-        ) : !onboardingCompleted && (config.onboarding?.enabled ?? true) ? (
-          <OnboardingScreen onFinish={handleOnboardingFinish} />
-        ) : token ? (
-          <BottomTabs />
         ) : (
-          <LoginScreen />
+          <View style={styles.transitionStage}>
+            {(onboardingCompleted ||
+              isTransitioningFromOnboarding ||
+              !(config.onboarding?.enabled ?? true)) && (
+              <Animated.View
+                style={[
+                  StyleSheet.absoluteFill,
+                  isTransitioningFromOnboarding && {
+                    transform: [
+                      {
+                        translateX: onboardingTransitionAnim.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [screenWidth, 0],
+                        }),
+                      },
+                    ],
+                    opacity: onboardingTransitionAnim.interpolate({
+                      inputRange: [0, 0.2, 1],
+                      outputRange: [0.9, 1, 1],
+                    }),
+                  },
+                ]}
+              >
+                {token ? <BottomTabs /> : <LoginScreen />}
+              </Animated.View>
+            )}
+
+            {(!onboardingCompleted || isTransitioningFromOnboarding) &&
+              (config.onboarding?.enabled ?? true) && (
+                <Animated.View
+                  pointerEvents={isTransitioningFromOnboarding ? 'none' : 'auto'}
+                  style={[
+                    StyleSheet.absoluteFill,
+                    isTransitioningFromOnboarding && {
+                      transform: [
+                        {
+                          translateX: onboardingTransitionAnim.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: [0, -screenWidth],
+                          }),
+                        },
+                      ],
+                      opacity: onboardingTransitionAnim.interpolate({
+                        inputRange: [0, 0.85, 1],
+                        outputRange: [1, 0.92, 0.75],
+                      }),
+                    },
+                  ]}
+                >
+                  <OnboardingScreen onFinish={handleOnboardingFinish} />
+                </Animated.View>
+              )}
+          </View>
+        )}
+
+        {/* Dynamic Overlay: SplashScreen Dissolves Smoothly on Top */}
+        {showingSplash && (
+          <SplashScreen onFinish={handleSplashFinish} />
         )}
         {!showingSplash && <NetworkStatusBar />}
         <GlobalFeedbackContainer />
@@ -224,3 +300,11 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  transitionStage: {
+    flex: 1,
+    overflow: 'hidden',
+    backgroundColor: '#18A165',
+  },
+});

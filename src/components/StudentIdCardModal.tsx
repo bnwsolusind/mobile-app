@@ -109,7 +109,7 @@ export const StudentIdCardModal: React.FC<StudentIdCardModalProps> = ({
       `Kartu ini adalah kartu identitas resmi siswa ${schoolName}.`,
       'Wajib dibawa & dikenakan selama jam KBM sekolah.',
       'Apabila menemukan kartu ini, harap mengembalikan ke piket sekolah.',
-      'QR Code digunakan untuk absensi gerbang & verifikasi SIMSIT.',
+      'QR Code digunakan untuk absensi gerbang & verifikasi Dareliman Edu.',
     ];
   }, [rawRules, mobileConfig.branding?.school_name, student?.education_unit?.name]);
 
@@ -330,7 +330,7 @@ export const StudentIdCardModal: React.FC<StudentIdCardModalProps> = ({
                         {mobileConfig.branding?.school_name || student?.education_unit?.name || 'SEKOLAH'}
                       </Text>
                       <Text style={styles.webCardSchoolSub}>
-                        {student?.education_unit?.name || mobileConfig.branding?.app_name || 'Sistem Terpadu SIMSIT'}
+                        {student?.education_unit?.name || mobileConfig.branding?.app_name || 'Dareliman Edu'}
                       </Text>
                     </View>
                   </View>

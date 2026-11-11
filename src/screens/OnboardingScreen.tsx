@@ -19,11 +19,16 @@ import { useMobileConfigStore, OnboardingSlide } from '../stores/mobileConfigSto
 import { SafeRemoteImage } from '../components/SafeRemoteImage';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const CARD_WIDTH = SCREEN_WIDTH - 40;
+const CARD_HEIGHT = Math.max(
+  280,
+  Math.min(Math.round(SCREEN_HEIGHT * 0.56), Math.round(SCREEN_HEIGHT - 350))
+);
 
 const PARENT_HOME_BG = require('../../assets/parent_home_bg.jpg');
-const FALLBACK_SLIDE_1 = require('../../assets/school_illustration.jpg');
-const FALLBACK_SLIDE_2 = require('../../assets/family_illustration.png');
-const FALLBACK_SLIDE_3 = require('../../assets/supervisi_guru.jpg');
+const FALLBACK_SLIDE_1 = require('../../assets/onboarding_slide_1.jpg');
+const FALLBACK_SLIDE_2 = require('../../assets/onboarding_slide_2.png');
+const FALLBACK_SLIDE_3 = require('../../assets/onboarding_slide_3.jpg');
 
 const FALLBACK_IMAGES = [FALLBACK_SLIDE_1, FALLBACK_SLIDE_2, FALLBACK_SLIDE_3];
 
@@ -36,10 +41,10 @@ type Props = {
 export default function OnboardingScreen({ onFinish }: Props) {
   const insets = useSafeAreaInsets();
   const flatListRef = useRef<FlatList>(null);
+  const isCompletingRef = useRef(false);
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const config = useMobileConfigStore((state) => state.config);
-  const branding = config?.branding;
   const onboardingConfig = config?.onboarding;
 
   const slides: OnboardingSlide[] =
@@ -70,6 +75,8 @@ export default function OnboardingScreen({ onFinish }: Props) {
         ];
 
   const handleComplete = async () => {
+    if (isCompletingRef.current) return;
+    isCompletingRef.current = true;
     try {
       await AsyncStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
     } catch {
@@ -121,6 +128,7 @@ export default function OnboardingScreen({ onFinish }: Props) {
             <SafeRemoteImage
               url={item.image_url}
               fallbackSource={fallbackImage}
+              containerStyle={styles.slideImageWrapper}
               style={styles.slideImage}
               resizeMode="cover"
               alt={item.title}
@@ -177,23 +185,7 @@ export default function OnboardingScreen({ onFinish }: Props) {
       />
 
       {/* Header Bar */}
-      <View style={[styles.headerBar, { paddingTop: Math.max(insets.top, 16) }]}>
-        <View style={styles.headerBrandBadge}>
-          <Image
-            source={require('../../assets/launcher_source.png')}
-            style={styles.headerBrandLogo}
-            resizeMode="contain"
-          />
-          <View>
-            <Text style={styles.headerBrandTitle}>
-              {branding?.app_name || 'SIMSIT Terpadu'}
-            </Text>
-            <Text style={styles.headerBrandSubtitle}>
-              {branding?.school_name || 'Yayasan Dar el-Iman'}
-            </Text>
-          </View>
-        </View>
-
+      <View style={[styles.headerBar, { paddingTop: Math.max(insets.top, 12) }]}>
         <TouchableOpacity
           onPress={() => void handleComplete()}
           activeOpacity={0.8}
@@ -221,7 +213,7 @@ export default function OnboardingScreen({ onFinish }: Props) {
       />
 
       {/* Bottom Navigation & Pagination Bar */}
-      <View style={[styles.bottomControlBar, { paddingBottom: Math.max(insets.bottom, 24) }]}>
+      <View style={[styles.bottomControlBar, { paddingBottom: Math.max(insets.bottom, 20) }]}>
         {/* Pagination Dots Indicator */}
         <View style={styles.paginationRow}>
           {slides.map((_, i) => {
@@ -302,38 +294,11 @@ const styles = StyleSheet.create({
   },
   headerBar: {
     paddingHorizontal: 20,
-    paddingBottom: 12,
+    paddingBottom: 6,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     zIndex: 10,
-  },
-  headerBrandBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-  },
-  headerBrandLogo: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-  },
-  headerBrandTitle: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.3,
-  },
-  headerBrandSubtitle: {
-    color: 'rgba(255, 255, 255, 0.85)',
-    fontSize: 10,
-    fontWeight: '500',
   },
   skipButton: {
     flexDirection: 'row',
@@ -356,18 +321,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   flatListContent: {
-    alignItems: 'center',
+    flexGrow: 1,
   },
   slideContainer: {
     width: SCREEN_WIDTH,
-    paddingHorizontal: 24,
-    justifyContent: 'center',
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 6,
+    justifyContent: 'flex-end',
     alignItems: 'center',
   },
   illustrationCard: {
-    width: SCREEN_WIDTH - 48,
-    height: SCREEN_HEIGHT * 0.38,
-    maxHeight: 320,
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    marginBottom: 14,
     backgroundColor: '#FFFFFF',
     borderRadius: 26,
     overflow: 'hidden',
@@ -379,6 +347,10 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     elevation: 8,
     position: 'relative',
+  },
+  slideImageWrapper: {
+    width: '100%',
+    height: '100%',
   },
   slideImage: {
     width: '100%',
@@ -408,9 +380,12 @@ const styles = StyleSheet.create({
   },
   textDetailsArea: {
     width: '100%',
-    marginTop: 24,
+    minHeight: 132,
+    marginTop: 0,
+    marginBottom: 4,
+    justifyContent: 'flex-start',
     alignItems: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
   },
   stepPill: {
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
@@ -419,7 +394,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.35)',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   stepPillText: {
     color: '#FFFFFF',
@@ -432,7 +407,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '800',
     textAlign: 'center',
-    marginBottom: 10,
+    marginBottom: 6,
     lineHeight: 28,
     textShadowColor: 'rgba(0, 0, 0, 0.35)',
     textShadowOffset: { width: 0, height: 1 },
@@ -441,21 +416,21 @@ const styles = StyleSheet.create({
   slideDescription: {
     color: 'rgba(255, 255, 255, 0.92)',
     fontSize: 14,
-    lineHeight: 22,
+    lineHeight: 21,
     textAlign: 'center',
     fontWeight: '400',
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
   },
   bottomControlBar: {
     paddingHorizontal: 24,
-    paddingTop: 12,
+    paddingTop: 6,
   },
   paginationRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 20,
+    marginBottom: 14,
   },
   paginationDot: {
     height: 8,

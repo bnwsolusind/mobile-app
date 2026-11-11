@@ -17,7 +17,7 @@ import { getProfileImageUrl, DEFAULT_PARENT_AVATAR } from '../../utils/profile';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const PARENT_HOME_BG = require('../../../assets/parent_home_bg.jpg');
-const SPLASH_LOGO = require('../../../assets/launcher_source.png');
+const SPLASH_LOGO = require('../../../assets/logo.png');
 
 export interface DualRoleLandingGateProps {
   user: AuthUser | null;
@@ -303,23 +303,14 @@ const styles = StyleSheet.create({
   logoBox: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
-    shadowColor: '#047857',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 2,
-    overflow: 'hidden',
   },
   logoImg: {
-    width: 32,
-    height: 32,
+    width: 44,
+    height: 44,
   },
   brandTextCol: {
     flex: 1,

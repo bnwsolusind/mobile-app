@@ -40,7 +40,7 @@ export default function AccessDeniedScreen({
 
         <View style={styles.badge}>
           <MaterialCommunityIcons name="lock-outline" size={14} color="#B91C1C" />
-          <Text style={styles.badgeText}>Sistem Keamanan Terpadu SIMSIT</Text>
+          <Text style={styles.badgeText}>Sistem Keamanan Dareliman Edu</Text>
         </View>
 
         {onGoBack ? (

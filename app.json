@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "SIMSIT DAREL-IMAN",
+    "name": "Dareliman Edu",
     "slug": "mobile-app",
     "scheme": "simsit",
     "version": "1.0.0",
@@ -14,7 +14,7 @@
     "android": {
       "package": "id.sch.dareliman.simsit",
       "adaptiveIcon": {
-        "backgroundColor": "#004B3A",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

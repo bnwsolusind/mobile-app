@@ -1,8 +1,9 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   Dimensions,
   Image,
   KeyboardAvoidingView,
@@ -41,6 +42,8 @@ try {
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const PARENT_HOME_BG = require('../../assets/parent_home_bg.jpg');
+const DARELIMAN_EMBLEM = require('../../assets/dareliman_logo_v2.png');
+const DARELIMAN_EDU_TEXT = require('../../assets/dareliman_edu_text_v2.png');
 
 const roleNames = (value: unknown): string[] => (
   Array.isArray(value)
@@ -61,11 +64,22 @@ export default function LoginScreen() {
   const [biometricLoading, setBiometricLoading] = useState(false);
   const [error, setError] = useState('');
 
-
-
   const [storedBiometric, setStoredBiometric] = useState<BiometricSessionData | null>(null);
   const [qrModalVisible, setQrModalVisible] = useState(false);
   const [manualCode, setManualCode] = useState('');
+
+  // Smooth entrance transition for login form
+  const formSlideAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.spring(formSlideAnim, {
+      toValue: 1,
+      friction: 8.5,
+      tension: 45,
+      delay: 150,
+      useNativeDriver: true,
+    }).start();
+  }, [formSlideAnim]);
 
   // Camera permissions hook & auto-request
   const [camPermission, requestCamPermission] = useCameraPermissionsHook
@@ -270,13 +284,13 @@ export default function LoginScreen() {
       onConfirm: () => {
         setFeedbackModal(null);
         const clean = adminPhone.replace(/[^0-9]/g, '');
-        void Linking.openURL(`https://wa.me/${clean}?text=Assalamu'alaikum%20Admin,%20saya%20butuh%20bantuan%20akun%20SIMSIT`);
+        void Linking.openURL(`https://wa.me/${clean}?text=Assalamu'alaikum%20Admin,%20saya%20butuh%20bantuan%20akun%20Dareliman%20Edu`);
       },
     });
   };
 
   const loginLogoUrl = branding.logo_login_url || branding.logo_url;
-  const appName = branding.app_name || 'SIMSIT Mobile';
+  const appName = branding.app_name || 'Dareliman Edu';
   const schoolName = branding.school_name || '';
 
   return (
@@ -301,47 +315,43 @@ export default function LoginScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        scrollEnabled={false}
+        bounces={false}
       >
         {/* Header Branding Container */}
         <View style={styles.brandingSection}>
-          {/* Circular/Squircle Card with logo (Matching Splash Screen 1) */}
-          <View style={styles.logoCardOuter}>
-            {loginLogoUrl ? (
-              <SafeRemoteImage
-                url={loginLogoUrl}
-                style={styles.logoImage}
-                resizeMode="contain"
-                alt={appName}
-              />
-            ) : (
-              <Image
-                source={require('../../assets/launcher_source.png')}
-                style={styles.logoImage}
-                resizeMode="contain"
-              />
-            )}
-          </View>
+          <Image
+            source={DARELIMAN_EMBLEM}
+            style={styles.headerEmblem}
+            resizeMode="contain"
+          />
+          <Image
+            source={DARELIMAN_EDU_TEXT}
+            style={styles.headerBrandText}
+            resizeMode="contain"
+          />
 
-          {/* School Name Typography (White high-contrast on emerald background) */}
-          <Text style={styles.brandTitle}>{appName}</Text>
-          <Text style={styles.brandSubtitle}>{schoolName}</Text>
-
-          {/* Value Tagline Pill Badge (Identik dengan Splash Screen) */}
-          <View style={styles.taglineBadge}>
-            <MaterialCommunityIcons
-              name="creation"
-              size={14}
-              color="#FFFFFF"
-              style={styles.taglineBadgeIcon}
-            />
-            <Text style={styles.taglineBadgeText}>
-              Islami · Pendidikan · Berkarakter
-            </Text>
-          </View>
+          {/* Subtitle from uploaded image: PLATFORM PENDIDIKAN TERINTEGRASI & YAYASAN DAR EL IMAN */}
+          <Text style={styles.brandSubtitleLine1}>PLATFORM PENDIDIKAN TERINTEGRASI</Text>
+          <Text style={styles.brandSubtitleLine2}>YAYASAN DAR EL IMAN</Text>
         </View>
 
-        {/* Login Form Card */}
-        <View style={styles.formContainer}>
+        {/* Dynamic Sliding Login Form & Actions */}
+        <Animated.View
+          style={{
+            opacity: formSlideAnim,
+            transform: [
+              {
+                translateY: formSlideAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [28, 0],
+                }),
+              },
+            ],
+          }}
+        >
+          {/* Login Form Card */}
+          <View style={styles.formContainer}>
           {/* Greetings inside crisp elevated white card */}
           <Text style={styles.welcomeGreeting}>Selamat Datang 👋</Text>
           <Text style={styles.welcomeSubtitle}>Silahkan login untuk melanjutkan</Text>
@@ -442,7 +452,10 @@ export default function LoginScreen() {
               <Text style={styles.loginButtonText}>Login</Text>
             )}
           </TouchableOpacity>
+        </View>
 
+        {/* Outer Quick Actions & Admin Help */}
+        <View style={styles.outerActionsContainer}>
           {/* OR DIVIDER */}
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
@@ -497,6 +510,7 @@ export default function LoginScreen() {
             </TouchableOpacity>
           </View>
         </View>
+      </Animated.View>
 
       </ScrollView>
 
@@ -612,7 +626,6 @@ export default function LoginScreen() {
         />
       )}
 
-
     </KeyboardAvoidingView>
   );
 }
@@ -629,95 +642,59 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 36,
+    justifyContent: 'center',
+    paddingBottom: 24,
   },
   brandingSection: {
     alignItems: 'center',
-    paddingTop: Platform.OS === 'ios' ? 56 : 42,
-    paddingHorizontal: 24,
+    paddingTop: Platform.OS === 'ios' ? 36 : 14,
+    paddingHorizontal: 20,
   },
-  logoCardOuter: {
-    width: 104,
-    height: 104,
-    borderRadius: 52,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
-    elevation: 6,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.95)',
-    overflow: 'hidden',
+  headerEmblem: {
+    width: 65,
+    height: 65,
   },
-  logoImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+  headerBrandText: {
+    width: 250,
+    height: 43,
+    marginTop: 3,
   },
-  brandTitle: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: 1.5,
-    textAlign: 'center',
-    textTransform: 'uppercase',
-    textShadowColor: 'rgba(0, 0, 0, 0.45)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 6,
-  },
-  brandSubtitle: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.95)',
-    letterSpacing: 1,
-    textAlign: 'center',
-    marginTop: 2,
-    textTransform: 'uppercase',
-    textShadowColor: 'rgba(0, 0, 0, 0.35)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
-  taglineBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#18A165',
-    borderRadius: 20,
-    paddingVertical: 7,
-    paddingHorizontal: 16,
-    marginTop: 12,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.65)',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.20,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  taglineBadgeIcon: {
-    marginRight: 6,
-  },
-  taglineBadgeText: {
-    fontSize: 12.5,
+  brandSubtitleLine1: {
+    fontSize: 10,
     fontWeight: '800',
     color: '#FFFFFF',
-    letterSpacing: 0.3,
+    letterSpacing: 2.0,
+    textAlign: 'center',
+    marginTop: 3,
+    textTransform: 'uppercase',
+    textShadowColor: 'rgba(0, 0, 0, 0.45)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  brandSubtitleLine2: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: 'rgba(255, 255, 255, 0.92)',
+    letterSpacing: 2.2,
+    textAlign: 'center',
+    marginTop: 1,
+    textTransform: 'uppercase',
+    textShadowColor: 'rgba(0, 0, 0, 0.45)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   formContainer: {
     backgroundColor: '#FFFFFF',
     borderRadius: 28,
     marginHorizontal: 20,
-    marginTop: 22,
+    marginTop: 14,
     paddingHorizontal: 22,
-    paddingTop: 24,
-    paddingBottom: 22,
+    paddingTop: 20,
+    paddingBottom: 20,
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 10 },
+    shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.16,
-    shadowRadius: 20,
+    shadowRadius: 18,
     elevation: 8,
     zIndex: 10,
     borderWidth: 1.5,
@@ -836,23 +813,30 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.5,
   },
+  outerActionsContainer: {
+    marginHorizontal: 20,
+    marginTop: 16,
+  },
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 18,
+    marginBottom: 14,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: 'rgba(255, 255, 255, 0.45)',
   },
   dividerText: {
     paddingHorizontal: 12,
     fontSize: 11,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: '#FFFFFF',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
+    textShadowColor: 'rgba(0, 0, 0, 0.35)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   twoColumnRow: {
     flexDirection: 'row',
@@ -862,31 +846,31 @@ const styles = StyleSheet.create({
   },
   twoColumnCard: {
     width: '48.2%',
-    minHeight: 124,
+    minHeight: 110,
     paddingVertical: 14,
     paddingHorizontal: 8,
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderColor: 'rgba(255, 255, 255, 0.95)',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    elevation: 6,
   },
   columnIconBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#EBF8F2',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: 'rgba(24, 161, 101, 0.22)',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   columnCardTitle: {
     fontSize: 13,
@@ -905,16 +889,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 24,
+    marginTop: 18,
+    marginBottom: 8,
   },
   footerPrompt: {
     fontSize: 13,
-    color: '#64748B',
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontWeight: '500',
+    textShadowColor: 'rgba(0, 0, 0, 0.35)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   footerLink: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#18A165',
+    color: '#FFFFFF',
+    textDecorationLine: 'underline',
+    textShadowColor: 'rgba(0, 0, 0, 0.35)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   qrModalContainer: {
     flex: 1,

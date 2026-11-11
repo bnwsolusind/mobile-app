@@ -53,7 +53,7 @@ export default function UpdateRequiredScreen({ currentVersion }: Props) {
 
       <Text style={styles.title}>Versi Aplikasi Perlu Diperbarui</Text>
       <Text style={styles.subtitle}>
-        Untuk memastikan kelancaran dan keamanan sistem, silakan perbarui aplikasi SIMSIT ke versi terbaru.
+        Untuk memastikan kelancaran dan keamanan sistem, silakan perbarui aplikasi Dareliman Edu ke versi terbaru.
       </Text>
 
       <View style={styles.versionCard}>

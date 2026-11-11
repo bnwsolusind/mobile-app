@@ -1,20 +1,20 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   Animated,
+  Dimensions,
   Easing,
   Image,
   Pressable,
   StyleSheet,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { Text } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMobileConfigStore } from '../stores/mobileConfigStore';
 
 const PARENT_HOME_BG = require('../../assets/parent_home_bg.jpg');
+const DARELIMAN_EMBLEM = require('../../assets/dareliman_emblem_centered.png');
+const DARELIMAN_EDU_TEXT = require('../../assets/dareliman_edu_text_v2.png');
 
 interface SplashScreenProps {
   onFinish?: () => void;
@@ -23,9 +23,9 @@ interface SplashScreenProps {
 
 export default function SplashScreen({ onFinish, duration = 1600 }: SplashScreenProps) {
   const insets = useSafeAreaInsets();
-  const config = useMobileConfigStore((state) => state.config);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const subContentAnim = useRef(new Animated.Value(0)).current;
+  const exitFadeAnim = useRef(new Animated.Value(1)).current;
   const [progressPercent, setProgressPercent] = useState(0);
   const didFinishRef = useRef(false);
 
@@ -34,9 +34,16 @@ export default function SplashScreen({ onFinish, duration = 1600 }: SplashScreen
       didFinishRef.current = true;
       progressAnim.stopAnimation();
       setProgressPercent(100);
-      if (onFinish) onFinish();
+      Animated.timing(exitFadeAnim, {
+        toValue: 0,
+        duration: 380,
+        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+        useNativeDriver: true,
+      }).start(() => {
+        if (onFinish) onFinish();
+      });
     }
-  }, [onFinish, progressAnim]);
+  }, [onFinish, progressAnim, exitFadeAnim]);
 
   useEffect(() => {
     // Smooth fade-in for subtitles and progress bar while logo remains stable
@@ -78,101 +85,89 @@ export default function SplashScreen({ onFinish, duration = 1600 }: SplashScreen
   });
 
   return (
-    <Pressable
-      style={styles.container}
-      onPress={triggerFinish}
-      accessibilityRole="button"
-      accessibilityLabel="Lanjutkan ke aplikasi"
-    >
-      {/* Background Image Ilustrasi Gedung Sekolah & Masjid (Identik dengan Halaman Utama) */}
-      <Image
-        source={PARENT_HOME_BG}
-        style={[StyleSheet.absoluteFill, styles.bgImage]}
-        resizeMode="cover"
-      />
-      {/* Overlay gradien halus berbasis warna #18A165 agar background tetap kelihatan */}
-      <LinearGradient
-        colors={['rgba(24, 161, 101, 0.35)', 'rgba(24, 161, 101, 0.72)', 'rgba(18, 128, 80, 0.94)']}
-        locations={[0, 0.45, 1]}
+    <Animated.View style={[styles.container, { opacity: exitFadeAnim }]}>
+      <Pressable
         style={StyleSheet.absoluteFill}
-      />
-
-      {/* Center Branding Content */}
-      <View style={styles.content}>
-        {/* White Rounded Card with Yayasan Dar el-Iman Logo (Matching native splash icon) */}
-        <View style={styles.logoCardOuter}>
-          <Image
-            source={require('../../assets/launcher_source.png')}
-            style={styles.logoImage}
-            resizeMode="contain"
-          />
-        </View>
-
-        {/* Title, Organization Name & Tagline fade in smoothly */}
-        <Animated.View style={[styles.subTextContainer, { opacity: subContentAnim }]}>
-          <Text style={styles.appNameText}>SIMSIT</Text>
-          <Text style={styles.subTitleText}>Sistem Manajemen Sekolah Terpadu</Text>
-          <Text style={styles.orgNameText}>{config?.branding?.school_name || config?.branding?.app_name || ''}</Text>
-
-          {/* Value Tagline Pill Badge */}
-          <View style={styles.taglineBadge}>
-            <MaterialCommunityIcons
-              name="creation"
-              size={16}
-              color="#FFFFFF"
-              style={styles.taglineBadgeIcon}
-            />
-            <Text style={styles.taglineBadgeText}>
-              Islami · Pendidikan · Berkarakter
-            </Text>
-          </View>
-        </Animated.View>
-      </View>
-
-      {/* Bottom Loading Progress Section (Active only in In-App Splash) */}
-      <Animated.View
-        style={[
-          styles.bottomSection,
-          {
-            paddingBottom: Math.max(insets.bottom, 24),
-            opacity: subContentAnim,
-          },
-        ]}
+        onPress={triggerFinish}
+        accessibilityRole="button"
+        accessibilityLabel="Lanjutkan ke aplikasi"
       >
-        <View style={styles.progressHeaderRow}>
-          <Text style={styles.loadingStatusText}>Memuat aplikasi...</Text>
-          <Text style={styles.percentText}>{progressPercent}%</Text>
+        {/* Background Gedung Sekolah & Masjid (Identik dengan Layar Login) */}
+        <Image
+          source={PARENT_HOME_BG}
+          style={[StyleSheet.absoluteFill, styles.bgImage]}
+          resizeMode="cover"
+        />
+        {/* Overlay gradien halus berbasis warna #18A165 identik dengan layar login */}
+        <LinearGradient
+          colors={['rgba(24, 161, 101, 0.35)', 'rgba(24, 161, 101, 0.72)', 'rgba(18, 128, 80, 0.94)']}
+          locations={[0, 0.45, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+
+        {/* Soft Decorative Ambient Circles */}
+        <View style={styles.topRightDecorCircle} />
+        <View style={styles.bottomLeftDecorCircle} />
+        <View style={styles.midRightDecorDot} />
+
+        {/* Center Branding Content — absolutely centered, offset upward slightly to leave room for progress bar */}
+        <View style={styles.brandingWrapper}>
+          <View style={styles.content}>
+            <Image
+              source={DARELIMAN_EMBLEM}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
+
+            <Image
+              source={DARELIMAN_EDU_TEXT}
+              style={styles.brandTextImage}
+              resizeMode="contain"
+            />
+
+            {/* Subtitle: PLATFORM PENDIDIKAN TERINTEGRASI & YAYASAN DAR EL IMAN */}
+            <Animated.View style={[styles.subTextContainer, { opacity: subContentAnim }]}>
+              <Text style={styles.brandSubtitleLine1}>PLATFORM PENDIDIKAN TERINTEGRASI</Text>
+              <Text style={styles.brandSubtitleLine2}>YAYASAN DAR EL IMAN</Text>
+            </Animated.View>
+          </View>
         </View>
 
-        {/* Progress Bar Track & Fill */}
-        <View style={styles.progressTrack}>
-          <Animated.View style={[styles.progressFill, { width: progressWidth }]} />
-        </View>
-
-        {/* Tombol Lanjut ke Aplikasi Berwarna #18A165 */}
-        <TouchableOpacity
-          onPress={triggerFinish}
-          activeOpacity={0.85}
-          style={styles.splashActionButton}
+        {/* Bottom Loading Progress Section */}
+        <Animated.View
+          style={[
+            styles.bottomSection,
+            {
+              paddingBottom: Math.max(insets.bottom, 24),
+              opacity: subContentAnim,
+            },
+          ]}
         >
-          <Text style={styles.splashActionButtonText}>Lanjut ke Aplikasi</Text>
-          <MaterialCommunityIcons name="arrow-right" size={18} color="#FFFFFF" />
-        </TouchableOpacity>
+          <View style={styles.progressHeaderRow}>
+            <Text style={styles.loadingStatusText}>Memuat aplikasi...</Text>
+            <Text style={styles.percentText}>{progressPercent}%</Text>
+          </View>
 
-        {/* App Version Info */}
-        <Text style={styles.versionText}>Versi 1.0.0</Text>
-      </Animated.View>
-    </Pressable>
+          {/* Progress Bar Track & Fill */}
+          <View style={styles.progressTrack}>
+            <Animated.View style={[styles.progressFill, { width: progressWidth }]} />
+          </View>
+
+          {/* App Version Info */}
+          <Text style={styles.versionText}>Versi 1.0.0</Text>
+        </Animated.View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    position: 'relative',
+    ...StyleSheet.absoluteFill,
+    backgroundColor: '#087340',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#18A165',
+    zIndex: 999,
   },
   bgImage: {
     width: '100%',
@@ -210,93 +205,59 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.12)',
     pointerEvents: 'none',
   },
+  brandingWrapper: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    // leave ~110px at the bottom for the progress bar section
+    bottom: 110,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   content: {
     alignItems: 'center',
     paddingHorizontal: 24,
-    marginTop: -30,
+  },
+  logoImage: {
+    width: 100,
+    height: 100,
+  },
+  brandTextImage: {
+    width: 270,
+    height: 48,
+    marginTop: 8,
   },
   subTextContainer: {
     alignItems: 'center',
     width: '100%',
+    marginTop: 6,
   },
-  logoCardOuter: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.22,
-    shadowRadius: 14,
-    elevation: 8,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.95)',
-    overflow: 'hidden',
-  },
-  logoImage: {
-    width: 156,
-    height: 156,
-    borderRadius: 78,
-  },
-  appNameText: {
-    fontSize: 34,
-    fontWeight: '900',
+  brandSubtitleLine1: {
+    fontSize: 11,
+    fontWeight: '800',
     color: '#FFFFFF',
-    letterSpacing: 1.5,
-    marginTop: 26,
+    letterSpacing: 2.2,
     textAlign: 'center',
-    textShadowColor: 'rgba(0, 0, 0, 0.45)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 6,
-  },
-  subTitleText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.98)',
-    marginTop: 8,
-    textAlign: 'center',
-    textShadowColor: 'rgba(0, 0, 0, 0.35)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
-  orgNameText: {
-    fontSize: 14.5,
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.92)',
     marginTop: 4,
-    textAlign: 'center',
-    textShadowColor: 'rgba(0, 0, 0, 0.35)',
+    textTransform: 'uppercase',
+    textShadowColor: 'rgba(0, 0, 0, 0.45)',
     textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
+    textShadowRadius: 3,
   },
-  taglineBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(24, 161, 101, 0.70)',
-    borderRadius: 20,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    marginTop: 22,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.50)',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  taglineBadgeIcon: {
-    marginRight: 8,
-  },
-  taglineBadgeText: {
-    fontSize: 13,
+  brandSubtitleLine2: {
+    fontSize: 10,
     fontWeight: '700',
-    color: '#FFFFFF',
-    letterSpacing: 0.2,
+    color: 'rgba(255, 255, 255, 0.92)',
+    letterSpacing: 2.5,
+    textAlign: 'center',
+    marginTop: 2,
+    textTransform: 'uppercase',
+    textShadowColor: 'rgba(0, 0, 0, 0.45)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
-  // Bottom Section with Progress Bar & Action Button
+  // Bottom Progress Section
   bottomSection: {
     position: 'absolute',
     bottom: 24,
@@ -331,35 +292,11 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: '#FFFFFF',
   },
-  splashActionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#18A165',
-    paddingVertical: 13,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-    marginTop: 18,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  splashActionButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14.5,
-    fontWeight: '800',
-    marginRight: 6,
-    letterSpacing: 0.3,
-  },
   versionText: {
     fontSize: 12,
     fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: 'rgba(255, 255, 255, 0.75)',
     textAlign: 'center',
-    marginTop: 16,
+    marginTop: 28,
   },
 });

@@ -46,7 +46,7 @@ interface TuKpiCarouselItem {
 
 // Background Image: Identik dengan Splash Screen 2
 const PARENT_HOME_BG = require('../../../assets/parent_home_bg.jpg');
-const SPLASH_LOGO = require('../../../assets/launcher_source.png');
+const SPLASH_LOGO = require('../../../assets/logo.png');
 
 interface TuHomeScreenViewProps {
   user: any;
@@ -1467,22 +1467,14 @@ const styles = StyleSheet.create({
   logoBadgeOuter: {
     width: 44,
     height: 44,
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 3,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
     marginRight: 10,
   },
   logoBadgeImg: {
-    width: 32,
-    height: 32,
+    width: 44,
+    height: 44,
   },
   titleCol: {
     flex: 1,

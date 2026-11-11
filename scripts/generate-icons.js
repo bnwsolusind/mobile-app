@@ -4,8 +4,9 @@ const { execSync } = require('child_process');
 const iu = require('@expo/image-utils');
 
 async function main() {
-  const projectRoot = process.cwd();
+  const projectRoot = path.resolve(__dirname, '..');
   const sourceIcon = path.join(projectRoot, 'assets', 'launcher_source.png');
+  const emblemIcon = path.join(projectRoot, 'assets', 'dareliman_emblem.png');
 
   console.log('Generating Expo and Android icons from:', sourceIcon);
 
@@ -82,11 +83,11 @@ async function main() {
     }
     fs.unlinkSync(roundPng);
 
-    // C. ic_launcher_foreground.webp (adaptive icon)
-    const innerSize = Math.round(m.adaptiveSize * 0.72);
+    // C. ic_launcher_foreground.webp (adaptive icon with pure emblem on transparent background)
+    const innerSize = Math.round(m.adaptiveSize * 0.66);
     const innerImg = await iu.generateImageAsync(
       { projectRoot, cacheType: 'icons' },
-      { src: sourceIcon, width: innerSize, height: innerSize, resizeMode: 'contain', backgroundColor: 'transparent' }
+      { src: emblemIcon, width: innerSize, height: innerSize, resizeMode: 'contain', backgroundColor: 'transparent' }
     );
     const innerPng = path.join(targetDir, 'temp_inner.png');
     fs.writeFileSync(innerPng, innerImg.source);

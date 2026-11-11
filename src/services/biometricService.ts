@@ -107,7 +107,7 @@ export const biometricService = {
     }
   },
 
-  async authenticate(promptMessage = 'Verifikasi sidik jari atau Face ID untuk masuk ke SIMSIT'): Promise<{ success: boolean; message?: string }> {
+  async authenticate(promptMessage = 'Verifikasi sidik jari atau Face ID untuk masuk ke Dareliman Edu'): Promise<{ success: boolean; message?: string }> {
     const mod = getLocalAuth();
     if (!mod) {
       return {

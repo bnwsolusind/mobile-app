@@ -83,7 +83,7 @@ import { textShadowStyle } from '../utils/styleUtils';
 
 // Latar belakang header Sekolah Islam Terpadu & Masjid
 const HEADER_MOSQUE_BG = require('../../assets/header_mosque_bg.png');
-const SPLASH_LOGO = require('../../assets/launcher_source.png');
+const SPLASH_LOGO = require('../../assets/logo.png');
 const FAMILY_ILLUSTRATION = require('../../assets/family_illustration.png');
 const SCHOOL_ILLUSTRATION = require('../../assets/school_illustration.jpg');
 const DAREL_IMAN_BUILDING = require('../../assets/darel_iman_building.jpg');
@@ -2718,7 +2718,7 @@ export default function HomeScreen({ navigation, route }: any) {
         {/* ── BARIS ATAS: Logo SIMSIT + Nama Sekolah + Bell + Avatar ── */}
         <View style={styles.stickyTopRow}>
           <View style={styles.stickyBrandGroup}>
-            <View style={[styles.stickyLogoWrap, (teacher || musyrif || principal || divisi) && { borderColor: '#E2E8F0', elevation: 2 }]}>
+            <View style={styles.stickyLogoWrap}>
               <Image source={SPLASH_LOGO} style={styles.stickyLogoImg} resizeMode="contain" />
             </View>
             <View style={styles.stickyBrandTextCol}>
@@ -2733,7 +2733,7 @@ export default function HomeScreen({ navigation, route }: any) {
                   ? 'Divisi Pendidikan'
                   : isTuOnly
                   ? 'Tata Usaha'
-                  : 'SIMSIT'}
+                  : 'Dareliman Edu'}
               </Text>
               <Text numberOfLines={1} style={[styles.stickyBrandSub, (teacher || musyrif || principal || divisi) && { color: '#0D9488' }]}>
                 {teacher && (!isDualRole || dualRoleMode === 'teacher')
@@ -4328,7 +4328,7 @@ export default function HomeScreen({ navigation, route }: any) {
                 </View>
                 <View style={styles.headerBrandTextCol}>
                   <Text style={styles.headerWelcomeText}>
-                    {teacher ? 'SIMSIT' : 'Selamat Datang'}
+                    {teacher ? 'Dareliman Edu' : 'Selamat Datang'}
                   </Text>
                   <Text
                     numberOfLines={1}
@@ -4342,7 +4342,7 @@ export default function HomeScreen({ navigation, route }: any) {
                       ? `DI ${mobileConfig.branding.school_name.toUpperCase()}`
                       : (mobileConfig.branding?.app_name
                       ? `DI ${mobileConfig.branding.app_name.toUpperCase()}`
-                      : 'DI SIMSIT'))}
+                      : 'DI DARELIMAN EDU'))}
                   </Text>
                 </View>
               </View>
@@ -6439,7 +6439,7 @@ export default function HomeScreen({ navigation, route }: any) {
                               {mobileConfig.branding?.school_name || selectedIdCardStudent?.education_unit?.name || 'SEKOLAH'}
                             </Text>
                             <Text style={styles.webCardSchoolSub}>
-                              {selectedIdCardStudent?.education_unit?.name || mobileConfig.branding?.app_name || 'Sistem Terpadu SIMSIT'}
+                              {selectedIdCardStudent?.education_unit?.name || mobileConfig.branding?.app_name || 'Dareliman Edu'}
                             </Text>
                           </View>
                         </View>
@@ -6473,7 +6473,7 @@ export default function HomeScreen({ navigation, route }: any) {
                             </Text>
                             <Text style={styles.webCardBackItem}>
                               <Text style={{ fontWeight: '900', color: activeCardTheme.primary }}>4. </Text>
-                              QR Code digunakan untuk absensi gerbang & verifikasi SIMSIT.
+                              QR Code digunakan untuk absensi gerbang & verifikasi Dareliman Edu.
                             </Text>
                           </View>
                         </View>
@@ -9932,24 +9932,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   stickyLogoWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
+    width: 36,
+    height: 36,
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.9)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 3,
-    overflow: 'hidden',
   },
   stickyLogoImg: {
-    width: 26,
-    height: 26,
+    width: 36,
+    height: 36,
   },
   stickyBrandTextCol: {
     marginLeft: 8,
@@ -10401,22 +10392,13 @@ const styles = StyleSheet.create({
   headerLogoOuter: {
     width: 42,
     height: 42,
-    borderRadius: 13,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.95)',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 3,
-    overflow: 'hidden',
   },
   headerLogoImg: {
-    width: 34,
-    height: 34,
+    width: 42,
+    height: 42,
   },
   headerBrandTextCol: {
     marginLeft: 8,
