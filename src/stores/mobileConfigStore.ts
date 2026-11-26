@@ -1,6 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
-import { api } from '../services/api';
+import { api, getActiveBaseUrl } from '../services/api';
+
+const resolveBrandingUrl = (raw?: string | null): string | null => {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const activeOrigin = getActiveBaseUrl().replace(/\/api\/?$/, '');
+    return trimmed.replace(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/i, activeOrigin);
+  } catch {
+    return trimmed;
+  }
+};
 
 export type MobileThemeConfig = {
   primary_color: string;
@@ -276,7 +288,17 @@ export const mergeConfig = (value?: Partial<MobileAppConfig>): MobileAppConfig =
     ...value,
     mapbox_token: token,
     theme: { ...DEFAULT_MOBILE_CONFIG.theme, ...(value?.theme || {}) },
-    branding: { ...DEFAULT_MOBILE_CONFIG.branding, ...(value?.branding || {}) },
+    branding: (() => {
+      const merged = { ...DEFAULT_MOBILE_CONFIG.branding, ...(value?.branding || {}) };
+      return {
+        ...merged,
+        logo_url: resolveBrandingUrl(merged.logo_url),
+        logo_header_url: resolveBrandingUrl(merged.logo_header_url),
+        logo_login_url: resolveBrandingUrl(merged.logo_login_url),
+        logo_footer_url: resolveBrandingUrl(merged.logo_footer_url),
+        fallback_logo_url: resolveBrandingUrl(merged.fallback_logo_url),
+      };
+    })(),
     system: {
       ...DEFAULT_MOBILE_CONFIG.system,
       ...(value?.system || {}),
