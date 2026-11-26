@@ -722,6 +722,55 @@ export default function ScheduleScreen({ route, navigation }: any) {
   };
 
   // 7 day pill strip — mencakup seluruh siklus pekan (Senin s/d Ahad)
+  // Deteksi Dinamis Fullday (Senin-Jumat) vs Boarding (Full 7 hari)
+  const isBoarding = useMemo(() => {
+    const curChild =
+      (Array.isArray(children) && children.length > 0
+        ? children.find((c: any) => String(c.id || c.student_id) === String(selectedChildId)) || children[0]
+        : null) ||
+      scheduleData?.student ||
+      (user as any)?.student ||
+      user;
+
+    const rawProgramType = String(
+      curChild?.program_type ||
+      curChild?.education_unit?.program_type ||
+      curChild?.unit?.program_type ||
+      scheduleData?.student?.program_type ||
+      ''
+    ).toLowerCase();
+
+    const rawLevel = String(
+      curChild?.level ||
+      curChild?.education_unit?.level ||
+      curChild?.unit?.level ||
+      curChild?.kelas?.jenjang ||
+      curChild?.kelas?.unitPendidikan?.level ||
+      scheduleData?.student?.level ||
+      ''
+    ).toUpperCase();
+
+    const unitStr = String(
+      curChild?.education_unit?.name ||
+      curChild?.unit_name ||
+      curChild?.unit?.name ||
+      curChild?.kelas?.unit_pendidikan?.name ||
+      curChild?.kelas?.unitPendidikan?.name ||
+      scheduleData?.student?.unit ||
+      ''
+    ).toUpperCase();
+
+    return (
+      rawProgramType === 'boarding' ||
+      rawLevel === 'PONPES' ||
+      rawLevel === 'MAHAD' ||
+      unitStr.includes('PONPES') ||
+      unitStr.includes('PESANTREN') ||
+      unitStr.includes('ASRAMA') ||
+      unitStr.includes('MAHAD')
+    );
+  }, [children, selectedChildId, scheduleData, user]);
+
   const weekDays = useMemo(() => {
     const selISO = formatDateISO(selectedDate);
     const todayISO = formatDateISO(new Date());
@@ -737,7 +786,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
       d.setDate(monday.getDate() + i);
       const iso = formatDateISO(d);
       const dotw = d.getDay(); // 1=Sen, 2=Sel, ..., 6=Sab, 0=Min
-      const isWeekend = dotw === 0 || dotw === 6;
+      const isWeekend = !isBoarding && (dotw === 0 || dotw === 6);
       return {
         dayName: DAY_NAMES_SHORT[dotw],
         dayNum: d.getDate(),
@@ -753,7 +802,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
         dateObj: d,
       };
     });
-  }, [selectedDate]);
+  }, [selectedDate, isBoarding]);
 
   // Auto-scroll strip hari ke tanggal aktif (misal Sabtu 17 Okt langsung di tengah layar)
   useEffect(() => {
@@ -1041,7 +1090,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
     }
 
     const isToday = formatDateISO(selectedDate) === formatDateISO(new Date());
-    const isWeekend = selectedDate.getDay() === 0 || (selectedDate.getDay() === 6 && totalSessions === 0);
+    const isWeekend = !isBoarding && (selectedDate.getDay() === 0 || (selectedDate.getDay() === 6 && totalSessions === 0));
 
     return {
       totalSessions,
@@ -1051,7 +1100,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
       isToday,
       isWeekend,
     };
-  }, [safeDayBaseSchedules, selectedDate]);
+  }, [safeDayBaseSchedules, selectedDate, isBoarding]);
 
   const handleBack = () => {
     const currentActiveChildId = selectedChildId || useActiveChildStore.getState().activeChildId || route?.params?.child_id || route?.params?.student_id;
@@ -1115,44 +1164,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
     return getStudentAttendanceStatus(activeChild);
   }, [activeChild]);
 
-  // Deteksi Dinamis Fullday vs Boarding (100% data riil dari backend tanpa hardcode)
-  const isBoarding = useMemo(() => {
-    const rawProgramType = String(
-      activeChild?.program_type ||
-      activeChild?.education_unit?.program_type ||
-      activeChild?.unit?.program_type ||
-      scheduleData?.student?.program_type ||
-      ''
-    ).toLowerCase();
 
-    const rawLevel = String(
-      activeChild?.level ||
-      activeChild?.education_unit?.level ||
-      activeChild?.unit?.level ||
-      activeChild?.kelas?.jenjang ||
-      activeChild?.kelas?.unitPendidikan?.level ||
-      scheduleData?.student?.level ||
-      ''
-    ).toUpperCase();
-
-    const unitStr = String(
-      studentUnit ||
-      activeChild?.unit?.name ||
-      activeChild?.education_unit?.name ||
-      scheduleData?.student?.unit ||
-      ''
-    ).toUpperCase();
-
-    return (
-      rawProgramType === 'boarding' ||
-      rawLevel === 'PONPES' ||
-      rawLevel === 'MAHAD' ||
-      unitStr.includes('PONPES') ||
-      unitStr.includes('PESANTREN') ||
-      unitStr.includes('ASRAMA') ||
-      unitStr.includes('MAHAD')
-    );
-  }, [activeChild, scheduleData, studentUnit]);
 
   const programTypeLabel = isBoarding
     ? 'Boarding School (Pesantren 24 Jam)'
