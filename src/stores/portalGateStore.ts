@@ -83,12 +83,29 @@ export const checkPortalGateAccess = (
     return true;
   }
 
+  const gateCode = String(gate.gate_code || '').toUpperCase();
+  const sipdeiStatus = String(gate.sipdei_status || '').toUpperCase();
+  const isNisMissing =
+    gateCode === 'CHILD_NIS_NOT_FOUND' ||
+    gateCode === 'CHILD_NIS_AMBIGUOUS' ||
+    sipdeiStatus === 'NIS_NOT_FOUND' ||
+    sipdeiStatus === 'AMBIGUOUS_NIS';
+
+  if (isNisMissing) {
+    const nisMsg =
+      gate.message ||
+      gate.reason ||
+      'NIS siswa tidak terdaftar di sistem SIPDEI. Menu siswa terkunci, harap menghubungi Admin Sekolah.';
+    Alert.alert('Menu Siswa Terkunci', nisMsg, [{ text: 'Tutup', style: 'cancel' }]);
+    return false;
+  }
+
   const msg =
     gate.message ||
     gate.reason ||
-    'Akses menu siswa sementara terkunci karena terdapat tagihan SPP yang belum lunas.';
+    'Tolong lakukan pembayaran yang tertunggak terlebih dahulu untuk membuka akses menu siswa.';
 
-  Alert.alert('Akses Terkunci', msg, [
+  Alert.alert('Pembayaran Tertunggak', msg, [
     { text: 'Tutup', style: 'cancel' },
     {
       text: 'Lihat Tagihan',
