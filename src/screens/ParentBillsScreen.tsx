@@ -389,13 +389,17 @@ export default function ParentBillsScreen({ route, navigation }: any) {
         countUnpaid++;
       }
     });
+    const totalCurrentAndFuture = bills.filter((b) => {
+      const pk = getBillPeriodKey(b);
+      return !pk || pk >= currentPeriodKey;
+    }).length;
     return {
       totalNominal,
       paidNominal,
       unpaidNominal,
       countPaid,
       countUnpaid,
-      totalCount: eligibleBills.length,
+      totalCount: totalCurrentAndFuture,
     };
   }, [eligibleBills]);
 
@@ -426,15 +430,9 @@ export default function ParentBillsScreen({ route, navigation }: any) {
       return statusMatch && searchMatch;
     });
 
-    if (!showAllMonths && !search.trim()) {
-      const currentOnly = base.filter(isCurrentMonthBill);
-      if (currentOnly.length > 0) return currentOnly;
-    }
-
-    return [...base].sort((a, b) => {
-      const aCur = isCurrentMonthBill(a) ? 0 : 1;
-      const bCur = isCurrentMonthBill(b) ? 0 : 1;
-      return aCur - bCur;
+    return base.filter((b) => {
+      const pk = getBillPeriodKey(b);
+      return !pk || pk <= currentPeriodKey;
     });
   }, [eligibleBills, filter, search, showAllMonths, isCurrentMonthBill]);
 
@@ -650,10 +648,10 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                   </View>
                   <Text style={styles.statLabel}>Sudah Lunas</Text>
                   <Text numberOfLines={1} style={[styles.statValue, { color: '#1D4ED8' }]}>
-                    {formatRupiah(stats.paidNominal)}
+                    {stats.countPaid} Item
                   </Text>
                   <Text style={[styles.statCountText, { color: '#2563EB' }]}>
-                    {stats.countPaid} lunas • Rincian
+                    Lunas • Rincian
                   </Text>
                 </TouchableOpacity>
 
@@ -668,10 +666,10 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                   </View>
                   <Text style={styles.statLabel}>Sisa Belum Lunas</Text>
                   <Text numberOfLines={1} style={[styles.statValue, { color: '#B45309' }]}>
-                    {formatRupiah(stats.unpaidNominal)}
+                    {stats.countUnpaid} Item
                   </Text>
                   <Text style={[styles.statCountText, { color: '#D97706' }]}>
-                    {stats.countUnpaid} menunggu • Rincian
+                    Menunggu • Rincian
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -743,55 +741,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                   )}
                 </View>
 
-                {/* Toggle Bulan Berjalan / Semua Bulan */}
-                <View style={[styles.filterRow, { marginBottom: 8 }]}>
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setShowAllMonths(false)}
-                    style={[styles.filterChip, !showAllMonths && styles.filterChipActive]}
-                  >
-                    <Text style={[styles.filterChipText, !showAllMonths && styles.filterChipTextActive]}>
-                      Bulan Ini
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setShowAllMonths(true)}
-                    style={[styles.filterChip, showAllMonths && styles.filterChipActive]}
-                  >
-                    <Text style={[styles.filterChipText, showAllMonths && styles.filterChipTextActive]}>
-                      Semua / Bulan Lainnya
-                    </Text>
-                  </TouchableOpacity>
-                </View>
 
-                {/* Filter Chips Bar */}
-                <View style={styles.filterRow}>
-                  {[
-                    { id: 'all', label: 'Semua', count: stats.totalCount },
-                    { id: 'unpaid', label: 'Belum Lunas', count: stats.countUnpaid },
-                    { id: 'paid', label: 'Lunas', count: stats.countPaid },
-                  ].map((item) => {
-                    const isActive = filter === item.id;
-                    return (
-                      <TouchableOpacity
-                        key={item.id}
-                        activeOpacity={0.8}
-                        onPress={() => setFilter(item.id as any)}
-                        style={[styles.filterChip, isActive && styles.filterChipActive]}
-                      >
-                        <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
-                          {item.label}
-                        </Text>
-                        <View style={[styles.filterCountBadge, isActive && styles.filterCountBadgeActive]}>
-                          <Text style={[styles.filterCountText, isActive && styles.filterCountTextActive]}>
-                            {item.count}
-                          </Text>
-                        </View>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
               </View>
 
               {/* ── 5. LIST DAFTAR TAGIHAN ── */}
@@ -1373,11 +1323,12 @@ export default function ParentBillsScreen({ route, navigation }: any) {
             </View>
             <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
               {(() => {
-                const modalItems = eligibleBills.filter((b) => {
+                const modalItems = bills.filter((b) => {
                   const st = String(b.status || '').toUpperCase();
+                  const pk = getBillPeriodKey(b);
                   if (billsDetailMode === 'paid') return st === 'PAID';
-                  if (billsDetailMode === 'unpaid') return st !== 'PAID';
-                  return true;
+                  if (billsDetailMode === 'unpaid') return st !== 'PAID' && (!pk || pk <= currentPeriodKey);
+                  return !pk || pk >= currentPeriodKey;
                 });
                 if (modalItems.length === 0) {
                   return (

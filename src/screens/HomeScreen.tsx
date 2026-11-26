@@ -7191,7 +7191,13 @@ export default function HomeScreen({ navigation, route }: any) {
                     >
                       <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748B' }}>Total Tagihan</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '900', color: '#004D32', marginTop: 2 }}>
-                        {eligibleBills.length > 0 ? `${eligibleBills.length} Item` : 'Lihat Rincian'}
+                        {(() => {
+                          const futureOrCur = sppBills.filter((b: any) => {
+                            const pk = getPeriodKey(b);
+                            return !pk || pk >= curKey;
+                          }).length;
+                          return futureOrCur > 0 ? `${futureOrCur} Item` : 'Lihat Rincian';
+                        })()}
                       </Text>
                       <Text style={{ fontSize: 9.5, color: '#059669', marginTop: 1 }}>Ketuk rincian</Text>
                     </TouchableOpacity>
@@ -7203,9 +7209,9 @@ export default function HomeScreen({ navigation, route }: any) {
                     >
                       <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748B' }}>Sudah Lunas</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '900', color: '#1D4ED8', marginTop: 2 }}>
-                        {formatRp(paidNominal)}
+                        {countPaid > 0 ? `${countPaid} Item` : '0 Item'}
                       </Text>
-                      <Text style={{ fontSize: 9.5, color: '#2563EB', marginTop: 1 }}>{countPaid} lunas • Rincian</Text>
+                      <Text style={{ fontSize: 9.5, color: '#2563EB', marginTop: 1 }}>Lunas • Rincian</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -7215,72 +7221,15 @@ export default function HomeScreen({ navigation, route }: any) {
                     >
                       <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748B' }}>Sisa Belum Lunas</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '900', color: '#B45309', marginTop: 2 }}>
-                        {formatRp(unpaidNominal)}
+                        {countUnpaid > 0 ? `${countUnpaid} Item` : '0 Item'}
                       </Text>
-                      <Text style={{ fontSize: 9.5, color: '#D97706', marginTop: 1 }}>{countUnpaid} menunggu • Rincian</Text>
+                      <Text style={{ fontSize: 9.5, color: '#D97706', marginTop: 1 }}>Menunggu • Rincian</Text>
                     </TouchableOpacity>
                   </View>
                 );
               })()}
 
-              {/* TOGGLE BULAN BERJALAN / SEMUA BULAN */}
-              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
-                {[
-                  { id: false, label: 'Bulan Ini' },
-                  { id: true, label: 'Semua / Bulan Lainnya' },
-                ].map((opt) => {
-                  const isActive = sppShowAllMonths === opt.id;
-                  return (
-                    <TouchableOpacity
-                      key={`spp-month-${String(opt.id)}`}
-                      activeOpacity={0.8}
-                      onPress={() => setSppShowAllMonths(opt.id)}
-                      style={{
-                        paddingHorizontal: 12,
-                        paddingVertical: 6,
-                        borderRadius: 10,
-                        backgroundColor: isActive ? '#004D32' : '#F1F5F9',
-                        borderWidth: 1,
-                        borderColor: isActive ? '#004D32' : '#E2E8F0',
-                      }}
-                    >
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: isActive ? '#FFFFFF' : '#64748B' }}>
-                        {opt.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
 
-              {/* FILTER CHIPS (SEMUA, BELUM LUNAS, LUNAS) */}
-              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
-                {[
-                  { id: 'all', label: 'Semua' },
-                  { id: 'unpaid', label: 'Belum Lunas' },
-                  { id: 'paid', label: 'Lunas' },
-                ].map((item) => {
-                  const isActive = sppFilter === item.id;
-                  return (
-                    <TouchableOpacity
-                      key={`spp-flt-${item.id}`}
-                      activeOpacity={0.8}
-                      onPress={() => setSppFilter(item.id as any)}
-                      style={{
-                        paddingHorizontal: 12,
-                        paddingVertical: 6,
-                        borderRadius: 10,
-                        backgroundColor: isActive ? '#004D32' : '#F1F5F9',
-                        borderWidth: 1,
-                        borderColor: isActive ? '#004D32' : '#E2E8F0',
-                      }}
-                    >
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: isActive ? '#FFFFFF' : '#64748B' }}>
-                        {item.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
 
               {/* LIST TAGIHAN ATAU EMPTY STATE */}
               {sppLoading ? (
@@ -7306,18 +7255,10 @@ export default function HomeScreen({ navigation, route }: any) {
                   if (/^\d{4}-\d{2}/.test(due)) return due.slice(0, 7);
                   return '';
                 };
-                const baseFiltered = sppBills.filter((b: any) => {
-                  const st = String(b.status || 'UNPAID').toUpperCase();
+                const filtered = sppBills.filter((b: any) => {
                   const pk = getPeriodKey(b);
-                  if (st !== 'PAID' && pk && pk > curMonthKey) return false;
-                  if (sppFilter === 'unpaid') return st === 'UNPAID';
-                  if (sppFilter === 'paid') return st === 'PAID';
-                  return true;
+                  return !pk || pk <= curMonthKey;
                 });
-                const curOnly = !sppShowAllMonths ? baseFiltered.filter(isCurMonth) : [];
-                const filtered = (!sppShowAllMonths && curOnly.length > 0)
-                  ? curOnly
-                  : [...baseFiltered].sort((a: any, b: any) => (isCurMonth(a) ? 0 : 1) - (isCurMonth(b) ? 0 : 1));
 
                 if (filtered.length === 0) {
                   return (
@@ -7785,10 +7726,9 @@ export default function HomeScreen({ navigation, route }: any) {
                   const bln = String(b?.metadata?.bulan_tagihan || '').trim();
                   const due = String(b?.due_date || '').trim();
                   const pk = /^\d{4}-\d{2}$/.test(bln) ? bln : /^\d{4}-\d{2}/.test(due) ? due.slice(0, 7) : '';
-                  if (st !== 'PAID' && pk && pk > curKey) return false;
                   if (sppDetailMode === 'paid') return st === 'PAID';
-                  if (sppDetailMode === 'unpaid') return st !== 'PAID';
-                  return true;
+                  if (sppDetailMode === 'unpaid') return st !== 'PAID' && (!pk || pk <= curKey);
+                  return !pk || pk >= curKey;
                 });
                 if (modalItems.length === 0) {
                   return (
