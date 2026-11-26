@@ -2,6 +2,7 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 import { useAuthStore } from '../stores/authStore';
 import { useNetworkStore } from '../stores/networkStore';
+import { useSimulationClockStore } from '../stores/simulationClockStore';
 
 export const normalizeApiUrl = (
   inputUrl?: string | null,
@@ -257,6 +258,7 @@ api.interceptors.response.use(
       console.log(`[LOGIN_TRACE] role_count: ${state.roles?.length ?? 0}`);
       console.log(`[LOGIN_TRACE] permission_count: ${state.permissions?.length ?? 0}`);
     }
+    useSimulationClockStore.getState().syncFromHeaders(response?.headers);
     useNetworkStore.getState().setOnline(true);
     return response;
   },
@@ -264,6 +266,7 @@ api.interceptors.response.use(
     if (!error.response || error.code === 'ERR_NETWORK' || error.message?.includes('Network Error')) {
       useNetworkStore.getState().setOnline(false);
     } else {
+      useSimulationClockStore.getState().syncFromHeaders(error.response?.headers);
       useNetworkStore.getState().setOnline(true);
     }
 

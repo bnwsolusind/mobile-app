@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { mobileApiService, unwrapApiData } from '../services/mobileApiService';
 import { useAuthStore } from '../stores/authStore';
+import { getSimNow, useSimulationClockStore } from '../stores/simulationClockStore';
 import { isParentRole, isTeacherRole, isTuRole, isPrincipalRole, isSuperAdminRole, isDivisiRole } from '../utils/roles';
 import TeacherAssignmentWorkspace from '../components/teacher/TeacherAssignmentWorkspace';
 import {
@@ -79,7 +80,7 @@ const getAssignmentStatus = (item: any): { key: string; label: string; color: st
 
   const isGraded = sub && (sub.status === 'dinilai' || sub.status === 'graded' || (sub.nilai_guru !== null && sub.nilai_guru !== undefined));
   const isSubmitted = sub && (sub.status === 'dikumpulkan' || sub.status === 'submitted' || sub.status === 'revisi');
-  const isLate = (sub && sub.status === 'terlambat') || (!sub && item.deadline && new Date(item.deadline) < new Date());
+  const isLate = (sub && sub.status === 'terlambat') || (!sub && item.deadline && new Date(item.deadline) < getSimNow());
 
   if (isGraded) {
     return { key: 'graded', label: 'Dinilai', color: '#059669', bg: '#ECFDF5', icon: 'check-circle' };
@@ -502,13 +503,14 @@ export default function AssignmentScreen({ route, navigation }: any) {
   }, [navigation]);
   const [mainTab, setMainTab] = useState<'daftar' | 'kalender' | 'nilai'>('daftar');
   const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'submitted' | 'late' | 'graded'>('all');
+  const simLastIso = useSimulationClockStore((s) => (s.enabled && s.lastIso ? s.lastIso.slice(0, 10) : ''));
   const defaultAcademicYear = useMemo(() => {
-    const now = new Date();
+    const now = getSimNow();
     const year = now.getFullYear();
     return now.getMonth() >= 6 ? `${year}/${year + 1}` : `${year - 1}/${year}`;
-  }, []);
+  }, [simLastIso]);
   const [selectedSemester, setSelectedSemester] = useState<string>(() => {
-    const now = new Date();
+    const now = getSimNow();
     const isSem1 = now.getMonth() >= 6;
     const year = now.getFullYear();
     const ay = isSem1 ? `${year}/${year + 1}` : `${year - 1}/${year}`;
@@ -623,7 +625,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
 
   // View mode switcher (Batas Waktu | Jeda | Jadwal) - Layar 1 & 12
   const [activeViewMode, setActiveViewMode] = useState<'batas_waktu' | 'jeda' | 'jadwal'>('batas_waktu');
-  const [selectedCalendarDate, setSelectedCalendarDate] = useState<Date>(new Date());
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState<Date>(() => getSimNow());
 
   // Filter Sheet Modal (Layar 2)
   const [filterModalVisible, setFilterModalVisible] = useState<boolean>(false);

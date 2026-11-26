@@ -179,10 +179,15 @@ export default function ParentBillsScreen({ route, navigation }: any) {
   );
 
   const loadAll = useCallback(async () => {
-    setLoading(true);
+    const hasInitial = Boolean(selectedChildId && children.length > 0);
+    if (!hasInitial) {
+      setLoading(true);
+    }
     await loadChildren();
-    setLoading(false);
-  }, [loadChildren]);
+    if (!hasInitial) {
+      setLoading(false);
+    }
+  }, [loadChildren, selectedChildId, children.length]);
 
   useEffect(() => {
     loadAll();

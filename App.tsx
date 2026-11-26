@@ -1,5 +1,6 @@
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import React, { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { PaperProvider, MD3LightTheme, configureFonts } from 'react-native-paper';
 import { useFonts } from 'expo-font';
@@ -19,10 +20,12 @@ import MaintenanceScreen from './src/screens/MaintenanceScreen';
 import UpdateRequiredScreen from './src/screens/UpdateRequiredScreen';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import NetworkStatusBar from './src/components/NetworkStatusBar';
+import { SimulationClockBanner } from './src/components/SimulationClockBanner';
 import GlobalFeedbackContainer from './src/components/GlobalFeedbackContainer';
 import { useAuthStore } from './src/stores/authStore';
 import { useMobileConfigStore } from './src/stores/mobileConfigStore';
 import { useServerConfigStore } from './src/stores/serverConfigStore';
+import { useSimulationClockStore } from './src/stores/simulationClockStore';
 import { offlineCache } from './src/utils/offlineCache';
 import { isForceUpdateRequired } from './src/utils/semver';
 
@@ -121,6 +124,19 @@ export default function App() {
     }
   }, [fontsReady]);
 
+  // Cold-boot & session-ready sync untuk Accelerated Simulation Clock
+  useEffect(() => {
+    if (!isHydrated || !token) return;
+    void useSimulationClockStore.getState().fetchClockStatus();
+
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void useSimulationClockStore.getState().fetchClockStatus();
+      }
+    });
+    return () => sub.remove();
+  }, [isHydrated, token]);
+
   // Runtime Guards: Maintenance & Force Update
   const isMaintenance = Boolean(config.system?.maintenance_mode);
   const isForceUpdate = isForceUpdateRequired(
@@ -208,6 +224,7 @@ export default function App() {
           <LoginScreen />
         )}
         {!showingSplash && <NetworkStatusBar />}
+        {!showingSplash && <SimulationClockBanner />}
         <GlobalFeedbackContainer />
         <StatusBar
           hidden={true}

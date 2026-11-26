@@ -19,6 +19,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mobileApiService, unwrapApiData } from '../services/mobileApiService';
 import { useAuthStore } from '../stores/authStore';
+import { getSimNow, useSimulationClockStore } from '../stores/simulationClockStore';
 import { isParentRole, isTeacherRole, isTuRole, isPrincipalRole, isSuperAdminRole } from '../utils/roles';
 import {
   getProfileImageUrl,
@@ -81,7 +82,7 @@ const getSessionTimelineStatus = (
   selectedDate?: Date
 ): 'past' | 'current' | 'upcoming' => {
   if (!selectedDate) return 'upcoming';
-  const now = new Date();
+  const now = getSimNow();
   const isToday =
     now.getFullYear() === selectedDate.getFullYear() &&
     now.getMonth() === selectedDate.getMonth() &&
@@ -359,38 +360,47 @@ export default function ScheduleScreen({ route, navigation }: any) {
 
   const [activeChildIndex, setActiveChildIndex] = useState<number>(0);
 
-  const defaultAcademicYear = useMemo(() => {
-    const now = new Date();
-    const year = now.getFullYear();
-    return now.getMonth() >= 6 ? `${year}/${year + 1}` : `${year - 1}/${year}`;
-  }, []);
-
-  const defaultSemesterName = useMemo(() => {
-    const now = new Date();
-    return now.getMonth() >= 6 ? 'Semester 1' : 'Semester 2';
-  }, []);
-
-  // Date selection state: langsung ke hari KBM aktif (jika dibuka akhir pekan, arahkan default ke Senin pekan berjalan)
-  const [selectedDate, setSelectedDate] = useState<Date>(() => {
-    const now = new Date();
-    const day = now.getDay();
+  const simLastIso = useSimulationClockStore((s) => (s.enabled && s.lastIso ? s.lastIso.slice(0, 10) : ''));
+  const getActiveWeekday = (base: Date) => {
+    const day = base.getDay();
     if (day === 0) {
-      const mon = new Date(now);
-      mon.setDate(now.getDate() - 6);
+      const mon = new Date(base);
+      mon.setDate(base.getDate() - 6);
       return mon;
     }
     if (day === 6) {
-      const mon = new Date(now);
-      mon.setDate(now.getDate() - 5);
+      const mon = new Date(base);
+      mon.setDate(base.getDate() - 5);
       return mon;
     }
-    return now;
-  });
+    return base;
+  };
+
+  const defaultAcademicYear = useMemo(() => {
+    const now = getSimNow();
+    const year = now.getFullYear();
+    return now.getMonth() >= 6 ? `${year}/${year + 1}` : `${year - 1}/${year}`;
+  }, [simLastIso]);
+
+  const defaultSemesterName = useMemo(() => {
+    const now = getSimNow();
+    return now.getMonth() >= 6 ? 'Semester 1' : 'Semester 2';
+  }, [simLastIso]);
+
+  // Date selection state: langsung ke hari KBM aktif (jika dibuka akhir pekan, arahkan default ke Senin pekan berjalan)
+  const [selectedDate, setSelectedDate] = useState<Date>(() => getActiveWeekday(getSimNow()));
   const [selectedScheduleDetail, setSelectedScheduleDetail] = useState<ScheduleItem | null>(null);
 
   // Modal Kalender Pemilih Tanggal Interaktif (TailGrids DatePicker Modal)
   const [isDatePickerModalVisible, setIsDatePickerModalVisible] = useState<boolean>(false);
-  const [calendarViewingMonth, setCalendarViewingMonth] = useState<Date>(() => new Date());
+  const [calendarViewingMonth, setCalendarViewingMonth] = useState<Date>(() => getSimNow());
+
+  useEffect(() => {
+    if (!simLastIso) return;
+    const simNow = getSimNow();
+    setSelectedDate(getActiveWeekday(simNow));
+    setCalendarViewingMonth(simNow);
+  }, [simLastIso]);
   const dayScrollRef = useRef<ScrollView>(null);
 
   // 60 FPS Native Scroll Animation (identik AssignmentScreen / GradeScreen / MaterialScreen)
@@ -2868,7 +2878,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
                     return <View key={`empty-${index}`} style={styles.calendarEmptyCell} />;
                   }
                   const isSel = formatDateISO(cd) === formatDateISO(selectedDate);
-                  const isToday = formatDateISO(cd) === formatDateISO(new Date());
+                  const isToday = formatDateISO(cd) === formatDateISO(getSimNow());
 
                   return (
                     <TouchableOpacity

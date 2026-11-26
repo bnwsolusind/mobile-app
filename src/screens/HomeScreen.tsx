@@ -924,23 +924,35 @@ export default function HomeScreen({ navigation, route }: any) {
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
 
+  const sppBillsCacheRef = useRef<Record<string, { rows: any[]; paymentInfo: any }>>({});
+
   const fetchSppBills = useCallback(async (childId: string) => {
     if (!childId) return;
-    try {
+    const cached = sppBillsCacheRef.current[childId];
+    if (cached) {
+      setSppBills(cached.rows);
+      setSppPaymentInfo(cached.paymentInfo);
+      setSppLoading(false);
+    } else {
       setSppLoading(true);
       setSppBills([]);
       setSppPaymentInfo(null);
+    }
+    try {
       const res = await mobileApiService.getPortalBills(childId, 1);
       const payload = unwrapApiData<any>(res) || {};
       const rows = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
+      const payInfo = res?.payment_info || res?.data?.payment_info || payload?.payment_info || null;
+      sppBillsCacheRef.current[childId] = { rows, paymentInfo: payInfo };
       setSppBills(rows);
-      const payInfo = res?.payment_info || res?.data?.payment_info || payload?.payment_info;
       if (payInfo) {
         setSppPaymentInfo(payInfo);
       }
     } catch {
-      setSppBills([]);
-      setSppPaymentInfo(null);
+      if (!cached) {
+        setSppBills([]);
+        setSppPaymentInfo(null);
+      }
     } finally {
       setSppLoading(false);
     }
@@ -1992,7 +2004,9 @@ export default function HomeScreen({ navigation, route }: any) {
       return;
     }
 
-    setLoadingChildGates(true);
+    if (hasMissing) {
+      setLoadingChildGates(true);
+    }
     void mobileApiService
       .getPortalChildren()
       .then((res: any) => {

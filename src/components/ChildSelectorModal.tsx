@@ -59,7 +59,12 @@ export function ChildSelectorModal({
       return;
     }
 
-    setLoadingGates(true);
+    const currentGates = usePortalGateStore.getState().gatesByStudent;
+    const hasMissing = targetIds.some((sid: string) => !currentGates[sid]);
+
+    if (hasMissing) {
+      setLoadingGates(true);
+    }
     void mobileApiService
       .getPortalChildren()
       .then((res: any) => {

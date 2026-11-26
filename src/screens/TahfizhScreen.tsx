@@ -302,17 +302,17 @@ const parseLogSurahAndVerses = (log: any, allSurahs: any[] = []) => {
   let surahName: string | null = log.hafalan_surah_name || log.metadata?.surah_name || null;
   let aStart: number | null =
     log.hafalan_ayah_start !== undefined && log.hafalan_ayah_start !== null ? Number(log.hafalan_ayah_start) :
-    log.ayat_start !== undefined && log.ayat_start !== null ? Number(log.ayat_start) :
-    log.ayat_mulai !== undefined && log.ayat_mulai !== null ? Number(log.ayat_mulai) :
-    log.metadata?.ayat_start !== undefined && log.metadata?.ayat_start !== null ? Number(log.metadata.ayat_start) :
-    null;
+      log.ayat_start !== undefined && log.ayat_start !== null ? Number(log.ayat_start) :
+        log.ayat_mulai !== undefined && log.ayat_mulai !== null ? Number(log.ayat_mulai) :
+          log.metadata?.ayat_start !== undefined && log.metadata?.ayat_start !== null ? Number(log.metadata.ayat_start) :
+            null;
 
   let aEnd: number | null =
     log.hafalan_ayah_end !== undefined && log.hafalan_ayah_end !== null ? Number(log.hafalan_ayah_end) :
-    log.ayat_end !== undefined && log.ayat_end !== null ? Number(log.ayat_end) :
-    log.ayat_selesai !== undefined && log.ayat_selesai !== null ? Number(log.ayat_selesai) :
-    log.metadata?.ayat_end !== undefined && log.metadata?.ayat_end !== null ? Number(log.metadata.ayat_end) :
-    null;
+      log.ayat_end !== undefined && log.ayat_end !== null ? Number(log.ayat_end) :
+        log.ayat_selesai !== undefined && log.ayat_selesai !== null ? Number(log.ayat_selesai) :
+          log.metadata?.ayat_end !== undefined && log.metadata?.ayat_end !== null ? Number(log.metadata.ayat_end) :
+            null;
 
   const rawTexts: string[] = [
     log.murajaah_text,
@@ -922,7 +922,7 @@ export default function TahfizhScreen({ route, navigation }: any) {
             }
           }
         })
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => {
           setIsSurahListLoading(false);
         });
@@ -1113,12 +1113,12 @@ export default function TahfizhScreen({ route, navigation }: any) {
       const items = Array.isArray(data?.data?.data)
         ? data.data.data
         : Array.isArray(data?.data)
-        ? data.data
-        : Array.isArray(data)
-        ? data
-        : Array.isArray(res?.data)
-        ? res.data
-        : [];
+          ? data.data
+          : Array.isArray(data)
+            ? data
+            : Array.isArray(res?.data)
+              ? res.data
+              : [];
 
       setLogs(items);
 
@@ -2118,11 +2118,11 @@ export default function TahfizhScreen({ route, navigation }: any) {
       const ayatSpan = (g.minAyat !== null && g.maxAyat !== null && g.maxAyat >= g.minAyat)
         ? (g.maxAyat - g.minAyat + 1)
         : g.logs.reduce((acc, curr) => {
-            const start = Number(curr.hafalan_ayah_start ?? curr.ayat_start ?? curr.ayat_mulai);
-            const end = Number(curr.hafalan_ayah_end ?? curr.ayat_end ?? curr.ayat_selesai);
-            if (start > 0 && end >= start) return acc + (end - start + 1);
-            return acc + (Number(curr.jumlah_ayat) || 0);
-          }, 0);
+          const start = Number(curr.hafalan_ayah_start ?? curr.ayat_start ?? curr.ayat_mulai);
+          const end = Number(curr.hafalan_ayah_end ?? curr.ayat_end ?? curr.ayat_selesai);
+          if (start > 0 && end >= start) return acc + (end - start + 1);
+          return acc + (Number(curr.jumlah_ayat) || 0);
+        }, 0);
 
       return {
         ...g,
@@ -2326,1464 +2326,1463 @@ export default function TahfizhScreen({ route, navigation }: any) {
 
           {/* Badan Halaman Konten */}
           <View style={styles.bodyContentWrapper}>
-          {/* SECTION 2: RINGKASAN CAPAIAN TAHFIZH (HERO KPI GROUP CARD) */}
-          <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardEmerald, { marginTop: 6 }]}>
-            {/* Header Card Emerald */}
-            <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowEmerald]}>
-              <View style={styles.tahfizhGroupCardHeaderLeft}>
-                <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxEmerald]}>
-                  <MaterialCommunityIcons name="trophy-award" size={16} color="#FFFFFF" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#064E3B' }]}>
-                    Ringkasan Capaian Tahfizh
-                  </Text>
-                  <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#059669' }]}>
-                    Progres hafalan ananda & target kurikulum
-                  </Text>
-                </View>
-              </View>
-              <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeEmerald]}>
-                <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#047857' }]}>
-                  {targetProgress}% Tercapai
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.heroKpiRow}>
-              {/* Card 1: Progres Hafalan */}
-              <View style={styles.heroKpiCard}>
-                <View style={styles.progressCircleBox}>
-                  <View style={styles.progressCircleRing}>
-                    <Text style={styles.progressCircleText}>{targetProgress}%</Text>
+            {/* SECTION 2: RINGKASAN CAPAIAN TAHFIZH (HERO KPI GROUP CARD) */}
+            <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardEmerald, { marginTop: 6 }]}>
+              {/* Header Card Emerald */}
+              <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowEmerald]}>
+                <View style={styles.tahfizhGroupCardHeaderLeft}>
+                  <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxEmerald]}>
+                    <MaterialCommunityIcons name="trophy-award" size={16} color="#FFFFFF" />
                   </View>
-                </View>
-                <View style={styles.heroKpiContentCol}>
-                  <Text numberOfLines={1} style={styles.heroKpiTitle}>Progres Hafalan</Text>
-                  <Text numberOfLines={1} style={styles.heroKpiSub}>
-                    {targetAyat > 0 ? `${totalAyat}/${targetAyat} Ayat` : `${totalAyat} Ayat`}
-                  </Text>
-                  <View style={styles.heroProgressBarTrack}>
-                    <View style={[styles.heroProgressBarFill, { width: `${Math.min(100, Math.max(5, targetProgress))}%` }]} />
-                  </View>
-                </View>
-              </View>
-
-              {/* Card 2: Target Tahun Ini / Semester */}
-              <View style={styles.heroKpiCard}>
-                <View style={styles.targetIconBox}>
-                  <MaterialCommunityIcons name="bullseye-arrow" size={22} color="#059669" />
-                </View>
-                <View style={styles.heroKpiContentCol}>
-                  <Text numberOfLines={1} style={styles.heroKpiTargetLabel}>{targetPeriodLabel}</Text>
-                  <Text numberOfLines={1} style={styles.heroKpiTargetValue}>
-                    {targetSemester || (targetAyat > 0 ? `${targetAyat} Ayat` : 'Kurikulum')}
-                  </Text>
-                  <Text numberOfLines={1} style={styles.heroKpiTargetSub}>
-                    {targetAyat > 0
-                      ? targetAyat > totalAyat
-                        ? `Sisa ${targetAyat - totalAyat} ayat`
-                        : 'Target Tercapai'
-                      : `Semester ${academicSemester}`}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
-
-          {/* SECTION 3: RIWAYAT & LAPORAN TAHFIZH SESUAI TINGKAT KELAS ANANDA */}
-          <View style={styles.containerBlock}>
-            {/* MAIN SEGMENTED SWITCHER: RIWAYAT SETORAN VS DAFTAR TARGET */}
-            <View style={styles.segmentedTabWrapper}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => setMainTab('history')}
-                style={[
-                  styles.segmentedTabItem,
-                  mainTab === 'history' && styles.segmentedTabItemActive,
-                ]}
-              >
-                <View style={styles.segmentedTabContentRow}>
-                  <MaterialCommunityIcons
-                    name="book-clock-outline"
-                    size={16}
-                    color={mainTab === 'history' ? '#FFFFFF' : '#64748B'}
-                    style={{ marginRight: 6 }}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentedTabText,
-                      mainTab === 'history' && styles.segmentedTabTextActive,
-                    ]}
-                  >
-                    Riwayat Setoran
-                  </Text>
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => setMainTab('target')}
-                style={[
-                  styles.segmentedTabItem,
-                  mainTab === 'target' && styles.segmentedTabItemActive,
-                ]}
-              >
-                <View style={styles.segmentedTabContentRow}>
-                  <MaterialCommunityIcons
-                    name="target"
-                    size={16}
-                    color={mainTab === 'target' ? '#FFFFFF' : '#64748B'}
-                    style={{ marginRight: 6 }}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentedTabText,
-                      mainTab === 'target' && styles.segmentedTabTextActive,
-                    ]}
-                  >
-                    Target Kurikulum
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            </View>
-
-            {mainTab === 'target' ? (
-              /* TAB 2: DAFTAR TARGET KURIKULUM TAHFIZH (GROUP CARD) */
-              <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardPurple]}>
-                {/* Header Card Purple */}
-                <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowPurple]}>
-                  <View style={styles.tahfizhGroupCardHeaderLeft}>
-                    <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxPurple]}>
-                      <MaterialCommunityIcons name="bullseye-arrow" size={16} color="#FFFFFF" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#581C87' }]}>
-                        Target Kurikulum Tahfizh {activeStudentName ? `"${activeStudentName}"` : ''}
-                      </Text>
-                      <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#7C3AED' }]}>
-                        {[currentGradeLabel, studentUnitName, `Semester ${academicSemester}`].filter(Boolean).join(' · ')}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgePurple]}>
-                    <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#6B21A8' }]}>
-                      {targetCurriculumList.filter((t) => t.isDone).length}/{targetCurriculumList.length} Tuntas
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#064E3B' }]}>
+                      Ringkasan Capaian Tahfizh
+                    </Text>
+                    <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#059669' }]}>
+                      Progres hafalan ananda & target kurikulum
                     </Text>
                   </View>
                 </View>
+                <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeEmerald]}>
+                  <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#047857' }]}>
+                    {targetProgress}% Tercapai
+                  </Text>
+                </View>
+              </View>
 
-                {/* Filter Track: Pilihan Juz & Urutan */}
-                <View style={{ marginBottom: 6 }}>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.juzFilterTrack}
-                  >
-                    {curriculumJuzOptions.map((opt) => {
-                      const isActive = curriculumJuzFilter === opt.key;
-                      return (
-                        <TouchableOpacity
-                          key={opt.key}
-                          activeOpacity={0.8}
-                          onPress={() => setCurriculumJuzFilter(opt.key)}
-                          style={[
-                            styles.juzFilterChip,
-                            isActive && styles.juzFilterChipActive,
-                          ]}
-                        >
-                          <Text
+              <View style={styles.heroKpiRow}>
+                {/* Card 1: Progres Hafalan */}
+                <View style={styles.heroKpiCard}>
+                  <View style={styles.progressCircleBox}>
+                    <View style={styles.progressCircleRing}>
+                      <Text style={styles.progressCircleText}>{targetProgress}%</Text>
+                    </View>
+                  </View>
+                  <View style={styles.heroKpiContentCol}>
+                    <Text numberOfLines={1} style={styles.heroKpiTitle}>Progres Hafalan</Text>
+                    <Text numberOfLines={1} style={styles.heroKpiSub}>
+                      {targetAyat > 0 ? `${totalAyat}/${targetAyat} Ayat` : `${totalAyat} Ayat`}
+                    </Text>
+                    <View style={styles.heroProgressBarTrack}>
+                      <View style={[styles.heroProgressBarFill, { width: `${Math.min(100, Math.max(5, targetProgress))}%` }]} />
+                    </View>
+                  </View>
+                </View>
+
+                {/* Card 2: Target Tahun Ini / Semester */}
+                <View style={styles.heroKpiCard}>
+                  <View style={styles.targetIconBox}>
+                    <MaterialCommunityIcons name="bullseye-arrow" size={22} color="#059669" />
+                  </View>
+                  <View style={styles.heroKpiContentCol}>
+                    <Text numberOfLines={1} style={styles.heroKpiTargetLabel}>{targetPeriodLabel}</Text>
+                    <Text numberOfLines={1} style={styles.heroKpiTargetValue}>
+                      {targetSemester || (targetAyat > 0 ? `${targetAyat} Ayat` : 'Kurikulum')}
+                    </Text>
+                    <Text numberOfLines={1} style={styles.heroKpiTargetSub}>
+                      {targetAyat > 0
+                        ? targetAyat > totalAyat
+                          ? `Sisa ${targetAyat - totalAyat} ayat`
+                          : 'Target Tercapai'
+                        : `Semester ${academicSemester}`}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+
+            {/* SECTION 3: RIWAYAT & LAPORAN TAHFIZH SESUAI TINGKAT KELAS ANANDA */}
+            <View style={styles.containerBlock}>
+              {/* MAIN SEGMENTED SWITCHER: RIWAYAT SETORAN VS DAFTAR TARGET */}
+              <View style={styles.segmentedTabWrapper}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => setMainTab('history')}
+                  style={[
+                    styles.segmentedTabItem,
+                    mainTab === 'history' && styles.segmentedTabItemActive,
+                  ]}
+                >
+                  <View style={styles.segmentedTabContentRow}>
+                    <MaterialCommunityIcons
+                      name="book-clock-outline"
+                      size={16}
+                      color={mainTab === 'history' ? '#FFFFFF' : '#64748B'}
+                      style={{ marginRight: 6 }}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentedTabText,
+                        mainTab === 'history' && styles.segmentedTabTextActive,
+                      ]}
+                    >
+                      Riwayat Setoran
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => setMainTab('target')}
+                  style={[
+                    styles.segmentedTabItem,
+                    mainTab === 'target' && styles.segmentedTabItemActive,
+                  ]}
+                >
+                  <View style={styles.segmentedTabContentRow}>
+                    <MaterialCommunityIcons
+                      name="target"
+                      size={16}
+                      color={mainTab === 'target' ? '#FFFFFF' : '#64748B'}
+                      style={{ marginRight: 6 }}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentedTabText,
+                        mainTab === 'target' && styles.segmentedTabTextActive,
+                      ]}
+                    >
+                      Target Kurikulum
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              </View>
+
+              {mainTab === 'target' ? (
+                /* TAB 2: DAFTAR TARGET KURIKULUM TAHFIZH (GROUP CARD) */
+                <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardPurple]}>
+                  {/* Header Card Purple */}
+                  <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowPurple]}>
+                    <View style={styles.tahfizhGroupCardHeaderLeft}>
+                      <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxPurple]}>
+                        <MaterialCommunityIcons name="bullseye-arrow" size={16} color="#FFFFFF" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#581C87' }]}>
+                          Target Kurikulum Tahfizh {activeStudentName ? `"${activeStudentName}"` : ''}
+                        </Text>
+                        <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#7C3AED' }]}>
+                          {[currentGradeLabel, studentUnitName, `Semester ${academicSemester}`].filter(Boolean).join(' · ')}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgePurple]}>
+                      <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#6B21A8' }]}>
+                        {targetCurriculumList.filter((t) => t.isDone).length}/{targetCurriculumList.length} Tuntas
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Filter Track: Pilihan Juz & Urutan */}
+                  <View style={{ marginBottom: 6 }}>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.juzFilterTrack}
+                    >
+                      {curriculumJuzOptions.map((opt) => {
+                        const isActive = curriculumJuzFilter === opt.key;
+                        return (
+                          <TouchableOpacity
+                            key={opt.key}
+                            activeOpacity={0.8}
+                            onPress={() => setCurriculumJuzFilter(opt.key)}
                             style={[
-                              styles.juzFilterChipText,
-                              isActive && styles.juzFilterChipTextActive,
+                              styles.juzFilterChip,
+                              isActive && styles.juzFilterChipActive,
                             ]}
                           >
-                            {opt.label}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </ScrollView>
-
-                  {/* Quick Controls: Sort Order & Count */}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginTop: 4 }}>
-                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#6B21A8' }}>
-                      Menampilkan {targetCurriculumList.length} Surah
-                    </Text>
-                    <TouchableOpacity
-                      activeOpacity={0.75}
-                      onPress={() => setCurriculumSortOrder((prev) => (prev === 'mushaf' ? 'reverse' : 'mushaf'))}
-                      style={styles.curriculumSortBtn}
-                    >
-                      <MaterialCommunityIcons
-                        name={curriculumSortOrder === 'mushaf' ? 'sort-numeric-ascending' : 'sort-numeric-descending'}
-                        size={14}
-                        color="#7C3AED"
-                      />
-                      <Text style={styles.curriculumSortBtnText}>
-                        {curriculumSortOrder === 'mushaf' ? 'Urut: Mushaf (1 → 114)' : 'Urut: Tahfizh (114 → 1)'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                {/* Daftar Surah Dikelompokkan & Dapat Diklik untuk Modal Detail */}
-                <View style={{ gap: 8, paddingHorizontal: 14, paddingBottom: 10 }}>
-                  {targetCurriculumList.map((tItem, tIdx) => {
-                    const isDone = Boolean(tItem.isDone);
-                    const isMurajaah = Boolean(tItem.isNeedsMurajaah);
-                    const isProgress = Boolean(tItem.uniqueAyatCount > 0 && !isDone && !isMurajaah);
-
-                    const cardBg = isDone
-                      ? '#F0FDF4'
-                      : isMurajaah
-                      ? '#FFFBEB'
-                      : isProgress
-                      ? '#F0F9FF'
-                      : '#FFFFFF';
-
-                    const cardBorder = isDone
-                      ? '#86EFAC'
-                      : isMurajaah
-                      ? '#FCD34D'
-                      : isProgress
-                      ? '#BAE6FD'
-                      : '#E2E8F0';
-
-                    const iconBg = isDone
-                      ? '#DCFCE7'
-                      : isMurajaah
-                      ? '#FEF3C7'
-                      : isProgress
-                      ? '#E0F2FE'
-                      : '#F1F5F9';
-
-                    const iconColor = isDone
-                      ? '#16A34A'
-                      : isMurajaah
-                      ? '#D97706'
-                      : isProgress
-                      ? '#0284C7'
-                      : '#64748B';
-
-                    const iconName = isDone
-                      ? 'check-circle'
-                      : isMurajaah
-                      ? 'repeat'
-                      : isProgress
-                      ? 'book-open-page-variant'
-                      : 'book-outline';
-
-                    const titleColor = isDone
-                      ? '#065F46'
-                      : isMurajaah
-                      ? '#92400E'
-                      : isProgress
-                      ? '#0369A1'
-                      : '#1E293B';
-
-                    const subColor = isDone
-                      ? '#047857'
-                      : isMurajaah
-                      ? '#B45309'
-                      : isProgress
-                      ? '#0284C7'
-                      : '#64748B';
-
-                    const progressTrackBg = isDone
-                      ? '#DCFCE7'
-                      : isMurajaah
-                      ? '#FEF3C7'
-                      : isProgress
-                      ? '#E0F2FE'
-                      : '#F1F5F9';
-
-                    const progressFillColor = isDone
-                      ? '#10B981'
-                      : isMurajaah
-                      ? '#F59E0B'
-                      : isProgress
-                      ? '#0284C7'
-                      : '#CBD5E1';
-
-                    const percent = isDone ? 100 : tItem.progressPercent || 0;
-
-                    return (
-                      <TouchableOpacity
-                        key={String(tItem.nomor || tIdx)}
-                        activeOpacity={0.82}
-                        onPress={() => setSelectedCurriculumSurah(tItem)}
-                        style={[
-                          styles.setoranRowCard,
-                          styles.curriculumSurahCard,
-                          {
-                            backgroundColor: cardBg,
-                            borderColor: cardBorder,
-                            borderWidth: isDone || isMurajaah || isProgress ? 1.5 : 1,
-                          },
-                        ]}
-                      >
-                        <View style={[styles.calendarIconBox, { backgroundColor: iconBg }]}>
-                          <MaterialCommunityIcons
-                            name={iconName}
-                            size={20}
-                            color={iconColor}
-                          />
-                        </View>
-
-                        <View style={[styles.setoranInfoCol, { flex: 1 }]}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <Text numberOfLines={1} style={[styles.setoranSurahText, { color: titleColor, fontWeight: '800' }]}>
-                              Surah {tItem.nama}
-                            </Text>
-                            {tItem.nama_arab ? (
-                              <Text style={{ fontSize: 14, fontWeight: '700', color: isDone ? '#059669' : isMurajaah ? '#B45309' : isProgress ? '#0284C7' : '#065F46' }}>
-                                {tItem.nama_arab}
-                              </Text>
-                            ) : null}
-                          </View>
-
-                          <Text numberOfLines={1} style={[styles.setoranSubText, { color: subColor }]}>
-                            {tItem.ayat} Ayat · {tItem.juzLabel}{tItem.setoranCount > 0 ? ` · ${tItem.setoranCount} Setoran` : ''}
-                          </Text>
-
-                          {/* Progress Bar Mini */}
-                          <View style={[styles.curriculumMiniProgressBarBg, { backgroundColor: progressTrackBg, height: 5, borderRadius: 3, marginTop: 7 }]}>
-                            <View
+                            <Text
                               style={[
-                                styles.curriculumMiniProgressBarFill,
-                                {
-                                  width: `${percent}%`,
-                                  backgroundColor: progressFillColor,
-                                  borderRadius: 3,
-                                },
+                                styles.juzFilterChipText,
+                                isActive && styles.juzFilterChipTextActive,
                               ]}
+                            >
+                              {opt.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </ScrollView>
+
+                    {/* Quick Controls: Sort Order & Count */}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginTop: 4 }}>
+                      <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#6B21A8' }}>
+                        Menampilkan {targetCurriculumList.length} Surah
+                      </Text>
+                      <TouchableOpacity
+                        activeOpacity={0.75}
+                        onPress={() => setCurriculumSortOrder((prev) => (prev === 'mushaf' ? 'reverse' : 'mushaf'))}
+                        style={styles.curriculumSortBtn}
+                      >
+                        <MaterialCommunityIcons
+                          name={curriculumSortOrder === 'mushaf' ? 'sort-numeric-ascending' : 'sort-numeric-descending'}
+                          size={14}
+                          color="#7C3AED"
+                        />
+                        <Text style={styles.curriculumSortBtnText}>
+                          {curriculumSortOrder === 'mushaf' ? 'Urut: Mushaf (1 → 114)' : 'Urut: Tahfizh (114 → 1)'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                  {/* Daftar Surah Dikelompokkan & Dapat Diklik untuk Modal Detail */}
+                  <View style={{ gap: 8, paddingHorizontal: 14, paddingBottom: 10 }}>
+                    {targetCurriculumList.map((tItem, tIdx) => {
+                      const isDone = Boolean(tItem.isDone);
+                      const isMurajaah = Boolean(tItem.isNeedsMurajaah);
+                      const isProgress = Boolean(tItem.uniqueAyatCount > 0 && !isDone && !isMurajaah);
+
+                      const cardBg = isDone
+                        ? '#F0FDF4'
+                        : isMurajaah
+                          ? '#FFFBEB'
+                          : isProgress
+                            ? '#F0F9FF'
+                            : '#FFFFFF';
+
+                      const cardBorder = isDone
+                        ? '#86EFAC'
+                        : isMurajaah
+                          ? '#FCD34D'
+                          : isProgress
+                            ? '#BAE6FD'
+                            : '#E2E8F0';
+
+                      const iconBg = isDone
+                        ? '#DCFCE7'
+                        : isMurajaah
+                          ? '#FEF3C7'
+                          : isProgress
+                            ? '#E0F2FE'
+                            : '#F1F5F9';
+
+                      const iconColor = isDone
+                        ? '#16A34A'
+                        : isMurajaah
+                          ? '#D97706'
+                          : isProgress
+                            ? '#0284C7'
+                            : '#64748B';
+
+                      const iconName = isDone
+                        ? 'check-circle'
+                        : isMurajaah
+                          ? 'repeat'
+                          : isProgress
+                            ? 'book-open-page-variant'
+                            : 'book-outline';
+
+                      const titleColor = isDone
+                        ? '#065F46'
+                        : isMurajaah
+                          ? '#92400E'
+                          : isProgress
+                            ? '#0369A1'
+                            : '#1E293B';
+
+                      const subColor = isDone
+                        ? '#047857'
+                        : isMurajaah
+                          ? '#B45309'
+                          : isProgress
+                            ? '#0284C7'
+                            : '#64748B';
+
+                      const progressTrackBg = isDone
+                        ? '#DCFCE7'
+                        : isMurajaah
+                          ? '#FEF3C7'
+                          : isProgress
+                            ? '#E0F2FE'
+                            : '#F1F5F9';
+
+                      const progressFillColor = isDone
+                        ? '#10B981'
+                        : isMurajaah
+                          ? '#F59E0B'
+                          : isProgress
+                            ? '#0284C7'
+                            : '#CBD5E1';
+
+                      const percent = isDone ? 100 : tItem.progressPercent || 0;
+
+                      return (
+                        <TouchableOpacity
+                          key={String(tItem.nomor || tIdx)}
+                          activeOpacity={0.82}
+                          onPress={() => setSelectedCurriculumSurah(tItem)}
+                          style={[
+                            styles.setoranRowCard,
+                            styles.curriculumSurahCard,
+                            {
+                              backgroundColor: cardBg,
+                              borderColor: cardBorder,
+                              borderWidth: isDone || isMurajaah || isProgress ? 1.5 : 1,
+                            },
+                          ]}
+                        >
+                          <View style={[styles.calendarIconBox, { backgroundColor: iconBg }]}>
+                            <MaterialCommunityIcons
+                              name={iconName}
+                              size={20}
+                              color={iconColor}
                             />
                           </View>
 
-                          {/* Badge Status Dipindahkan ke Bawah Bar Progress */}
-                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 7 }}>
-                            <View
-                              style={[
-                                styles.setoranStatusPill,
-                                isDone
-                                  ? styles.statusBadgeGreen
-                                  : isMurajaah
-                                  ? styles.statusBadgeOrange
-                                  : isProgress
-                                  ? { backgroundColor: '#E0F2FE', borderColor: '#BAE6FD', borderWidth: 1 }
-                                  : styles.statusBadgeGray,
-                              ]}
-                            >
-                              <Text
+                          <View style={[styles.setoranInfoCol, { flex: 1 }]}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                              <Text numberOfLines={1} style={[styles.setoranSurahText, { color: titleColor, fontWeight: '800' }]}>
+                                Surah {tItem.nama}
+                              </Text>
+                              {tItem.nama_arab ? (
+                                <Text style={{ fontSize: 14, fontWeight: '700', color: isDone ? '#059669' : isMurajaah ? '#B45309' : isProgress ? '#0284C7' : '#065F46' }}>
+                                  {tItem.nama_arab}
+                                </Text>
+                              ) : null}
+                            </View>
+
+                            <Text numberOfLines={1} style={[styles.setoranSubText, { color: subColor }]}>
+                              {tItem.ayat} Ayat · {tItem.juzLabel}{tItem.setoranCount > 0 ? ` · ${tItem.setoranCount} Setoran` : ''}
+                            </Text>
+
+                            {/* Progress Bar Mini */}
+                            <View style={[styles.curriculumMiniProgressBarBg, { backgroundColor: progressTrackBg, height: 5, borderRadius: 3, marginTop: 7 }]}>
+                              <View
                                 style={[
-                                  styles.setoranStatusText,
-                                  isDone
-                                    ? styles.statusTextGreen
-                                    : isMurajaah
-                                    ? styles.statusTextOrange
-                                    : isProgress
-                                    ? { color: '#0369A1', fontWeight: '700' }
-                                    : styles.statusTextGray,
+                                  styles.curriculumMiniProgressBarFill,
+                                  {
+                                    width: `${percent}%`,
+                                    backgroundColor: progressFillColor,
+                                    borderRadius: 3,
+                                  },
                                 ]}
-                              >
-                                {tItem.statusLabel}
-                              </Text>
-                            </View>
-
-                            <Text style={{ fontSize: 10.5, fontWeight: '700', color: subColor }}>
-                              {isDone
-                                ? `${tItem.ayat}/${tItem.ayat} (100%)`
-                                : tItem.uniqueAyatCount > 0
-                                ? `${tItem.uniqueAyatCount}/${tItem.ayat} Ayat (${tItem.progressPercent}%)`
-                                : `0/${tItem.ayat} Ayat (0%)`}
-                            </Text>
-                          </View>
-                        </View>
-
-                        <View style={{ justifyContent: 'center', paddingLeft: 4 }}>
-                          <MaterialCommunityIcons name="chevron-right" size={16} color={iconColor} />
-                        </View>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : (
-              /* TAB 1: RIWAYAT SETORAN TAHFIZH */
-              <>
-            {/* CARD 1: JENJANG & REKAPITULASI KELAS ANANDA (GROUP CARD BLUE - HANYA TAMPIL JIKA ADA RIWAYAT KELAS LAMPAU) */}
-            {effectiveGradeJourney.length > 1 && (
-              <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardBlue]}>
-                <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowBlue]}>
-                  <View style={styles.tahfizhGroupCardHeaderLeft}>
-                    <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxBlue]}>
-                      <MaterialCommunityIcons name="school" size={16} color="#FFFFFF" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#0C4A6E' }]}>
-                        Jenjang & Rekapitulasi Kelas
-                      </Text>
-                      <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#0284C7' }]}>
-                        {[studentUnitName, 'Pilih jenjang untuk riwayat'].filter(Boolean).join(' · ')}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeBlue]}>
-                    <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#0369A1' }]}>
-                      {currentGradeNum !== null ? `${currentGradeLabel} Berjalan` : currentGradeLabel}
-                    </Text>
-                  </View>
-                </View>
-
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.gradeJourneyScrollTrack}
-                >
-                  {effectiveGradeJourney.map((gItem: any) => {
-                    const isSelected = selectedGrade === gItem.grade;
-                    const isCurrent = gItem.grade === currentGradeNum;
-                    return (
-                      <TouchableOpacity
-                        key={String(gItem.grade)}
-                        activeOpacity={0.8}
-                        onPress={() => setSelectedGrade(gItem.grade)}
-                        style={[
-                          styles.gradeJourneyChip,
-                          isSelected && styles.gradeJourneyChipSelected,
-                          isCurrent && !isSelected && styles.gradeJourneyChipCurrent,
-                        ]}
-                      >
-                        <MaterialCommunityIcons
-                          name={isCurrent ? 'school' : 'check-circle'}
-                          size={13}
-                          color={isSelected ? '#FFFFFF' : isCurrent ? '#059669' : '#10B981'}
-                        />
-                        <Text
-                          style={[
-                            styles.gradeJourneyChipText,
-                            isSelected && styles.gradeJourneyChipTextSelected,
-                          ]}
-                        >
-                          {gItem.label}
-                        </Text>
-                        {isCurrent ? (
-                          <View style={[styles.activeTagBadge, isSelected && styles.activeTagBadgeSelected]}>
-                            <Text style={[styles.activeTagBadgeText, isSelected && styles.activeTagBadgeTextSelected]}>
-                              Aktif
-                            </Text>
-                          </View>
-                        ) : (
-                          <Text style={[styles.tuntasMiniText, isSelected && styles.tuntasMiniTextSelected]}>
-                            Tuntas
-                          </Text>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            )}
-
-            {/* KONDISIONAL BERDASARKAN KELAS YANG DIPILIH: */}
-            {/* JIKA KELAS 1 - 4 (KELAS LAMPAU): HANYA MENAMPILKAN JUMLAH YANG TELAH DITAHFIZH */}
-            {!isCurrentGradeActive && selectedGradeSummary ? (
-              <View style={styles.pastGradeContainer}>
-                <LinearGradient
-                  colors={['#ECFDF5', '#D1FAE5', '#F0FDF4']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.pastGradeCard}
-                >
-                  <View style={styles.pastGradeCardHeader}>
-                    <View style={styles.pastGradeBadgeIcon}>
-                      <MaterialCommunityIcons name="certificate" size={22} color="#059669" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={styles.pastGradeCardTitle}>
-                          Rekap Capaian {selectedGradeSummary.label}
-                        </Text>
-                        <View style={styles.tuntasBadge}>
-                          <MaterialCommunityIcons name="check" size={11} color="#065F46" />
-                          <Text style={styles.tuntasBadgeText}>Riwayat Kelas</Text>
-                        </View>
-                      </View>
-                      <Text style={styles.pastGradeCardSub}>
-                        {[selectedGradeSummary.class_name, selectedGradeSummary.unit_name].filter(Boolean).join(' · ') || 'Data kelas dari riwayat setoran'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* JUMLAH YANG TELAH DI-TAFHIZH (MAIN HIGHLIGHT) */}
-                  <View style={styles.highlightTahfizhBox}>
-                    <View style={styles.highlightTahfizhHeaderRow}>
-                      <MaterialCommunityIcons name="book-open-page-variant" size={16} color="#047857" />
-                      <Text style={styles.highlightTahfizhLabel}>
-                        JUMLAH YANG TELAH DI-TAFHIZH
-                      </Text>
-                    </View>
-                    <View style={styles.highlightTahfizhValueRow}>
-                      <Text style={styles.highlightTahfizhNumber}>
-                        {selectedGradeSummary.total_ayat}
-                      </Text>
-                      <Text style={styles.highlightTahfizhUnit}>Ayat Qur'an</Text>
-                    </View>
-                    <Text style={styles.highlightTahfizhNote}>
-                      Target tuntas pada jenjang {selectedGradeSummary.label}
-                    </Text>
-                  </View>
-
-                  {/* DETAIL REKAP METRICS */}
-                  <View style={styles.pastGradeMetricsGrid}>
-                    <View style={styles.pastGradeMetricCell}>
-                      <View style={styles.pastGradeCellIconWrap}>
-                        <MaterialCommunityIcons name="book-check-outline" size={16} color="#0D9488" />
-                      </View>
-                      <Text style={styles.pastGradeCellLabel}>Target Surah / Juz</Text>
-                      <Text style={styles.pastGradeCellVal} numberOfLines={2}>
-                        {selectedGradeSummary.target_surah || '-'}
-                      </Text>
-                    </View>
-
-                    <View style={styles.pastGradeMetricCell}>
-                      <View style={styles.pastGradeCellIconWrap}>
-                        <MaterialCommunityIcons name="star-outline" size={16} color="#D97706" />
-                      </View>
-                      <Text style={styles.pastGradeCellLabel}>Predikat Kelulusan</Text>
-                      <Text style={[styles.pastGradeCellVal, { color: '#059669', fontWeight: '700' }]}>
-                        {selectedGradeSummary.predikat || '-'}
-                      </Text>
-                    </View>
-
-                    <View style={styles.pastGradeMetricCell}>
-                      <View style={styles.pastGradeCellIconWrap}>
-                        <MaterialCommunityIcons name="counter" size={16} color="#6366F1" />
-                      </View>
-                      <Text style={styles.pastGradeCellLabel}>Frekuensi Setoran</Text>
-                      <Text style={styles.pastGradeCellVal}>
-                        {selectedGradeSummary.total_setoran || 0}x Setoran
-                      </Text>
-                    </View>
-
-                    <View style={styles.pastGradeMetricCell}>
-                      <View style={styles.pastGradeCellIconWrap}>
-                        <MaterialCommunityIcons name="shield-check-outline" size={16} color="#059669" />
-                      </View>
-                      <Text style={styles.pastGradeCellLabel}>Status Kurikulum</Text>
-                      <Text style={[styles.pastGradeCellVal, { color: '#166534' }]}>
-                        {selectedGradeSummary.status_label || '-'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Notice & Back Button to Active Grade */}
-                  <View style={styles.pastGradeNotice}>
-                    <MaterialCommunityIcons name="information" size={15} color="#065F46" />
-                    <Text style={styles.pastGradeNoticeText}>
-                      Riwayat ini berasal dari setoran yang tersimpan untuk {selectedGradeSummary.label}. Filter periode tetap tersedia pada kelas berjalan ({currentGradeLabel}).
-                    </Text>
-                  </View>
-
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={() => setSelectedGrade(currentGradeNum)}
-                    style={styles.pastGradeReturnBtn}
-                  >
-                    <MaterialCommunityIcons name="arrow-left-circle" size={16} color="#FFFFFF" />
-                    <Text style={styles.pastGradeReturnBtnText}>
-                      Buka Laporan Harian {currentGradeLabel} (Aktif)
-                    </Text>
-                  </TouchableOpacity>
-                </LinearGradient>
-
-                <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardEmerald, { marginTop: 14 }]}>
-                  <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowEmerald]}>
-                    <View style={styles.tahfizhGroupCardHeaderLeft}>
-                      <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxEmerald]}>
-                        <MaterialCommunityIcons name="history" size={16} color="#FFFFFF" />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#064E3B' }]}>
-                          Riwayat Setoran {selectedGradeSummary.label}
-                        </Text>
-                        <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#059669' }]}>
-                          {selectedGradeSummary.total_setoran || 0} setoran dari database
-                        </Text>
-                      </View>
-                    </View>
-                    <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeEmerald]}>
-                      <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#047857' }]}>
-                        {selectedGradeSummary.total_ayat} Ayat
-                      </Text>
-                    </View>
-                  </View>
-
-                  {Array.isArray(selectedGradeSummary.logs) && selectedGradeSummary.logs.length > 0 ? (
-                    selectedGradeSummary.logs.map((item: any, idx: number) => {
-                      const title = item.hafalan_surah_name || item.tilawah_text || item.murajaah_text || 'Setoran Tahfizh';
-                      const historyAyatStart = item.hafalan_ayah_start ?? item.ayat_start;
-                      const historyAyatEnd = item.hafalan_ayah_end ?? item.ayat_end;
-                      const surahNameClean = title.replace(/^surah\s+/i, '');
-                      const displayTitle = historyAyatStart && historyAyatEnd
-                        ? `${surahNameClean} (${historyAyatStart}-${historyAyatEnd})`
-                        : surahNameClean;
-                      const teacherName =
-                        item.teacher?.full_name ||
-                        item.teacher?.name ||
-                        item.signature_teacher ||
-                        '';
-                      const itemDate = item.record_date || item.created_at;
-
-                      return (
-                        <TouchableOpacity
-                          key={String(item.id || idx)}
-                          activeOpacity={0.85}
-                          onPress={() => setSelectedLogDetail(item)}
-                          style={styles.setoranRowCard}
-                        >
-                          <View style={styles.calendarIconBox}>
-                            <MaterialCommunityIcons name="book-open-page-variant-outline" size={20} color="#059669" />
-                          </View>
-                          <View style={styles.setoranInfoCol}>
-                            <Text numberOfLines={1} style={styles.setoranSurahText}>
-                              {displayTitle}
-                            </Text>
-                            <View style={styles.setoranMetaRow}>
-                              <Text numberOfLines={1} style={styles.setoranSubText}>
-                                {teacherName ? `${teacherName} · ` : ''}{formatDate(itemDate)}
-                              </Text>
-                            </View>
-                          </View>
-                          <View style={styles.setoranRightCol}>
-                            <View style={[styles.setoranStatusPill, (() => {
-                              const s = (item.status || item.nilai || item.predikat || '').toLowerCase();
-                              const j = (item.jenis_setoran || item.type || '').toLowerCase();
-                              if (j === 'murajaah' || j === 'pengulangan') return styles.statusBadgeBlue;
-                              if (s.includes('pending') || s.includes('tunggu') || s === 'submitted') return styles.statusBadgeBlue;
-                              if (s.includes('ulang') || s.includes('kurang')) return styles.statusBadgeOrange;
-                              return styles.statusBadgeGreen;
-                            })()]}
-                            >
-                              <Text style={[styles.setoranStatusText, (() => {
-                                const s = (item.status || item.nilai || item.predikat || '').toLowerCase();
-                                const j = (item.jenis_setoran || item.type || '').toLowerCase();
-                                if (j === 'murajaah' || j === 'pengulangan') return styles.statusTextBlue;
-                                if (s.includes('pending') || s.includes('tunggu') || s === 'submitted') return styles.statusTextBlue;
-                                if (s.includes('ulang') || s.includes('kurang')) return styles.statusTextOrange;
-                                return styles.statusTextGreen;
-                              })()]}
-                              >
-                                {(() => {
-                                  const j = (item.jenis_setoran || item.type || '').toLowerCase();
-                                  const s = (item.status || item.nilai || item.predikat || '').toLowerCase();
-                                  if (j === 'murajaah' || j === 'pengulangan') return 'Murajaah';
-                                  if (j === 'tilawah') return 'Tilawah';
-                                  if (s.includes('pending') || s.includes('tunggu') || s === 'submitted') return 'Verifikasi';
-                                  if (s.includes('ulang') || s.includes('kurang')) return 'Perlu Ulang';
-                                  return 'Lancar';
-                                })()}
-                              </Text>
-                            </View>
-                          </View>
-                          <MaterialCommunityIcons name="chevron-right" size={18} color="#94A3B8" />
-                        </TouchableOpacity>
-                      );
-                    })
-                  ) : (
-                    <EmptyStateCard
-                      icon="history"
-                      title="Belum Ada Riwayat Setoran"
-                      description="Tidak ada setoran database yang terhubung dengan kelas ini."
-                    />
-                  )}
-                </View>
-              </View>
-            ) : (
-              <>
-                {/* CARD 2: KATEGORI & JENIS SETORAN (GROUP CARD INDIGO) */}
-                <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardIndigo]}>
-                  <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowIndigo]}>
-                    <View style={styles.tahfizhGroupCardHeaderLeft}>
-                      <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxIndigo]}>
-                        <MaterialCommunityIcons name="bookmark-multiple" size={16} color="#FFFFFF" />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#312E81' }]}>
-                          Kategori & Jenis Setoran
-                        </Text>
-                        <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#4F46E5' }]}>
-                          Pilih filter jenis hafalan ananda
-                        </Text>
-                      </View>
-                    </View>
-                    <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeIndigo]}>
-                      <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#4338CA' }]}>
-                        {activeTab === 'all' ? 'Semua' : activeTab === 'ziyadah' ? 'Ziyadah' : activeTab === 'murajaah' ? 'Murajaah' : 'Tilawah'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* 4 Card Tabs Scroll Kiri Kanan */}
-                  <ScrollView
-                    ref={tabCardScrollRef}
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.tabCardScrollTrack}
-                    scrollEventThrottle={16}
-                    onScroll={(event) => {
-                      const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
-                      setActiveTabScrollIndex(
-                        contentOffset.x + layoutMeasurement.width >= contentSize.width - 8
-                          ? tabCardItems.length - 1
-                          : closestScrollIndex(contentOffset.x, tabCardOffsetsRef.current)
-                      );
-                    }}
-                  >
-                    {tabCardItems.map((tabItem, index) => {
-                      const isActive = activeTab === tabItem.key;
-                      return (
-                        <TouchableOpacity
-                          key={tabItem.key}
-                          activeOpacity={0.85}
-                          onLayout={(event) => {
-                            tabCardOffsetsRef.current[index] = event.nativeEvent.layout.x;
-                          }}
-                          onPress={() => {
-                            setActiveTab(tabItem.key);
-                            setActiveTabScrollIndex(index);
-                            tabCardScrollRef.current?.scrollTo({
-                              x: tabCardOffsetsRef.current[index] || 0,
-                              animated: true,
-                            });
-                          }}
-                          style={[styles.tabCardItem, isActive && styles.tabCardItemActive]}
-                        >
-                          <View style={styles.tabCardTopRow}>
-                            <View style={[styles.tabCardIconWrap, isActive && styles.tabCardIconWrapActive]}>
-                              <MaterialCommunityIcons
-                                name={tabItem.icon as any}
-                                size={18}
-                                color={isActive ? '#FFFFFF' : '#18A165'}
                               />
                             </View>
-                            <View style={[styles.tabCardCountBadge, isActive && styles.tabCardCountBadgeActive]}>
-                              <Text style={[styles.tabCardCountText, isActive && styles.tabCardCountTextActive]}>
-                                {tabItem.count}
+
+                            {/* Badge Status Dipindahkan ke Bawah Bar Progress */}
+                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 7 }}>
+                              <View
+                                style={[
+                                  styles.setoranStatusPill,
+                                  isDone
+                                    ? styles.statusBadgeGreen
+                                    : isMurajaah
+                                      ? styles.statusBadgeOrange
+                                      : isProgress
+                                        ? { backgroundColor: '#E0F2FE', borderColor: '#BAE6FD', borderWidth: 1 }
+                                        : styles.statusBadgeGray,
+                                ]}
+                              >
+                                <Text
+                                  style={[
+                                    styles.setoranStatusText,
+                                    isDone
+                                      ? styles.statusTextGreen
+                                      : isMurajaah
+                                        ? styles.statusTextOrange
+                                        : isProgress
+                                          ? { color: '#0369A1', fontWeight: '700' }
+                                          : styles.statusTextGray,
+                                  ]}
+                                >
+                                  {tItem.statusLabel}
+                                </Text>
+                              </View>
+
+                              <Text style={{ fontSize: 10.5, fontWeight: '700', color: subColor }}>
+                                {isDone
+                                  ? `${tItem.ayat}/${tItem.ayat} (100%)`
+                                  : tItem.uniqueAyatCount > 0
+                                    ? `${tItem.uniqueAyatCount}/${tItem.ayat} Ayat (${tItem.progressPercent}%)`
+                                    : `0/${tItem.ayat} Ayat (0%)`}
                               </Text>
                             </View>
                           </View>
-                          <Text numberOfLines={1} style={[styles.tabCardLabel, isActive && styles.tabCardLabelActive]}>
-                            {tabItem.label}
-                          </Text>
-                          <Text numberOfLines={1} style={[styles.tabCardSub, isActive && styles.tabCardSubActive]}>
-                            {tabItem.sub}
-                          </Text>
+
+                          <View style={{ justifyContent: 'center', paddingLeft: 4 }}>
+                            <MaterialCommunityIcons name="chevron-right" size={16} color={iconColor} />
+                          </View>
                         </TouchableOpacity>
                       );
                     })}
-                  </ScrollView>
-                  <View style={styles.carouselDotsRow}>
-                    {tabCardItems.map((item, index) => (
-                      <TouchableOpacity
-                        key={`tab-dot-${item.key}`}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Geser ke kartu ${item.label}`}
-                        onPress={() => {
-                          setActiveTabScrollIndex(index);
-                          tabCardScrollRef.current?.scrollTo({
-                            x: tabCardOffsetsRef.current[index] || 0,
-                            animated: true,
-                          });
-                        }}
-                        style={[styles.carouselDot, activeTabScrollIndex === index && styles.carouselDotActive]}
-                      />
-                    ))}
                   </View>
                 </View>
-
-                {/* CARD 3: PETUNJUK PENGULANGAN MURAJAAH (GROUP CARD TEAL) */}
-                {activeTab === 'murajaah' && (
-                  <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardTeal]}>
-                    <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowTeal]}>
-                      <View style={styles.tahfizhGroupCardHeaderLeft}>
-                        <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxTeal]}>
-                          <MaterialCommunityIcons name="book-open-page-variant" size={16} color="#FFFFFF" />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#134E4A' }]}>
-                            Petunjuk Pengulangan (Murajaah)
-                          </Text>
-                          <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#0D9488' }]}>
-                            Langkah menyimak & menyetor hafalan di rumah
-                          </Text>
-                        </View>
-                      </View>
-                      <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeTeal]}>
-                        <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#0F766E' }]}>
-                          4 Langkah
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.instructionStepsList}>
-                      <View style={styles.instructionStepItem}>
-                        <View style={styles.stepBadge}>
-                          <Text style={styles.stepBadgeText}>1</Text>
-                        </View>
-                        <Text style={styles.stepText}>
-                          <Text style={{ fontWeight: '700', color: '#065F46' }}>Pilih Kartu Riwayat:</Text> Klik salah satu card di bawah untuk membuka surah dan ayat yang perlu diulang.
-                        </Text>
-                      </View>
-
-                      <View style={styles.instructionStepItem}>
-                        <View style={styles.stepBadge}>
-                          <Text style={styles.stepBadgeText}>2</Text>
-                        </View>
-                        <Text style={styles.stepText}>
-                          <Text style={{ fontWeight: '700', color: '#065F46' }}>Simak Teks Mushaf:</Text> Buka mushaf ayat pada modal untuk menyimak bacaan ananda secara langsung.
-                        </Text>
-                      </View>
-
-                      <View style={styles.instructionStepItem}>
-                        <View style={styles.stepBadge}>
-                          <Text style={styles.stepBadgeText}>3</Text>
-                        </View>
-                        <Text style={styles.stepText}>
-                          <Text style={{ fontWeight: '700', color: '#065F46' }}>Ulangi Bersama:</Text> Dampingi ananda mengulang hafalan minimal 3 kali hingga lancar dan mutqin.
-                        </Text>
-                      </View>
-
-                      <View style={styles.instructionStepItem}>
-                        <View style={styles.stepBadge}>
-                          <Text style={styles.stepBadgeText}>4</Text>
-                        </View>
-                        <Text style={styles.stepText}>
-                          <Text style={{ fontWeight: '700', color: '#065F46' }}>Kirim Laporan:</Text> Simpan laporan agar pengulangan tercatat dan diteruskan ke Guru untuk verifikasi.
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-                )}
-
-                {/* CARD 4: TUGAS PENGULANGAN DI RUMAH DARI USTADZ (GROUP CARD AMBER) */}
-                {pendingHomeMurajaah && (
-                  <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardAmber]}>
-                    <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowAmber]}>
-                      <View style={styles.tahfizhGroupCardHeaderLeft}>
-                        <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxAmber]}>
-                          <MaterialCommunityIcons name="clipboard-alert-outline" size={16} color="#FFFFFF" />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#78350F' }]}>
-                            Tugas Pengulangan di Rumah
-                          </Text>
-                          <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#D97706' }]}>
-                            Instruksi khusus dari Guru / Ustadz
-                          </Text>
-                        </View>
-                      </View>
-                      <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeAmber]}>
-                        <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#B45309' }]}>
-                          {pendingHomeMurajaah.status === 'submitted_by_parent' ? 'Menunggu Verifikasi' : 'Wajib Diulang'}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <Text style={styles.activeMurajaahTaskTitle}>
-                      Surah {pendingHomeMurajaah.surah_name} (Ayat {pendingHomeMurajaah.ayat_start} - {pendingHomeMurajaah.ayat_end})
-                    </Text>
-                    <Text style={styles.activeMurajaahTaskDesc}>
-                      {pendingHomeMurajaah.notes_teacher || 'Ustadz menugaskan pengulangan hafalan mandiri di rumah bersama orang tua agar hafalan ananda semakin mutqin.'}
-                    </Text>
-                    {pendingHomeMurajaah.status !== 'submitted_by_parent' ? (
-                      <TouchableOpacity
-                        activeOpacity={0.85}
-                        style={styles.activeMurajaahTaskBtn}
-                        onPress={() => {
-                          openInputMurajaahModal({
-                            record_date: pendingHomeMurajaah.record_date,
-                            surah_number: pendingHomeMurajaah.surah_number,
-                            surah_name: pendingHomeMurajaah.surah_name,
-                            ayat_start: pendingHomeMurajaah.ayat_start,
-                            ayat_end: pendingHomeMurajaah.ayat_end,
-                            notes_parent: `Pengulangan di rumah Surah ${pendingHomeMurajaah.surah_name} (Ayat ${pendingHomeMurajaah.ayat_start}-${pendingHomeMurajaah.ayat_end})`,
-                          }, true);
-                        }}
-                      >
-                        <MaterialCommunityIcons name="book-check-outline" size={16} color="#FFFFFF" />
-                        <Text style={styles.activeMurajaahTaskBtnText}>Lakukan & Kirim Setoran Murajaah</Text>
-                      </TouchableOpacity>
-                    ) : (
-                      <View style={styles.activeMurajaahSentBox}>
-                        <MaterialCommunityIcons name="clock-check-outline" size={16} color="#0284C7" />
-                        <Text style={styles.activeMurajaahSentText}>
-                          Alhamdulillah, laporan pengulangan sudah dikirim ke Ustadz. Menunggu verifikasi.
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                )}
-
-                {/* CARD 5: DAFTAR CATATAN & RIWAYAT SETORAN (GROUP CARD EMERALD) */}
-                <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardEmerald]}>
-                  {/* Header Card Emerald */}
-                  <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowEmerald]}>
-                    <View style={styles.tahfizhGroupCardHeaderLeft}>
-                      <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxEmerald]}>
-                        <MaterialCommunityIcons name="book-clock-outline" size={16} color="#FFFFFF" />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#064E3B' }]}>
-                          Daftar Catatan & Riwayat Setoran
-                        </Text>
-                        <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#059669' }]}>
-                          Riwayat hafalan harian, nilai, dan evaluasi guru
-                        </Text>
-                      </View>
-                    </View>
-                    <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeEmerald]}>
-                      <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#047857' }]}>
-                        {filteredLogs.length} Setoran
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Search Input Bar */}
-                  <View style={styles.searchBarBox}>
-                    <MaterialCommunityIcons name="magnify" size={18} color="#94A3B8" />
-                    <TextInput
-                      style={styles.searchInput}
-                      placeholder="Cari surah, tanggal, atau penguji..."
-                      placeholderTextColor="#94A3B8"
-                      value={searchQuery}
-                      onChangeText={setSearchQuery}
-                    />
-                    {searchQuery.length > 0 && (
-                      <TouchableOpacity onPress={() => setSearchQuery('')}>
-                        <MaterialCommunityIcons name="close-circle" size={16} color="#94A3B8" />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-
-                  {/* FILTER WAKTU: HARIAN, MINGGUAN, BULANAN, SEMESTER menurut Unit Pendidikan Ananda */}
-                  <View style={styles.filterGroupContainer}>
-                    <View style={styles.filterRowWrapper}>
-                      <View style={styles.filterHeaderRow}>
-                        <View style={styles.filterHeaderLeft}>
-                          <View style={styles.filterHeaderIconBox}>
-                            <MaterialCommunityIcons name="filter-variant" size={13} color="#059669" />
+              ) : (
+                /* TAB 1: RIWAYAT SETORAN TAHFIZH */
+                <>
+                  {/* CARD 1: JENJANG & REKAPITULASI KELAS ANANDA (GROUP CARD BLUE - HANYA TAMPIL JIKA ADA RIWAYAT KELAS LAMPAU) */}
+                  {effectiveGradeJourney.length > 1 && (
+                    <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardBlue]}>
+                      <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowBlue]}>
+                        <View style={styles.tahfizhGroupCardHeaderLeft}>
+                          <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxBlue]}>
+                            <MaterialCommunityIcons name="school" size={16} color="#FFFFFF" />
                           </View>
-                          <Text style={styles.filterSectionLabel} numberOfLines={1}>
-                            Filter Setoran {currentGradeLabel}
+                          <View style={{ flex: 1 }}>
+                            <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#0C4A6E' }]}>
+                              Jenjang & Rekapitulasi Kelas
+                            </Text>
+                            <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#0284C7' }]}>
+                              {[studentUnitName, 'Pilih jenjang untuk riwayat'].filter(Boolean).join(' · ')}
+                            </Text>
+                          </View>
+                        </View>
+                        <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeBlue]}>
+                          <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#0369A1' }]}>
+                            {currentGradeNum !== null ? `${currentGradeLabel} Berjalan` : currentGradeLabel}
                           </Text>
                         </View>
-                        {timePeriodFilter !== 'all' && (
-                          <TouchableOpacity
-                            onPress={() => {
-                              setTimePeriodFilter('all');
-                              setCustomStartDate(null);
-                              setCustomEndDate(null);
-                            }}
-                            style={styles.resetMiniBtn}
-                          >
-                            <Text style={styles.resetMiniBtnText}>Reset Filter</Text>
-                          </TouchableOpacity>
-                        )}
                       </View>
+
                       <ScrollView
-                        ref={filterScrollRef}
                         horizontal
                         showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={styles.filterChipTrack}
-                        scrollEventThrottle={16}
-                        onScroll={(event) => {
-                          const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
-                          setActiveFilterScrollIndex(
-                            contentOffset.x + layoutMeasurement.width >= contentSize.width - 8
-                              ? timeFilterItems.length - 1
-                              : closestScrollIndex(contentOffset.x, filterOffsetsRef.current)
-                          );
-                        }}
+                        contentContainerStyle={styles.gradeJourneyScrollTrack}
                       >
-                        {timeFilterItems.map((f, index) => {
-                          const isSel = timePeriodFilter === f.key;
+                        {effectiveGradeJourney.map((gItem: any) => {
+                          const isSelected = selectedGrade === gItem.grade;
+                          const isCurrent = gItem.grade === currentGradeNum;
                           return (
                             <TouchableOpacity
-                              key={f.key}
+                              key={String(gItem.grade)}
                               activeOpacity={0.8}
-                              onLayout={(event) => {
-                                filterOffsetsRef.current[index] = event.nativeEvent.layout.x;
-                              }}
-                              onPress={() => {
-                                if (f.key === 'custom') {
-                                  openDateRangeModal();
-                                } else {
-                                  setTimePeriodFilter(f.key);
-                                  setCustomStartDate(null);
-                                  setCustomEndDate(null);
-                                }
-                                setActiveFilterScrollIndex(index);
-                                filterScrollRef.current?.scrollTo({
-                                  x: filterOffsetsRef.current[index] || 0,
-                                  animated: true,
-                                });
-                              }}
-                              style={[styles.filterChipItem, isSel && styles.filterChipItemActive]}
+                              onPress={() => setSelectedGrade(gItem.grade)}
+                              style={[
+                                styles.gradeJourneyChip,
+                                isSelected && styles.gradeJourneyChipSelected,
+                                isCurrent && !isSelected && styles.gradeJourneyChipCurrent,
+                              ]}
                             >
                               <MaterialCommunityIcons
-                                name={f.icon as any}
+                                name={isCurrent ? 'school' : 'check-circle'}
                                 size={13}
-                                color={isSel ? '#FFFFFF' : '#059669'}
+                                color={isSelected ? '#FFFFFF' : isCurrent ? '#059669' : '#10B981'}
                               />
-                              <Text style={[styles.filterChipText, isSel && styles.filterChipTextActive]}>
-                                {f.label}
+                              <Text
+                                style={[
+                                  styles.gradeJourneyChipText,
+                                  isSelected && styles.gradeJourneyChipTextSelected,
+                                ]}
+                              >
+                                {gItem.label}
                               </Text>
-                              {f.key === 'custom' && isSel && (
-                                <MaterialCommunityIcons
-                                  name="pencil"
-                                  size={11}
-                                  color="#FFFFFF"
-                                  style={{ marginLeft: 2 }}
-                                />
+                              {isCurrent ? (
+                                <View style={[styles.activeTagBadge, isSelected && styles.activeTagBadgeSelected]}>
+                                  <Text style={[styles.activeTagBadgeText, isSelected && styles.activeTagBadgeTextSelected]}>
+                                    Aktif
+                                  </Text>
+                                </View>
+                              ) : (
+                                <Text style={[styles.tuntasMiniText, isSelected && styles.tuntasMiniTextSelected]}>
+                                  Tuntas
+                                </Text>
                               )}
                             </TouchableOpacity>
                           );
                         })}
                       </ScrollView>
                     </View>
+                  )}
 
-                    {/* Active Filter Summary Bar */}
-                    {(timePeriodFilter !== 'all' || searchQuery.trim().length > 0) && (
-                      <View style={styles.activeFilterSummaryRow}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                          <MaterialCommunityIcons name="filter-check" size={14} color="#166534" />
-                          <Text numberOfLines={1} style={styles.activeFilterSummaryText}>
-                            Ditemukan {filteredLogs.length} riwayat setoran
-                            {timePeriodFilter !== 'all'
-                              ? ` · ${
-                                  timePeriodFilter === 'today'
-                                    ? 'Harian (Hari Ini)'
-                                    : timePeriodFilter === 'week'
-                                    ? 'Mingguan (Pekan Ini)'
-                                    : timePeriodFilter === 'month'
-                                    ? 'Bulanan (Bulan Ini)'
-                                    : timePeriodFilter === 'semester'
-                                    ? 'Semester Berjalan'
-                                    : timePeriodFilter === 'custom'
-                                    ? (customStartDate && customEndDate
-                                        ? (customStartDate === customEndDate
-                                            ? `Tanggal (${formatDate(customStartDate)})`
-                                            : `Rentang (${formatShortDate(customStartDate)} – ${formatShortDate(customEndDate)})`)
-                                        : 'Rentang Tanggal')
-                                    : 'Filter Kustom'
-                                }`
-                              : ''}
+                  {/* KONDISIONAL BERDASARKAN KELAS YANG DIPILIH: */}
+                  {/* JIKA KELAS 1 - 4 (KELAS LAMPAU): HANYA MENAMPILKAN JUMLAH YANG TELAH DITAHFIZH */}
+                  {!isCurrentGradeActive && selectedGradeSummary ? (
+                    <View style={styles.pastGradeContainer}>
+                      <LinearGradient
+                        colors={['#ECFDF5', '#D1FAE5', '#F0FDF4']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.pastGradeCard}
+                      >
+                        <View style={styles.pastGradeCardHeader}>
+                          <View style={styles.pastGradeBadgeIcon}>
+                            <MaterialCommunityIcons name="certificate" size={22} color="#059669" />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                              <Text style={styles.pastGradeCardTitle}>
+                                Rekap Capaian {selectedGradeSummary.label}
+                              </Text>
+                              <View style={styles.tuntasBadge}>
+                                <MaterialCommunityIcons name="check" size={11} color="#065F46" />
+                                <Text style={styles.tuntasBadgeText}>Riwayat Kelas</Text>
+                              </View>
+                            </View>
+                            <Text style={styles.pastGradeCardSub}>
+                              {[selectedGradeSummary.class_name, selectedGradeSummary.unit_name].filter(Boolean).join(' · ') || 'Data kelas dari riwayat setoran'}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {/* JUMLAH YANG TELAH DI-TAFHIZH (MAIN HIGHLIGHT) */}
+                        <View style={styles.highlightTahfizhBox}>
+                          <View style={styles.highlightTahfizhHeaderRow}>
+                            <MaterialCommunityIcons name="book-open-page-variant" size={16} color="#047857" />
+                            <Text style={styles.highlightTahfizhLabel}>
+                              JUMLAH YANG TELAH DI-TAFHIZH
+                            </Text>
+                          </View>
+                          <View style={styles.highlightTahfizhValueRow}>
+                            <Text style={styles.highlightTahfizhNumber}>
+                              {selectedGradeSummary.total_ayat}
+                            </Text>
+                            <Text style={styles.highlightTahfizhUnit}>Ayat Qur'an</Text>
+                          </View>
+                          <Text style={styles.highlightTahfizhNote}>
+                            Target tuntas pada jenjang {selectedGradeSummary.label}
                           </Text>
                         </View>
+
+                        {/* DETAIL REKAP METRICS */}
+                        <View style={styles.pastGradeMetricsGrid}>
+                          <View style={styles.pastGradeMetricCell}>
+                            <View style={styles.pastGradeCellIconWrap}>
+                              <MaterialCommunityIcons name="book-check-outline" size={16} color="#0D9488" />
+                            </View>
+                            <Text style={styles.pastGradeCellLabel}>Target Surah / Juz</Text>
+                            <Text style={styles.pastGradeCellVal} numberOfLines={2}>
+                              {selectedGradeSummary.target_surah || '-'}
+                            </Text>
+                          </View>
+
+                          <View style={styles.pastGradeMetricCell}>
+                            <View style={styles.pastGradeCellIconWrap}>
+                              <MaterialCommunityIcons name="star-outline" size={16} color="#D97706" />
+                            </View>
+                            <Text style={styles.pastGradeCellLabel}>Predikat Kelulusan</Text>
+                            <Text style={[styles.pastGradeCellVal, { color: '#059669', fontWeight: '700' }]}>
+                              {selectedGradeSummary.predikat || '-'}
+                            </Text>
+                          </View>
+
+                          <View style={styles.pastGradeMetricCell}>
+                            <View style={styles.pastGradeCellIconWrap}>
+                              <MaterialCommunityIcons name="counter" size={16} color="#6366F1" />
+                            </View>
+                            <Text style={styles.pastGradeCellLabel}>Frekuensi Setoran</Text>
+                            <Text style={styles.pastGradeCellVal}>
+                              {selectedGradeSummary.total_setoran || 0}x Setoran
+                            </Text>
+                          </View>
+
+                          <View style={styles.pastGradeMetricCell}>
+                            <View style={styles.pastGradeCellIconWrap}>
+                              <MaterialCommunityIcons name="shield-check-outline" size={16} color="#059669" />
+                            </View>
+                            <Text style={styles.pastGradeCellLabel}>Status Kurikulum</Text>
+                            <Text style={[styles.pastGradeCellVal, { color: '#166534' }]}>
+                              {selectedGradeSummary.status_label || '-'}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {/* Notice & Back Button to Active Grade */}
+                        <View style={styles.pastGradeNotice}>
+                          <MaterialCommunityIcons name="information" size={15} color="#065F46" />
+                          <Text style={styles.pastGradeNoticeText}>
+                            Riwayat ini berasal dari setoran yang tersimpan untuk {selectedGradeSummary.label}. Filter periode tetap tersedia pada kelas berjalan ({currentGradeLabel}).
+                          </Text>
+                        </View>
+
                         <TouchableOpacity
-                          onPress={() => {
-                            setTimePeriodFilter('all');
-                            setCustomStartDate(null);
-                            setCustomEndDate(null);
-                            setSearchQuery('');
-                          }}
-                          style={styles.resetFilterBtn}
+                          activeOpacity={0.85}
+                          onPress={() => setSelectedGrade(currentGradeNum)}
+                          style={styles.pastGradeReturnBtn}
                         >
-                          <MaterialCommunityIcons name="refresh" size={12} color="#065F46" />
-                          <Text style={styles.resetFilterBtnText}>Reset</Text>
+                          <MaterialCommunityIcons name="arrow-left-circle" size={16} color="#FFFFFF" />
+                          <Text style={styles.pastGradeReturnBtnText}>
+                            Buka Laporan Harian {currentGradeLabel} (Aktif)
+                          </Text>
                         </TouchableOpacity>
-                      </View>
-                    )}
-                  </View>
+                      </LinearGradient>
 
-                {/* View Mode Toggle: Grup per Surat vs Urut Waktu */}
-                {filteredLogs.length > 0 && (
-                  <View style={styles.viewModeToggleContainer}>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setIsGroupedBySurah(true)}
-                      style={[styles.viewModeTabBtn, isGroupedBySurah && styles.viewModeTabBtnActive]}
-                    >
-                      <MaterialCommunityIcons
-                        name="book-open-page-variant"
-                        size={15}
-                        color={isGroupedBySurah ? '#FFFFFF' : '#047857'}
-                      />
-                      <Text style={[styles.viewModeTabText, isGroupedBySurah && styles.viewModeTabTextActive]}>
-                        Grup per Surat ({groupedLogsBySurah.length})
-                      </Text>
-                    </TouchableOpacity>
+                      <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardEmerald, { marginTop: 14 }]}>
+                        <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowEmerald]}>
+                          <View style={styles.tahfizhGroupCardHeaderLeft}>
+                            <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxEmerald]}>
+                              <MaterialCommunityIcons name="history" size={16} color="#FFFFFF" />
+                            </View>
+                            <View style={{ flex: 1 }}>
+                              <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#064E3B' }]}>
+                                Riwayat Setoran {selectedGradeSummary.label}
+                              </Text>
+                              <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#059669' }]}>
+                                {selectedGradeSummary.total_setoran || 0} setoran dari database
+                              </Text>
+                            </View>
+                          </View>
+                          <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeEmerald]}>
+                            <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#047857' }]}>
+                              {selectedGradeSummary.total_ayat} Ayat
+                            </Text>
+                          </View>
+                        </View>
 
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setIsGroupedBySurah(false)}
-                      style={[styles.viewModeTabBtn, !isGroupedBySurah && styles.viewModeTabBtnActive]}
-                    >
-                      <MaterialCommunityIcons
-                        name="clock-time-four-outline"
-                        size={15}
-                        color={!isGroupedBySurah ? '#FFFFFF' : '#047857'}
-                      />
-                      <Text style={[styles.viewModeTabText, !isGroupedBySurah && styles.viewModeTabTextActive]}>
-                        Semua Riwayat ({filteredLogs.length})
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
+                        {Array.isArray(selectedGradeSummary.logs) && selectedGradeSummary.logs.length > 0 ? (
+                          selectedGradeSummary.logs.map((item: any, idx: number) => {
+                            const title = item.hafalan_surah_name || item.tilawah_text || item.murajaah_text || 'Setoran Tahfizh';
+                            const historyAyatStart = item.hafalan_ayah_start ?? item.ayat_start;
+                            const historyAyatEnd = item.hafalan_ayah_end ?? item.ayat_end;
+                            const surahNameClean = title.replace(/^surah\s+/i, '');
+                            const displayTitle = historyAyatStart && historyAyatEnd
+                              ? `${surahNameClean} (${historyAyatStart}-${historyAyatEnd})`
+                              : surahNameClean;
+                            const teacherName =
+                              item.teacher?.full_name ||
+                              item.teacher?.name ||
+                              item.signature_teacher ||
+                              '';
+                            const itemDate = item.record_date || item.created_at;
 
-                {/* List of Setoran Cards */}
-                {loading && !refreshing ? (
-                  <View style={styles.loadingBox}>
-                    <ActivityIndicator size="small" color="#18A165" />
-                    <Text style={styles.loadingText}>Memuat riwayat setoran dari database...</Text>
-                  </View>
-                ) : filteredLogs.length === 0 ? (
-                  <EmptyStateCard
-                    icon="book-open-page-variant-outline"
-                    title="Belum Ada Riwayat Setoran"
-                    description="Catatan setoran tahfizh ananda akan otomatis muncul di sini."
-                  />
-                ) : isGroupedBySurah ? (
-                  /* 1. TAMPILAN GRUP PER SURAT AL-QUR'AN DENGAN WARNA BACKGROUND HARMONIS */
-                  <View style={{ gap: 11 }}>
-                    {groupedLogsBySurah.map((group, gIdx) => {
-                      const isCollapsed = Boolean(collapsedSurahs[group.surahKey]);
-                      const theme = getSurahTheme(group, activeTab);
-                      return (
-                        <View
-                          key={group.surahKey}
-                          style={[
-                            styles.surahGroupCard,
-                            {
-                              borderColor: theme.cardBorder,
-                              borderLeftWidth: 5,
-                              borderLeftColor: theme.accent,
-                            },
-                          ]}
-                        >
-                          {/* Header Kelompok Surat (Klik untuk buka/tutup rincian) */}
-                          <TouchableOpacity
-                            activeOpacity={0.85}
-                            onPress={() => toggleSurahCollapse(group.surahKey)}
-                            style={[
-                              styles.surahGroupHeaderRow,
-                              {
-                                backgroundColor: theme.headerBg,
-                                borderBottomColor: theme.cardBorder,
-                              },
-                            ]}
-                          >
-                            <View style={styles.surahGroupHeaderLeft}>
-                              <View
-                                style={[
-                                  styles.surahGroupNumberCircle,
-                                  {
-                                    backgroundColor: theme.badgeBg,
-                                    borderColor: theme.accent,
-                                  },
-                                ]}
+                            return (
+                              <TouchableOpacity
+                                key={String(item.id || idx)}
+                                activeOpacity={0.85}
+                                onPress={() => setSelectedLogDetail(item)}
+                                style={styles.setoranRowCard}
                               >
-                                {group.surahNumber ? (
-                                  <Text style={[styles.surahGroupNumberCircleText, { color: theme.badgeText }]}>
-                                    {group.surahNumber}
+                                <View style={styles.calendarIconBox}>
+                                  <MaterialCommunityIcons name="book-open-page-variant-outline" size={20} color="#059669" />
+                                </View>
+                                <View style={styles.setoranInfoCol}>
+                                  <Text numberOfLines={1} style={styles.setoranSurahText}>
+                                    {displayTitle}
                                   </Text>
-                                ) : (
-                                  <MaterialCommunityIcons name="book-open-variant" size={16} color={theme.badgeText} />
-                                )}
-                              </View>
-                              <View style={{ flex: 1, marginRight: 8 }}>
-                                {/* Baris 1: Nama Surah */}
-                                <Text style={[styles.surahGroupNameText, { color: theme.titleColor }]} numberOfLines={1}>
-                                  {/^(surah|murajaah|tilawah|juz|qs\.)/i.test(group.surahName) ? group.surahName : `Surah ${group.surahName}`}
-                                </Text>
-
-                                {/* Baris 2: Rentang Ayat */}
-                                <Text style={[styles.surahGroupSubText, { color: theme.subTextColor, marginTop: 2 }]} numberOfLines={1}>
-                                  {group.minAyat && group.maxAyat ? `Ayat ${group.minAyat}–${group.maxAyat}` : ''}
-                                  {group.totalAyatCount > 0 ? `${group.minAyat && group.maxAyat ? ' · ' : ''}${group.totalAyatCount} Ayat` : ''}
-                                </Text>
-
-                                {/* Baris 3: Badge Juz dan Badge Setoran di bawah rentang ayat */}
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5, flexWrap: 'wrap' }}>
-                                  {group.juzNumber ? (
-                                    <View style={styles.juzMiniBadge}>
-                                      <Text style={styles.juzMiniBadgeText}>Juz {group.juzNumber}</Text>
-                                    </View>
-                                  ) : null}
-                                  <View
-                                    style={[
-                                      styles.surahTotalPill,
-                                      {
-                                        backgroundColor: theme.pillBg,
-                                        borderColor: theme.pillBorder,
-                                      },
-                                    ]}
-                                  >
-                                    <Text style={[styles.surahTotalPillText, { color: theme.pillText }]}>
-                                      {group.logs.length} Setoran
+                                  <View style={styles.setoranMetaRow}>
+                                    <Text numberOfLines={1} style={styles.setoranSubText}>
+                                      {teacherName ? `${teacherName} · ` : ''}{formatDate(itemDate)}
                                     </Text>
                                   </View>
                                 </View>
+                                <View style={styles.setoranRightCol}>
+                                  <View style={[styles.setoranStatusPill, (() => {
+                                    const s = (item.status || item.nilai || item.predikat || '').toLowerCase();
+                                    const j = (item.jenis_setoran || item.type || '').toLowerCase();
+                                    if (j === 'murajaah' || j === 'pengulangan') return styles.statusBadgeBlue;
+                                    if (s.includes('pending') || s.includes('tunggu') || s === 'submitted') return styles.statusBadgeBlue;
+                                    if (s.includes('ulang') || s.includes('kurang')) return styles.statusBadgeOrange;
+                                    return styles.statusBadgeGreen;
+                                  })()]}
+                                  >
+                                    <Text style={[styles.setoranStatusText, (() => {
+                                      const s = (item.status || item.nilai || item.predikat || '').toLowerCase();
+                                      const j = (item.jenis_setoran || item.type || '').toLowerCase();
+                                      if (j === 'murajaah' || j === 'pengulangan') return styles.statusTextBlue;
+                                      if (s.includes('pending') || s.includes('tunggu') || s === 'submitted') return styles.statusTextBlue;
+                                      if (s.includes('ulang') || s.includes('kurang')) return styles.statusTextOrange;
+                                      return styles.statusTextGreen;
+                                    })()]}
+                                    >
+                                      {(() => {
+                                        const j = (item.jenis_setoran || item.type || '').toLowerCase();
+                                        const s = (item.status || item.nilai || item.predikat || '').toLowerCase();
+                                        if (j === 'murajaah' || j === 'pengulangan') return 'Murajaah';
+                                        if (j === 'tilawah') return 'Tilawah';
+                                        if (s.includes('pending') || s.includes('tunggu') || s === 'submitted') return 'Verifikasi';
+                                        if (s.includes('ulang') || s.includes('kurang')) return 'Perlu Ulang';
+                                        return 'Lancar';
+                                      })()}
+                                    </Text>
+                                  </View>
+                                </View>
+                                <MaterialCommunityIcons name="chevron-right" size={18} color="#94A3B8" />
+                              </TouchableOpacity>
+                            );
+                          })
+                        ) : (
+                          <EmptyStateCard
+                            icon="history"
+                            title="Belum Ada Riwayat Setoran"
+                            description="Tidak ada setoran database yang terhubung dengan kelas ini."
+                          />
+                        )}
+                      </View>
+                    </View>
+                  ) : (
+                    <>
+                      {/* CARD 2: KATEGORI & JENIS SETORAN (GROUP CARD INDIGO) */}
+                      <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardIndigo]}>
+                        <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowIndigo]}>
+                          <View style={styles.tahfizhGroupCardHeaderLeft}>
+                            <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxIndigo]}>
+                              <MaterialCommunityIcons name="bookmark-multiple" size={16} color="#FFFFFF" />
+                            </View>
+                            <View style={{ flex: 1 }}>
+                              <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#312E81' }]}>
+                                Kategori & Jenis Setoran
+                              </Text>
+                              <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#4F46E5' }]}>
+                                Pilih filter jenis hafalan ananda
+                              </Text>
+                            </View>
+                          </View>
+                          <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeIndigo]}>
+                            <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#4338CA' }]}>
+                              {activeTab === 'all' ? 'Semua' : activeTab === 'ziyadah' ? 'Ziyadah' : activeTab === 'murajaah' ? 'Murajaah' : 'Tilawah'}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {/* 4 Card Tabs Scroll Kiri Kanan */}
+                        <ScrollView
+                          ref={tabCardScrollRef}
+                          horizontal
+                          showsHorizontalScrollIndicator={false}
+                          contentContainerStyle={styles.tabCardScrollTrack}
+                          scrollEventThrottle={16}
+                          onScroll={(event) => {
+                            const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
+                            setActiveTabScrollIndex(
+                              contentOffset.x + layoutMeasurement.width >= contentSize.width - 8
+                                ? tabCardItems.length - 1
+                                : closestScrollIndex(contentOffset.x, tabCardOffsetsRef.current)
+                            );
+                          }}
+                        >
+                          {tabCardItems.map((tabItem, index) => {
+                            const isActive = activeTab === tabItem.key;
+                            return (
+                              <TouchableOpacity
+                                key={tabItem.key}
+                                activeOpacity={0.85}
+                                onLayout={(event) => {
+                                  tabCardOffsetsRef.current[index] = event.nativeEvent.layout.x;
+                                }}
+                                onPress={() => {
+                                  setActiveTab(tabItem.key);
+                                  setActiveTabScrollIndex(index);
+                                  tabCardScrollRef.current?.scrollTo({
+                                    x: tabCardOffsetsRef.current[index] || 0,
+                                    animated: true,
+                                  });
+                                }}
+                                style={[styles.tabCardItem, isActive && styles.tabCardItemActive]}
+                              >
+                                <View style={styles.tabCardTopRow}>
+                                  <View style={[styles.tabCardIconWrap, isActive && styles.tabCardIconWrapActive]}>
+                                    <MaterialCommunityIcons
+                                      name={tabItem.icon as any}
+                                      size={18}
+                                      color={isActive ? '#FFFFFF' : '#18A165'}
+                                    />
+                                  </View>
+                                  <View style={[styles.tabCardCountBadge, isActive && styles.tabCardCountBadgeActive]}>
+                                    <Text style={[styles.tabCardCountText, isActive && styles.tabCardCountTextActive]}>
+                                      {tabItem.count}
+                                    </Text>
+                                  </View>
+                                </View>
+                                <Text numberOfLines={1} style={[styles.tabCardLabel, isActive && styles.tabCardLabelActive]}>
+                                  {tabItem.label}
+                                </Text>
+                                <Text numberOfLines={1} style={[styles.tabCardSub, isActive && styles.tabCardSubActive]}>
+                                  {tabItem.sub}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </ScrollView>
+                        <View style={styles.carouselDotsRow}>
+                          {tabCardItems.map((item, index) => (
+                            <TouchableOpacity
+                              key={`tab-dot-${item.key}`}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Geser ke kartu ${item.label}`}
+                              onPress={() => {
+                                setActiveTabScrollIndex(index);
+                                tabCardScrollRef.current?.scrollTo({
+                                  x: tabCardOffsetsRef.current[index] || 0,
+                                  animated: true,
+                                });
+                              }}
+                              style={[styles.carouselDot, activeTabScrollIndex === index && styles.carouselDotActive]}
+                            />
+                          ))}
+                        </View>
+                      </View>
+
+                      {/* CARD 3: PETUNJUK PENGULANGAN MURAJAAH (GROUP CARD TEAL) */}
+                      {activeTab === 'murajaah' && (
+                        <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardTeal]}>
+                          <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowTeal]}>
+                            <View style={styles.tahfizhGroupCardHeaderLeft}>
+                              <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxTeal]}>
+                                <MaterialCommunityIcons name="book-open-page-variant" size={16} color="#FFFFFF" />
+                              </View>
+                              <View style={{ flex: 1 }}>
+                                <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#134E4A' }]}>
+                                  Petunjuk Pengulangan (Murajaah)
+                                </Text>
+                                <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#0D9488' }]}>
+                                  Langkah menyimak & menyetor hafalan di rumah
+                                </Text>
                               </View>
                             </View>
-
-                            <View style={styles.surahGroupHeaderRight}>
-                              <MaterialCommunityIcons
-                                name={isCollapsed ? 'chevron-down' : 'chevron-up'}
-                                size={22}
-                                color={theme.iconColor}
-                              />
+                            <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeTeal]}>
+                              <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#0F766E' }]}>
+                                4 Langkah
+                              </Text>
                             </View>
-                          </TouchableOpacity>
+                          </View>
 
-                          {/* Rincian Baris Setoran pada Surat ini */}
-                          {!isCollapsed && (
-                            <View style={styles.surahGroupBody}>
-                              {group.logs.map((item: any, lIdx: number) => {
-                                const logJenis = getLogJenis(item);
-                                const isMurajaah = logJenis === 'murajaah';
-                                const isTilawah = logJenis === 'tilawah';
-                                const parsed = parseLogSurahAndVerses(item, quranSurahs);
-                                const specificAyatStart = parsed.aStart;
-                                const specificAyatEnd = parsed.aEnd;
-                                const itemDate = item.record_date || item.date || item.tanggal || item.created_at;
-                                const teacherName =
-                                  item.teacher?.full_name ||
-                                  item.teacher?.nama_lengkap ||
-                                  item.teacher?.name ||
-                                  item.penguji ||
-                                  item.pengampu ||
-                                  item.signature_teacher ||
-                                  '-';
+                          <View style={styles.instructionStepsList}>
+                            <View style={styles.instructionStepItem}>
+                              <View style={styles.stepBadge}>
+                                <Text style={styles.stepBadgeText}>1</Text>
+                              </View>
+                              <Text style={styles.stepText}>
+                                <Text style={{ fontWeight: '700', color: '#065F46' }}>Pilih Kartu Riwayat:</Text> Klik salah satu card di bawah untuk membuka surah dan ayat yang perlu diulang.
+                              </Text>
+                            </View>
 
-                                const ayatLabel = specificAyatStart && specificAyatEnd
-                                  ? `Ayat ${specificAyatStart} – ${specificAyatEnd}`
-                                  : (item.murajaah_lembar ? `${item.murajaah_lembar} Lembar Murajaah` : (item.murajaah_text || item.tilawah_text || item.catatan || 'Setoran Hafalan'));
+                            <View style={styles.instructionStepItem}>
+                              <View style={styles.stepBadge}>
+                                <Text style={styles.stepBadgeText}>2</Text>
+                              </View>
+                              <Text style={styles.stepText}>
+                                <Text style={{ fontWeight: '700', color: '#065F46' }}>Simak Teks Mushaf:</Text> Buka mushaf ayat pada modal untuk menyimak bacaan ananda secara langsung.
+                              </Text>
+                            </View>
 
-                                let statusBadgeStyle = styles.statusBadgeGreen;
-                                let statusTextStyle = styles.statusTextGreen;
-                                let statusLabel = 'Lancar';
-                                const rawStatus = (item.status || item.nilai || item.predikat || '').toLowerCase();
+                            <View style={styles.instructionStepItem}>
+                              <View style={styles.stepBadge}>
+                                <Text style={styles.stepBadgeText}>3</Text>
+                              </View>
+                              <Text style={styles.stepText}>
+                                <Text style={{ fontWeight: '700', color: '#065F46' }}>Ulangi Bersama:</Text> Dampingi ananda mengulang hafalan minimal 3 kali hingga lancar dan mutqin.
+                              </Text>
+                            </View>
 
-                                if (isMurajaah) {
-                                  if (rawStatus.includes('pending') || rawStatus.includes('menunggu') || rawStatus === 'submitted') {
-                                    statusBadgeStyle = styles.statusBadgeBlue;
-                                    statusTextStyle = styles.statusTextBlue;
-                                    statusLabel = 'Verifikasi';
-                                  } else {
-                                    statusBadgeStyle = styles.statusBadgeRed;
-                                    statusTextStyle = styles.statusTextRed;
-                                    statusLabel = 'Murajaah';
-                                  }
-                                } else if (isTilawah) {
-                                  statusBadgeStyle = styles.statusBadgeBlue;
-                                  statusTextStyle = styles.statusTextBlue;
-                                  statusLabel = 'Tilawah';
-                                } else {
-                                  const zRawNilai = (item.nilai || item.predikat || '').toLowerCase();
-                                  if (isSetoranNeedsMurajaah(item)) {
-                                    // Merah HANYA jika ada pengulangan
-                                    statusBadgeStyle = styles.statusBadgeRed;
-                                    statusTextStyle = styles.statusTextRed;
-                                    statusLabel = 'Perlu Ulang';
-                                  } else if (zRawNilai.includes('mumtaz') || zRawNilai.includes('mutqin')) {
-                                    statusBadgeStyle = styles.statusBadgeGreen;
-                                    statusTextStyle = styles.statusTextGreen;
-                                    statusLabel = zRawNilai.includes('mutqin') ? 'Mutqin' : 'Mumtaz';
-                                  } else {
-                                    // Hijau untuk lancar
-                                    statusBadgeStyle = styles.statusBadgeGreen;
-                                    statusTextStyle = styles.statusTextGreen;
-                                    statusLabel = 'Lancar';
-                                  }
-                                }
+                            <View style={styles.instructionStepItem}>
+                              <View style={styles.stepBadge}>
+                                <Text style={styles.stepBadgeText}>4</Text>
+                              </View>
+                              <Text style={styles.stepText}>
+                                <Text style={{ fontWeight: '700', color: '#065F46' }}>Kirim Laporan:</Text> Simpan laporan agar pengulangan tercatat dan diteruskan ke Guru untuk verifikasi.
+                              </Text>
+                            </View>
+                          </View>
+                        </View>
+                      )}
 
-                                const handleCardPress = () => {
-                                  if (activeTab === 'murajaah' || isMurajaah) {
-                                    openInputMurajaahModal(item);
-                                  } else {
-                                    setSelectedLogDetail(item);
-                                  }
-                                };
+                      {/* CARD 4: TUGAS PENGULANGAN DI RUMAH DARI USTADZ (GROUP CARD AMBER) */}
+                      {pendingHomeMurajaah && (
+                        <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardAmber]}>
+                          <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowAmber]}>
+                            <View style={styles.tahfizhGroupCardHeaderLeft}>
+                              <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxAmber]}>
+                                <MaterialCommunityIcons name="clipboard-alert-outline" size={16} color="#FFFFFF" />
+                              </View>
+                              <View style={{ flex: 1 }}>
+                                <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#78350F' }]}>
+                                  Tugas Pengulangan di Rumah
+                                </Text>
+                                <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#D97706' }]}>
+                                  Instruksi khusus dari Guru / Ustadz
+                                </Text>
+                              </View>
+                            </View>
+                            <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeAmber]}>
+                              <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#B45309' }]}>
+                                {pendingHomeMurajaah.status === 'submitted_by_parent' ? 'Menunggu Verifikasi' : 'Wajib Diulang'}
+                              </Text>
+                            </View>
+                          </View>
 
-                                return (
-                                  <TouchableOpacity
-                                    key={String(item.id || lIdx)}
-                                    activeOpacity={0.8}
-                                    onPress={handleCardPress}
-                                    style={[
-                                      styles.surahSubItemRow,
-                                      lIdx === group.logs.length - 1 && { borderBottomWidth: 0 },
-                                    ]}
-                                  >
-                                    <View style={styles.surahSubItemLeft}>
-                                      <MaterialCommunityIcons
-                                        name={isMurajaah ? 'book-refresh-outline' : (isTilawah ? 'book-open-outline' : 'check-circle-outline')}
-                                        size={15}
-                                        color={isMurajaah ? '#E11D48' : (isTilawah ? '#0284C7' : '#059669')}
-                                      />
-                                    </View>
-
-                                    <View style={styles.surahSubItemInfo}>
-                                      <Text style={styles.surahSubItemAyat} numberOfLines={1}>
-                                        {ayatLabel}
-                                      </Text>
-                                      <Text style={styles.surahSubItemMeta} numberOfLines={1}>
-                                        {teacherName && teacherName !== '-' ? `${teacherName} · ` : ''}{formatDate(itemDate)}
-                                      </Text>
-                                    </View>
-
-                                    <View style={[styles.setoranStatusPill, statusBadgeStyle, { marginRight: 6 }]}>
-                                      <Text style={[styles.setoranStatusText, statusTextStyle]}>
-                                        {statusLabel}
-                                      </Text>
-                                    </View>
-
-                                    <MaterialCommunityIcons name="chevron-right" size={16} color="#94A3B8" />
-                                  </TouchableOpacity>
-                                );
-                              })}
+                          <Text style={styles.activeMurajaahTaskTitle}>
+                            Surah {pendingHomeMurajaah.surah_name} (Ayat {pendingHomeMurajaah.ayat_start} - {pendingHomeMurajaah.ayat_end})
+                          </Text>
+                          <Text style={styles.activeMurajaahTaskDesc}>
+                            {pendingHomeMurajaah.notes_teacher || 'Ustadz menugaskan pengulangan hafalan mandiri di rumah bersama orang tua agar hafalan ananda semakin mutqin.'}
+                          </Text>
+                          {pendingHomeMurajaah.status !== 'submitted_by_parent' ? (
+                            <TouchableOpacity
+                              activeOpacity={0.85}
+                              style={styles.activeMurajaahTaskBtn}
+                              onPress={() => {
+                                openInputMurajaahModal({
+                                  record_date: pendingHomeMurajaah.record_date,
+                                  surah_number: pendingHomeMurajaah.surah_number,
+                                  surah_name: pendingHomeMurajaah.surah_name,
+                                  ayat_start: pendingHomeMurajaah.ayat_start,
+                                  ayat_end: pendingHomeMurajaah.ayat_end,
+                                  notes_parent: `Pengulangan di rumah Surah ${pendingHomeMurajaah.surah_name} (Ayat ${pendingHomeMurajaah.ayat_start}-${pendingHomeMurajaah.ayat_end})`,
+                                }, true);
+                              }}
+                            >
+                              <MaterialCommunityIcons name="book-check-outline" size={16} color="#FFFFFF" />
+                              <Text style={styles.activeMurajaahTaskBtnText}>Lakukan & Kirim Setoran Murajaah</Text>
+                            </TouchableOpacity>
+                          ) : (
+                            <View style={styles.activeMurajaahSentBox}>
+                              <MaterialCommunityIcons name="clock-check-outline" size={16} color="#0284C7" />
+                              <Text style={styles.activeMurajaahSentText}>
+                                Alhamdulillah, laporan pengulangan sudah dikirim ke Ustadz. Menunggu verifikasi.
+                              </Text>
                             </View>
                           )}
                         </View>
-                      );
-                    })}
-                  </View>
-                ) : (
-                  /* 2. TAMPILAN URUT WAKTU (FLAT LIST CHRONOLOGICAL) */
-                  <View style={{ gap: 10 }}>
-                    {filteredLogs.map((item: any, idx: number) => {
-                      const logJenis = getLogJenis(item);
-                      const isZiyadah = logJenis === 'ziyadah';
-                      const isMurajaah = logJenis === 'murajaah';
-                      const isTilawah = logJenis === 'tilawah';
-                      const parsed = parseLogSurahAndVerses(item, quranSurahs);
-                      const specificAyatStart = parsed.aStart;
-                      const specificAyatEnd = parsed.aEnd;
+                      )}
 
-                      const surahTitle =
-                        isTilawah
-                          ? (item.tilawah_text || 'Tilawah Mandiri')
-                          : isMurajaah
-                          ? (parsed.surahName ? `Surah ${parsed.surahName}` : (item.murajaah_text || 'Murajaah'))
-                          : (isZiyadah && parsed.surahName
-                              ? `Surah ${parsed.surahName}`
-                              : (item.tilawah_text || item.murajaah_text || item.surah || 'Setoran Tahfizh'));
-
-                      const itemDate = item.record_date || item.date || item.tanggal || item.created_at;
-                      const teacherName =
-                        item.teacher?.full_name ||
-                        item.teacher?.nama_lengkap ||
-                        item.teacher?.name ||
-                        item.penguji ||
-                        item.pengampu ||
-                        item.signature_teacher ||
-                        '-';
-
-                      const surahNameClean = (parsed.surahName || item.hafalan_surah_name || item.surah || 'Setoran Tahfizh').replace(/^surah\s+/i, '');
-                      const displayTitle = isZiyadah && specificAyatStart && specificAyatEnd
-                        ? `${surahNameClean} (${specificAyatStart}-${specificAyatEnd})`
-                        : surahTitle;
-
-                      // Tentukan status badge berdasarkan field status dari API
-                      let statusBadgeStyle = styles.statusBadgeGreen;
-                      let statusTextStyle = styles.statusTextGreen;
-                      let statusLabel = 'Lancar';
-                      const rawStatus = (item.status || item.nilai || item.predikat || '').toLowerCase();
-
-                      if (isMurajaah) {
-                        if (rawStatus.includes('pending') || rawStatus.includes('menunggu') || rawStatus.includes('tunggu') || rawStatus === 'submitted') {
-                          statusBadgeStyle = styles.statusBadgeBlue;
-                          statusTextStyle = styles.statusTextBlue;
-                          statusLabel = 'Menunggu Verifikasi';
-                        } else {
-                          statusBadgeStyle = styles.statusBadgeRed;
-                          statusTextStyle = styles.statusTextRed;
-                          statusLabel = 'Murajaah';
-                        }
-                      } else if (isTilawah) {
-                        statusBadgeStyle = styles.statusBadgeBlue;
-                        statusTextStyle = styles.statusTextBlue;
-                        statusLabel = 'Tilawah';
-                      } else {
-                        const zRawNilai = (item.nilai || item.predikat || '').toLowerCase();
-                        if (isSetoranNeedsMurajaah(item)) {
-                          // Merah HANYA jika ada pengulangan
-                          statusBadgeStyle = styles.statusBadgeRed;
-                          statusTextStyle = styles.statusTextRed;
-                          statusLabel = 'Perlu Ulang';
-                        } else if (zRawNilai.includes('mumtaz') || zRawNilai.includes('mutqin')) {
-                          statusBadgeStyle = styles.statusBadgeGreen;
-                          statusTextStyle = styles.statusTextGreen;
-                          statusLabel = zRawNilai.includes('mutqin') ? 'Mutqin' : 'Mumtaz';
-                        } else {
-                          // Hijau untuk lancar
-                          statusBadgeStyle = styles.statusBadgeGreen;
-                          statusTextStyle = styles.statusTextGreen;
-                          statusLabel = 'Lancar';
-                        }
-                      }
-
-                      const handleCardPress = () => {
-                        if (activeTab === 'murajaah' || isMurajaah) {
-                          openInputMurajaahModal(item);
-                        } else {
-                          setSelectedLogDetail(item);
-                        }
-                      };
-
-                      return (
-                        <TouchableOpacity
-                          key={String(item.id || idx)}
-                          activeOpacity={0.85}
-                          onPress={handleCardPress}
-                          style={styles.setoranRowCard}
-                        >
-                          {/* Left: Green / Red Icon Box */}
-                          <View style={[styles.calendarIconBox, isMurajaah && { backgroundColor: '#FFE4E6' }]}>
-                            <MaterialCommunityIcons
-                              name="book-open-page-variant-outline"
-                              size={20}
-                              color={isMurajaah ? '#E11D48' : '#059669'}
-                            />
+                      {/* CARD 5: DAFTAR CATATAN & RIWAYAT SETORAN (GROUP CARD EMERALD) */}
+                      <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardEmerald]}>
+                        {/* Header Card Emerald */}
+                        <View style={[styles.tahfizhGroupCardHeaderRow, styles.tahfizhGroupCardHeaderRowEmerald]}>
+                          <View style={styles.tahfizhGroupCardHeaderLeft}>
+                            <View style={[styles.tahfizhGroupHeaderIconBox, styles.tahfizhGroupHeaderIconBoxEmerald]}>
+                              <MaterialCommunityIcons name="book-clock-outline" size={16} color="#FFFFFF" />
+                            </View>
+                            <View style={{ flex: 1 }}>
+                              <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#064E3B' }]}>
+                                Daftar Catatan & Riwayat Setoran
+                              </Text>
+                              <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#059669' }]}>
+                                Riwayat hafalan harian, nilai, dan evaluasi guru
+                              </Text>
+                            </View>
                           </View>
-
-                          {/* Middle: Surah Name & Verses + Subtitle */}
-                          <View style={styles.setoranInfoCol}>
-                            <Text numberOfLines={1} style={styles.setoranSurahText}>
-                              {displayTitle}
+                          <View style={[styles.tahfizhGroupActionBadge, styles.tahfizhGroupActionBadgeEmerald]}>
+                            <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#047857' }]}>
+                              {filteredLogs.length} Setoran
                             </Text>
-                            <View style={styles.setoranMetaRow}>
-                              <Text numberOfLines={1} style={styles.setoranSubText}>
-                                {teacherName && teacherName !== '-' ? `${teacherName} · ` : ''}{formatDate(itemDate)}
-                              </Text>
+                          </View>
+                        </View>
+
+                        {/* Search Input Bar */}
+                        <View style={styles.searchBarBox}>
+                          <MaterialCommunityIcons name="magnify" size={18} color="#94A3B8" />
+                          <TextInput
+                            style={styles.searchInput}
+                            placeholder="Cari surah, tanggal, atau penguji..."
+                            placeholderTextColor="#94A3B8"
+                            value={searchQuery}
+                            onChangeText={setSearchQuery}
+                          />
+                          {searchQuery.length > 0 && (
+                            <TouchableOpacity onPress={() => setSearchQuery('')}>
+                              <MaterialCommunityIcons name="close-circle" size={16} color="#94A3B8" />
+                            </TouchableOpacity>
+                          )}
+                        </View>
+
+                        {/* FILTER WAKTU: HARIAN, MINGGUAN, BULANAN, SEMESTER menurut Unit Pendidikan Ananda */}
+                        <View style={styles.filterGroupContainer}>
+                          <View style={styles.filterRowWrapper}>
+                            <View style={styles.filterHeaderRow}>
+                              <View style={styles.filterHeaderLeft}>
+                                <View style={styles.filterHeaderIconBox}>
+                                  <MaterialCommunityIcons name="filter-variant" size={13} color="#059669" />
+                                </View>
+                                <Text style={styles.filterSectionLabel} numberOfLines={1}>
+                                  Filter Setoran {currentGradeLabel}
+                                </Text>
+                              </View>
+                              {timePeriodFilter !== 'all' && (
+                                <TouchableOpacity
+                                  onPress={() => {
+                                    setTimePeriodFilter('all');
+                                    setCustomStartDate(null);
+                                    setCustomEndDate(null);
+                                  }}
+                                  style={styles.resetMiniBtn}
+                                >
+                                  <Text style={styles.resetMiniBtnText}>Reset Filter</Text>
+                                </TouchableOpacity>
+                              )}
                             </View>
+                            <ScrollView
+                              ref={filterScrollRef}
+                              horizontal
+                              showsHorizontalScrollIndicator={false}
+                              contentContainerStyle={styles.filterChipTrack}
+                              scrollEventThrottle={16}
+                              onScroll={(event) => {
+                                const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
+                                setActiveFilterScrollIndex(
+                                  contentOffset.x + layoutMeasurement.width >= contentSize.width - 8
+                                    ? timeFilterItems.length - 1
+                                    : closestScrollIndex(contentOffset.x, filterOffsetsRef.current)
+                                );
+                              }}
+                            >
+                              {timeFilterItems.map((f, index) => {
+                                const isSel = timePeriodFilter === f.key;
+                                return (
+                                  <TouchableOpacity
+                                    key={f.key}
+                                    activeOpacity={0.8}
+                                    onLayout={(event) => {
+                                      filterOffsetsRef.current[index] = event.nativeEvent.layout.x;
+                                    }}
+                                    onPress={() => {
+                                      if (f.key === 'custom') {
+                                        openDateRangeModal();
+                                      } else {
+                                        setTimePeriodFilter(f.key);
+                                        setCustomStartDate(null);
+                                        setCustomEndDate(null);
+                                      }
+                                      setActiveFilterScrollIndex(index);
+                                      filterScrollRef.current?.scrollTo({
+                                        x: filterOffsetsRef.current[index] || 0,
+                                        animated: true,
+                                      });
+                                    }}
+                                    style={[styles.filterChipItem, isSel && styles.filterChipItemActive]}
+                                  >
+                                    <MaterialCommunityIcons
+                                      name={f.icon as any}
+                                      size={13}
+                                      color={isSel ? '#FFFFFF' : '#059669'}
+                                    />
+                                    <Text style={[styles.filterChipText, isSel && styles.filterChipTextActive]}>
+                                      {f.label}
+                                    </Text>
+                                    {f.key === 'custom' && isSel && (
+                                      <MaterialCommunityIcons
+                                        name="pencil"
+                                        size={11}
+                                        color="#FFFFFF"
+                                        style={{ marginLeft: 2 }}
+                                      />
+                                    )}
+                                  </TouchableOpacity>
+                                );
+                              })}
+                            </ScrollView>
                           </View>
 
-                          {/* Right: Status Pill Badge */}
-                          <View style={styles.setoranRightCol}>
-                            <View style={[styles.setoranStatusPill, statusBadgeStyle]}>
-                              <Text style={[styles.setoranStatusText, statusTextStyle]}>
-                                {statusLabel === 'Menunggu Verifikasi' ? 'Verifikasi' : statusLabel}
-                              </Text>
+                          {/* Active Filter Summary Bar */}
+                          {(timePeriodFilter !== 'all' || searchQuery.trim().length > 0) && (
+                            <View style={styles.activeFilterSummaryRow}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                                <MaterialCommunityIcons name="filter-check" size={14} color="#166534" />
+                                <Text numberOfLines={1} style={styles.activeFilterSummaryText}>
+                                  Ditemukan {filteredLogs.length} riwayat setoran
+                                  {timePeriodFilter !== 'all'
+                                    ? ` · ${timePeriodFilter === 'today'
+                                      ? 'Harian (Hari Ini)'
+                                      : timePeriodFilter === 'week'
+                                        ? 'Mingguan (Pekan Ini)'
+                                        : timePeriodFilter === 'month'
+                                          ? 'Bulanan (Bulan Ini)'
+                                          : timePeriodFilter === 'semester'
+                                            ? 'Semester Berjalan'
+                                            : timePeriodFilter === 'custom'
+                                              ? (customStartDate && customEndDate
+                                                ? (customStartDate === customEndDate
+                                                  ? `Tanggal (${formatDate(customStartDate)})`
+                                                  : `Rentang (${formatShortDate(customStartDate)} – ${formatShortDate(customEndDate)})`)
+                                                : 'Rentang Tanggal')
+                                              : 'Filter Kustom'
+                                    }`
+                                    : ''}
+                                </Text>
+                              </View>
+                              <TouchableOpacity
+                                onPress={() => {
+                                  setTimePeriodFilter('all');
+                                  setCustomStartDate(null);
+                                  setCustomEndDate(null);
+                                  setSearchQuery('');
+                                }}
+                                style={styles.resetFilterBtn}
+                              >
+                                <MaterialCommunityIcons name="refresh" size={12} color="#065F46" />
+                                <Text style={styles.resetFilterBtnText}>Reset</Text>
+                              </TouchableOpacity>
                             </View>
-                          </View>
+                          )}
+                        </View>
 
-                          {/* Rightmost: Chevron > */}
-                          <MaterialCommunityIcons name="chevron-right" size={18} color="#94A3B8" />
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                )}
-                </View>
-              </>
-            )}
-          </>
-        )}
-      </View>
+                        {/* View Mode Toggle: Grup per Surat vs Urut Waktu */}
+                        {filteredLogs.length > 0 && (
+                          <View style={styles.viewModeToggleContainer}>
+                            <TouchableOpacity
+                              activeOpacity={0.8}
+                              onPress={() => setIsGroupedBySurah(true)}
+                              style={[styles.viewModeTabBtn, isGroupedBySurah && styles.viewModeTabBtnActive]}
+                            >
+                              <MaterialCommunityIcons
+                                name="book-open-page-variant"
+                                size={15}
+                                color={isGroupedBySurah ? '#FFFFFF' : '#047857'}
+                              />
+                              <Text style={[styles.viewModeTabText, isGroupedBySurah && styles.viewModeTabTextActive]}>
+                                Grup per Surat ({groupedLogsBySurah.length})
+                              </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                              activeOpacity={0.8}
+                              onPress={() => setIsGroupedBySurah(false)}
+                              style={[styles.viewModeTabBtn, !isGroupedBySurah && styles.viewModeTabBtnActive]}
+                            >
+                              <MaterialCommunityIcons
+                                name="clock-time-four-outline"
+                                size={15}
+                                color={!isGroupedBySurah ? '#FFFFFF' : '#047857'}
+                              />
+                              <Text style={[styles.viewModeTabText, !isGroupedBySurah && styles.viewModeTabTextActive]}>
+                                Semua Riwayat ({filteredLogs.length})
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+                        )}
+
+                        {/* List of Setoran Cards */}
+                        {loading && !refreshing ? (
+                          <View style={styles.loadingBox}>
+                            <ActivityIndicator size="small" color="#18A165" />
+                            <Text style={styles.loadingText}>Memuat riwayat setoran dari database...</Text>
+                          </View>
+                        ) : filteredLogs.length === 0 ? (
+                          <EmptyStateCard
+                            icon="book-open-page-variant-outline"
+                            title="Belum Ada Riwayat Setoran"
+                            description="Catatan setoran tahfizh ananda akan otomatis muncul di sini."
+                          />
+                        ) : isGroupedBySurah ? (
+                          /* 1. TAMPILAN GRUP PER SURAT AL-QUR'AN DENGAN WARNA BACKGROUND HARMONIS */
+                          <View style={{ gap: 11 }}>
+                            {groupedLogsBySurah.map((group, gIdx) => {
+                              const isCollapsed = Boolean(collapsedSurahs[group.surahKey]);
+                              const theme = getSurahTheme(group, activeTab);
+                              return (
+                                <View
+                                  key={group.surahKey}
+                                  style={[
+                                    styles.surahGroupCard,
+                                    {
+                                      borderColor: theme.cardBorder,
+                                      borderLeftWidth: 5,
+                                      borderLeftColor: theme.accent,
+                                    },
+                                  ]}
+                                >
+                                  {/* Header Kelompok Surat (Klik untuk buka/tutup rincian) */}
+                                  <TouchableOpacity
+                                    activeOpacity={0.85}
+                                    onPress={() => toggleSurahCollapse(group.surahKey)}
+                                    style={[
+                                      styles.surahGroupHeaderRow,
+                                      {
+                                        backgroundColor: theme.headerBg,
+                                        borderBottomColor: theme.cardBorder,
+                                      },
+                                    ]}
+                                  >
+                                    <View style={styles.surahGroupHeaderLeft}>
+                                      <View
+                                        style={[
+                                          styles.surahGroupNumberCircle,
+                                          {
+                                            backgroundColor: theme.badgeBg,
+                                            borderColor: theme.accent,
+                                          },
+                                        ]}
+                                      >
+                                        {group.surahNumber ? (
+                                          <Text style={[styles.surahGroupNumberCircleText, { color: theme.badgeText }]}>
+                                            {group.surahNumber}
+                                          </Text>
+                                        ) : (
+                                          <MaterialCommunityIcons name="book-open-variant" size={16} color={theme.badgeText} />
+                                        )}
+                                      </View>
+                                      <View style={{ flex: 1, marginRight: 8 }}>
+                                        {/* Baris 1: Nama Surah */}
+                                        <Text style={[styles.surahGroupNameText, { color: theme.titleColor }]} numberOfLines={1}>
+                                          {/^(surah|murajaah|tilawah|juz|qs\.)/i.test(group.surahName) ? group.surahName : `Surah ${group.surahName}`}
+                                        </Text>
+
+                                        {/* Baris 2: Rentang Ayat */}
+                                        <Text style={[styles.surahGroupSubText, { color: theme.subTextColor, marginTop: 2 }]} numberOfLines={1}>
+                                          {group.minAyat && group.maxAyat ? `Ayat ${group.minAyat}–${group.maxAyat}` : ''}
+                                          {group.totalAyatCount > 0 ? `${group.minAyat && group.maxAyat ? ' · ' : ''}${group.totalAyatCount} Ayat` : ''}
+                                        </Text>
+
+                                        {/* Baris 3: Badge Juz dan Badge Setoran di bawah rentang ayat */}
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5, flexWrap: 'wrap' }}>
+                                          {group.juzNumber ? (
+                                            <View style={styles.juzMiniBadge}>
+                                              <Text style={styles.juzMiniBadgeText}>Juz {group.juzNumber}</Text>
+                                            </View>
+                                          ) : null}
+                                          <View
+                                            style={[
+                                              styles.surahTotalPill,
+                                              {
+                                                backgroundColor: theme.pillBg,
+                                                borderColor: theme.pillBorder,
+                                              },
+                                            ]}
+                                          >
+                                            <Text style={[styles.surahTotalPillText, { color: theme.pillText }]}>
+                                              {group.logs.length} Setoran
+                                            </Text>
+                                          </View>
+                                        </View>
+                                      </View>
+                                    </View>
+
+                                    <View style={styles.surahGroupHeaderRight}>
+                                      <MaterialCommunityIcons
+                                        name={isCollapsed ? 'chevron-down' : 'chevron-up'}
+                                        size={22}
+                                        color={theme.iconColor}
+                                      />
+                                    </View>
+                                  </TouchableOpacity>
+
+                                  {/* Rincian Baris Setoran pada Surat ini */}
+                                  {!isCollapsed && (
+                                    <View style={styles.surahGroupBody}>
+                                      {group.logs.map((item: any, lIdx: number) => {
+                                        const logJenis = getLogJenis(item);
+                                        const isMurajaah = logJenis === 'murajaah';
+                                        const isTilawah = logJenis === 'tilawah';
+                                        const parsed = parseLogSurahAndVerses(item, quranSurahs);
+                                        const specificAyatStart = parsed.aStart;
+                                        const specificAyatEnd = parsed.aEnd;
+                                        const itemDate = item.record_date || item.date || item.tanggal || item.created_at;
+                                        const teacherName =
+                                          item.teacher?.full_name ||
+                                          item.teacher?.nama_lengkap ||
+                                          item.teacher?.name ||
+                                          item.penguji ||
+                                          item.pengampu ||
+                                          item.signature_teacher ||
+                                          '-';
+
+                                        const ayatLabel = specificAyatStart && specificAyatEnd
+                                          ? `Ayat ${specificAyatStart} – ${specificAyatEnd}`
+                                          : (item.murajaah_lembar ? `${item.murajaah_lembar} Lembar Murajaah` : (item.murajaah_text || item.tilawah_text || item.catatan || 'Setoran Hafalan'));
+
+                                        let statusBadgeStyle = styles.statusBadgeGreen;
+                                        let statusTextStyle = styles.statusTextGreen;
+                                        let statusLabel = 'Lancar';
+                                        const rawStatus = (item.status || item.nilai || item.predikat || '').toLowerCase();
+
+                                        if (isMurajaah) {
+                                          if (rawStatus.includes('pending') || rawStatus.includes('menunggu') || rawStatus === 'submitted') {
+                                            statusBadgeStyle = styles.statusBadgeBlue;
+                                            statusTextStyle = styles.statusTextBlue;
+                                            statusLabel = 'Verifikasi';
+                                          } else {
+                                            statusBadgeStyle = styles.statusBadgeRed;
+                                            statusTextStyle = styles.statusTextRed;
+                                            statusLabel = 'Murajaah';
+                                          }
+                                        } else if (isTilawah) {
+                                          statusBadgeStyle = styles.statusBadgeBlue;
+                                          statusTextStyle = styles.statusTextBlue;
+                                          statusLabel = 'Tilawah';
+                                        } else {
+                                          const zRawNilai = (item.nilai || item.predikat || '').toLowerCase();
+                                          if (isSetoranNeedsMurajaah(item)) {
+                                            // Merah HANYA jika ada pengulangan
+                                            statusBadgeStyle = styles.statusBadgeRed;
+                                            statusTextStyle = styles.statusTextRed;
+                                            statusLabel = 'Perlu Ulang';
+                                          } else if (zRawNilai.includes('mumtaz') || zRawNilai.includes('mutqin')) {
+                                            statusBadgeStyle = styles.statusBadgeGreen;
+                                            statusTextStyle = styles.statusTextGreen;
+                                            statusLabel = zRawNilai.includes('mutqin') ? 'Mutqin' : 'Mumtaz';
+                                          } else {
+                                            // Hijau untuk lancar
+                                            statusBadgeStyle = styles.statusBadgeGreen;
+                                            statusTextStyle = styles.statusTextGreen;
+                                            statusLabel = 'Lancar';
+                                          }
+                                        }
+
+                                        const handleCardPress = () => {
+                                          if (activeTab === 'murajaah' || isMurajaah) {
+                                            openInputMurajaahModal(item);
+                                          } else {
+                                            setSelectedLogDetail(item);
+                                          }
+                                        };
+
+                                        return (
+                                          <TouchableOpacity
+                                            key={String(item.id || lIdx)}
+                                            activeOpacity={0.8}
+                                            onPress={handleCardPress}
+                                            style={[
+                                              styles.surahSubItemRow,
+                                              lIdx === group.logs.length - 1 && { borderBottomWidth: 0 },
+                                            ]}
+                                          >
+                                            <View style={styles.surahSubItemLeft}>
+                                              <MaterialCommunityIcons
+                                                name={isMurajaah ? 'book-refresh-outline' : (isTilawah ? 'book-open-outline' : 'check-circle-outline')}
+                                                size={15}
+                                                color={isMurajaah ? '#E11D48' : (isTilawah ? '#0284C7' : '#059669')}
+                                              />
+                                            </View>
+
+                                            <View style={styles.surahSubItemInfo}>
+                                              <Text style={styles.surahSubItemAyat} numberOfLines={1}>
+                                                {ayatLabel}
+                                              </Text>
+                                              <Text style={styles.surahSubItemMeta} numberOfLines={1}>
+                                                {teacherName && teacherName !== '-' ? `${teacherName} · ` : ''}{formatDate(itemDate)}
+                                              </Text>
+                                            </View>
+
+                                            <View style={[styles.setoranStatusPill, statusBadgeStyle, { marginRight: 6 }]}>
+                                              <Text style={[styles.setoranStatusText, statusTextStyle]}>
+                                                {statusLabel}
+                                              </Text>
+                                            </View>
+
+                                            <MaterialCommunityIcons name="chevron-right" size={16} color="#94A3B8" />
+                                          </TouchableOpacity>
+                                        );
+                                      })}
+                                    </View>
+                                  )}
+                                </View>
+                              );
+                            })}
+                          </View>
+                        ) : (
+                          /* 2. TAMPILAN URUT WAKTU (FLAT LIST CHRONOLOGICAL) */
+                          <View style={{ gap: 10 }}>
+                            {filteredLogs.map((item: any, idx: number) => {
+                              const logJenis = getLogJenis(item);
+                              const isZiyadah = logJenis === 'ziyadah';
+                              const isMurajaah = logJenis === 'murajaah';
+                              const isTilawah = logJenis === 'tilawah';
+                              const parsed = parseLogSurahAndVerses(item, quranSurahs);
+                              const specificAyatStart = parsed.aStart;
+                              const specificAyatEnd = parsed.aEnd;
+
+                              const surahTitle =
+                                isTilawah
+                                  ? (item.tilawah_text || 'Tilawah Mandiri')
+                                  : isMurajaah
+                                    ? (parsed.surahName ? `Surah ${parsed.surahName}` : (item.murajaah_text || 'Murajaah'))
+                                    : (isZiyadah && parsed.surahName
+                                      ? `Surah ${parsed.surahName}`
+                                      : (item.tilawah_text || item.murajaah_text || item.surah || 'Setoran Tahfizh'));
+
+                              const itemDate = item.record_date || item.date || item.tanggal || item.created_at;
+                              const teacherName =
+                                item.teacher?.full_name ||
+                                item.teacher?.nama_lengkap ||
+                                item.teacher?.name ||
+                                item.penguji ||
+                                item.pengampu ||
+                                item.signature_teacher ||
+                                '-';
+
+                              const surahNameClean = (parsed.surahName || item.hafalan_surah_name || item.surah || 'Setoran Tahfizh').replace(/^surah\s+/i, '');
+                              const displayTitle = isZiyadah && specificAyatStart && specificAyatEnd
+                                ? `${surahNameClean} (${specificAyatStart}-${specificAyatEnd})`
+                                : surahTitle;
+
+                              // Tentukan status badge berdasarkan field status dari API
+                              let statusBadgeStyle = styles.statusBadgeGreen;
+                              let statusTextStyle = styles.statusTextGreen;
+                              let statusLabel = 'Lancar';
+                              const rawStatus = (item.status || item.nilai || item.predikat || '').toLowerCase();
+
+                              if (isMurajaah) {
+                                if (rawStatus.includes('pending') || rawStatus.includes('menunggu') || rawStatus.includes('tunggu') || rawStatus === 'submitted') {
+                                  statusBadgeStyle = styles.statusBadgeBlue;
+                                  statusTextStyle = styles.statusTextBlue;
+                                  statusLabel = 'Menunggu Verifikasi';
+                                } else {
+                                  statusBadgeStyle = styles.statusBadgeRed;
+                                  statusTextStyle = styles.statusTextRed;
+                                  statusLabel = 'Murajaah';
+                                }
+                              } else if (isTilawah) {
+                                statusBadgeStyle = styles.statusBadgeBlue;
+                                statusTextStyle = styles.statusTextBlue;
+                                statusLabel = 'Tilawah';
+                              } else {
+                                const zRawNilai = (item.nilai || item.predikat || '').toLowerCase();
+                                if (isSetoranNeedsMurajaah(item)) {
+                                  // Merah HANYA jika ada pengulangan
+                                  statusBadgeStyle = styles.statusBadgeRed;
+                                  statusTextStyle = styles.statusTextRed;
+                                  statusLabel = 'Perlu Ulang';
+                                } else if (zRawNilai.includes('mumtaz') || zRawNilai.includes('mutqin')) {
+                                  statusBadgeStyle = styles.statusBadgeGreen;
+                                  statusTextStyle = styles.statusTextGreen;
+                                  statusLabel = zRawNilai.includes('mutqin') ? 'Mutqin' : 'Mumtaz';
+                                } else {
+                                  // Hijau untuk lancar
+                                  statusBadgeStyle = styles.statusBadgeGreen;
+                                  statusTextStyle = styles.statusTextGreen;
+                                  statusLabel = 'Lancar';
+                                }
+                              }
+
+                              const handleCardPress = () => {
+                                if (activeTab === 'murajaah' || isMurajaah) {
+                                  openInputMurajaahModal(item);
+                                } else {
+                                  setSelectedLogDetail(item);
+                                }
+                              };
+
+                              return (
+                                <TouchableOpacity
+                                  key={String(item.id || idx)}
+                                  activeOpacity={0.85}
+                                  onPress={handleCardPress}
+                                  style={styles.setoranRowCard}
+                                >
+                                  {/* Left: Green / Red Icon Box */}
+                                  <View style={[styles.calendarIconBox, isMurajaah && { backgroundColor: '#FFE4E6' }]}>
+                                    <MaterialCommunityIcons
+                                      name="book-open-page-variant-outline"
+                                      size={20}
+                                      color={isMurajaah ? '#E11D48' : '#059669'}
+                                    />
+                                  </View>
+
+                                  {/* Middle: Surah Name & Verses + Subtitle */}
+                                  <View style={styles.setoranInfoCol}>
+                                    <Text numberOfLines={1} style={styles.setoranSurahText}>
+                                      {displayTitle}
+                                    </Text>
+                                    <View style={styles.setoranMetaRow}>
+                                      <Text numberOfLines={1} style={styles.setoranSubText}>
+                                        {teacherName && teacherName !== '-' ? `${teacherName} · ` : ''}{formatDate(itemDate)}
+                                      </Text>
+                                    </View>
+                                  </View>
+
+                                  {/* Right: Status Pill Badge */}
+                                  <View style={styles.setoranRightCol}>
+                                    <View style={[styles.setoranStatusPill, statusBadgeStyle]}>
+                                      <Text style={[styles.setoranStatusText, statusTextStyle]}>
+                                        {statusLabel === 'Menunggu Verifikasi' ? 'Verifikasi' : statusLabel}
+                                      </Text>
+                                    </View>
+                                  </View>
+
+                                  {/* Rightmost: Chevron > */}
+                                  <MaterialCommunityIcons name="chevron-right" size={18} color="#94A3B8" />
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
+                        )}
+                      </View>
+                    </>
+                  )}
+                </>
+              )}
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -4597,8 +4596,8 @@ export default function TahfizhScreen({ route, navigation }: any) {
                     {tempRangeStart && tempRangeEnd
                       ? `${formatDate(tempRangeStart)} – ${formatDate(tempRangeEnd)}`
                       : tempRangeStart
-                      ? `Mulai ${formatDate(tempRangeStart)} (Pilih Selesai)`
-                      : 'Pilih Tanggal Mulai & Tanggal Selesai'}
+                        ? `Mulai ${formatDate(tempRangeStart)} (Pilih Selesai)`
+                        : 'Pilih Tanggal Mulai & Tanggal Selesai'}
                   </Text>
                 </View>
               </View>
@@ -4948,20 +4947,20 @@ export default function TahfizhScreen({ route, navigation }: any) {
                             mDone
                               ? styles.statusBadgeGreen
                               : mMurajaah
-                              ? styles.statusBadgeOrange
-                              : mProgress
-                              ? { backgroundColor: '#E0F2FE', borderColor: '#BAE6FD', borderWidth: 1 }
-                              : styles.statusBadgeGray,
+                                ? styles.statusBadgeOrange
+                                : mProgress
+                                  ? { backgroundColor: '#E0F2FE', borderColor: '#BAE6FD', borderWidth: 1 }
+                                  : styles.statusBadgeGray,
                           ]}>
                             <Text style={[
                               styles.curriculumModalStatusText,
                               mDone
                                 ? styles.statusTextGreen
                                 : mMurajaah
-                                ? styles.statusTextOrange
-                                : mProgress
-                                ? { color: '#0369A1', fontWeight: '700' }
-                                : styles.statusTextGray,
+                                  ? styles.statusTextOrange
+                                  : mProgress
+                                    ? { color: '#0369A1', fontWeight: '700' }
+                                    : styles.statusTextGray,
                             ]}>
                               {selectedCurriculumSurah?.statusLabel}
                             </Text>
