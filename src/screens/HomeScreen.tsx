@@ -870,6 +870,8 @@ export default function HomeScreen({ navigation, route }: any) {
   const [sppLoading, setSppLoading] = useState<boolean>(false);
   const [sppPaymentInfo, setSppPaymentInfo] = useState<any>(null);
   const [sppFilter, setSppFilter] = useState<'all' | 'unpaid' | 'paid'>('all');
+  const [sppShowAllMonths, setSppShowAllMonths] = useState(false);
+  const [showSppTotalItemsModal, setShowSppTotalItemsModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
   const [showNotificationModal, setShowNotificationModal] = useState<boolean>(false);
   const [notificationUnitFilter, setNotificationUnitFilter] = useState<string>('all');
@@ -7168,13 +7170,17 @@ export default function HomeScreen({ navigation, route }: any) {
 
                 return (
                   <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
-                    <View style={{ flex: 1, backgroundColor: '#FFFFFF', padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#A7F3D0', alignItems: 'center' }}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setShowSppTotalItemsModal(true)}
+                      style={{ flex: 1, backgroundColor: '#FFFFFF', padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#A7F3D0', alignItems: 'center' }}
+                    >
                       <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748B' }}>Total Tagihan</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '900', color: '#004D32', marginTop: 2 }}>
-                        {formatRp(totalNominal)}
+                        {sppBills.length > 0 ? `${sppBills.length} Item` : 'Lihat Rincian'}
                       </Text>
-                      <Text style={{ fontSize: 9.5, color: '#059669', marginTop: 1 }}>{sppBills.length} pos</Text>
-                    </View>
+                      <Text style={{ fontSize: 9.5, color: '#059669', marginTop: 1 }}>Ketuk rincian</Text>
+                    </TouchableOpacity>
 
                     <View style={{ flex: 1, backgroundColor: '#FFFFFF', padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#BFDBFE', alignItems: 'center' }}>
                       <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748B' }}>Sudah Lunas</Text>
@@ -7194,6 +7200,35 @@ export default function HomeScreen({ navigation, route }: any) {
                   </View>
                 );
               })()}
+
+              {/* TOGGLE BULAN BERJALAN / SEMUA BULAN */}
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                {[
+                  { id: false, label: 'Bulan Ini' },
+                  { id: true, label: 'Semua / Bulan Lainnya' },
+                ].map((opt) => {
+                  const isActive = sppShowAllMonths === opt.id;
+                  return (
+                    <TouchableOpacity
+                      key={`spp-month-${String(opt.id)}`}
+                      activeOpacity={0.8}
+                      onPress={() => setSppShowAllMonths(opt.id)}
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 6,
+                        borderRadius: 10,
+                        backgroundColor: isActive ? '#004D32' : '#F1F5F9',
+                        borderWidth: 1,
+                        borderColor: isActive ? '#004D32' : '#E2E8F0',
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: isActive ? '#FFFFFF' : '#64748B' }}>
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
 
               {/* FILTER CHIPS (SEMUA, BELUM LUNAS, LUNAS) */}
               <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
@@ -7234,12 +7269,24 @@ export default function HomeScreen({ navigation, route }: any) {
                   </Text>
                 </View>
               ) : (() => {
-                const filtered = sppBills.filter((b: any) => {
+                const nowDate = new Date();
+                const curMonthKey = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`;
+                const isCurMonth = (b: any) => {
+                  const bln = String(b?.metadata?.bulan_tagihan || '').trim();
+                  if (bln) return bln === curMonthKey;
+                  const due = String(b?.due_date || '').trim();
+                  return due ? due.startsWith(curMonthKey) : false;
+                };
+                const baseFiltered = sppBills.filter((b: any) => {
                   const st = String(b.status || 'UNPAID').toUpperCase();
                   if (sppFilter === 'unpaid') return st === 'UNPAID';
                   if (sppFilter === 'paid') return st === 'PAID';
                   return true;
                 });
+                const curOnly = !sppShowAllMonths ? baseFiltered.filter(isCurMonth) : [];
+                const filtered = (!sppShowAllMonths && curOnly.length > 0)
+                  ? curOnly
+                  : [...baseFiltered].sort((a: any, b: any) => (isCurMonth(a) ? 0 : 1) - (isCurMonth(b) ? 0 : 1));
 
                 if (filtered.length === 0) {
                   return (
@@ -7667,6 +7714,73 @@ export default function HomeScreen({ navigation, route }: any) {
                   Tutup Pusat Bantuan
                 </Text>
               </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL RINCIAN ITEM TOTAL TAGIHAN SPP */}
+      <Modal
+        visible={showSppTotalItemsModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowSppTotalItemsModal(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' }}>
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={() => setShowSppTotalItemsModal(false)}
+          />
+          <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '72%' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#004D32' }}>Rincian Item Tagihan</Text>
+              <TouchableOpacity onPress={() => setShowSppTotalItemsModal(false)} style={{ padding: 6 }}>
+                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {sppBills.length === 0 ? (
+                <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', paddingVertical: 20 }}>
+                  Belum ada item tagihan untuk ananda ini.
+                </Text>
+              ) : (
+                sppBills.map((b: any, idx: number) => {
+                  const isPaid = String(b.status || '').toUpperCase() === 'PAID';
+                  const periode = b?.metadata?.bulan_tagihan || b?.due_date || '-';
+                  return (
+                    <View
+                      key={String(b.id || idx)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        paddingVertical: 10,
+                        paddingHorizontal: 12,
+                        borderRadius: 12,
+                        backgroundColor: '#F8FAFC',
+                        borderWidth: 1,
+                        borderColor: '#E2E8F0',
+                        marginBottom: 8,
+                        gap: 10,
+                      }}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }} numberOfLines={2}>
+                          {b.title || b.fee_category?.name || 'Tagihan Sekolah'}
+                        </Text>
+                        <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
+                          Periode: {periode} • {isPaid ? 'Lunas' : 'Belum Lunas'}
+                        </Text>
+                      </View>
+                      <MaterialCommunityIcons
+                        name={isPaid ? 'check-circle' : 'clock-alert-outline'}
+                        size={18}
+                        color={isPaid ? '#059669' : '#D97706'}
+                      />
+                    </View>
+                  );
+                })
+              )}
             </ScrollView>
           </View>
         </View>
