@@ -2,6 +2,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { api, getActiveBaseUrl } from '../services/api';
 
+const resolveBrandingUrl = (raw?: string | null): string | null => {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const activeOrigin = getActiveBaseUrl().replace(/\/api\/?$/, '');
+    return trimmed.replace(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/i, activeOrigin);
+  } catch {
+    return trimmed;
+  }
+};
+
 export type MobileThemeConfig = {
   primary_color: string;
   secondary_color: string;
@@ -84,10 +96,9 @@ export type MobileSystemConfig = {
 };
 
 export type OnboardingSlide = {
-  id?: number;
+  id: number;
   title: string;
-  description?: string;
-  desc?: string;
+  description: string;
   image_url: string | null;
 };
 
@@ -265,41 +276,6 @@ export const DEFAULT_MOBILE_CONFIG: MobileAppConfig = {
 const CACHE_KEY = 'sims-android-ui-config-v2';
 const META_KEY = 'sims-android-config-meta-v2';
 
-const resolveDynamicAssetUrl = (url: string | null | undefined): string | null => {
-  if (!url || typeof url !== 'string') return null;
-  const trimmed = url.trim();
-  if (!trimmed) return null;
-
-  const activeOrigin = getActiveBaseUrl().replace(/\/api\/?$/i, '');
-
-  if (trimmed.startsWith('/storage/')) {
-    return `${activeOrigin}${trimmed}`;
-  }
-
-  const storageMatch = trimmed.match(/^https?:\/\/[^/]+(\/storage\/mobile-config\/.+)$/i);
-  if (storageMatch) {
-    return `${activeOrigin}${storageMatch[1]}`;
-  }
-
-  return trimmed;
-};
-
-const normalizeOnboardingSlides = (slides?: OnboardingSlide[]): OnboardingSlide[] => {
-  const source =
-    Array.isArray(slides) && slides.length > 0 ? slides : DEFAULT_MOBILE_CONFIG.onboarding.slides;
-
-  return source.map((slide, index) => {
-    const text = slide?.description || slide?.desc || '';
-    return {
-      id: slide?.id ?? index + 1,
-      title: slide?.title || '',
-      description: text,
-      desc: slide?.desc || text,
-      image_url: resolveDynamicAssetUrl(slide?.image_url),
-    };
-  });
-};
-
 export const mergeConfig = (value?: Partial<MobileAppConfig>): MobileAppConfig => {
   const token =
     value?.mapbox_token ||
@@ -311,24 +287,18 @@ export const mergeConfig = (value?: Partial<MobileAppConfig>): MobileAppConfig =
     ...DEFAULT_MOBILE_CONFIG,
     ...value,
     mapbox_token: token,
-    theme: {
-      ...DEFAULT_MOBILE_CONFIG.theme,
-      ...(value?.theme || {}),
-      login_banner_url: resolveDynamicAssetUrl(value?.theme?.login_banner_url),
-    },
-    branding: {
-      ...DEFAULT_MOBILE_CONFIG.branding,
-      ...(value?.branding || {}),
-      logo_url: resolveDynamicAssetUrl(value?.branding?.logo_url) ?? value?.branding?.logo_url ?? null,
-      logo_header_url:
-        resolveDynamicAssetUrl(value?.branding?.logo_header_url) ?? value?.branding?.logo_header_url ?? null,
-      logo_login_url:
-        resolveDynamicAssetUrl(value?.branding?.logo_login_url) ?? value?.branding?.logo_login_url ?? null,
-      logo_footer_url:
-        resolveDynamicAssetUrl(value?.branding?.logo_footer_url) ?? value?.branding?.logo_footer_url ?? null,
-      fallback_logo_url:
-        resolveDynamicAssetUrl(value?.branding?.fallback_logo_url) ?? value?.branding?.fallback_logo_url ?? null,
-    },
+    theme: { ...DEFAULT_MOBILE_CONFIG.theme, ...(value?.theme || {}) },
+    branding: (() => {
+      const merged = { ...DEFAULT_MOBILE_CONFIG.branding, ...(value?.branding || {}) };
+      return {
+        ...merged,
+        logo_url: resolveBrandingUrl(merged.logo_url),
+        logo_header_url: resolveBrandingUrl(merged.logo_header_url),
+        logo_login_url: resolveBrandingUrl(merged.logo_login_url),
+        logo_footer_url: resolveBrandingUrl(merged.logo_footer_url),
+        fallback_logo_url: resolveBrandingUrl(merged.fallback_logo_url),
+      };
+    })(),
     system: {
       ...DEFAULT_MOBILE_CONFIG.system,
       ...(value?.system || {}),
@@ -357,7 +327,9 @@ export const mergeConfig = (value?: Partial<MobileAppConfig>): MobileAppConfig =
     features: { ...DEFAULT_MOBILE_CONFIG.features, ...(value?.features || {}) },
     onboarding: {
       enabled: value?.onboarding?.enabled ?? DEFAULT_MOBILE_CONFIG.onboarding.enabled,
-      slides: normalizeOnboardingSlides(value?.onboarding?.slides),
+      slides: (value?.onboarding?.slides && Array.isArray(value.onboarding.slides) && value.onboarding.slides.length > 0)
+        ? value.onboarding.slides
+        : DEFAULT_MOBILE_CONFIG.onboarding.slides,
     },
   };
 };
@@ -430,14 +402,9 @@ export const useMobileConfigStore = create<ConfigState>((set, get) => ({
       });
 
       if (response.status === 304) {
-        // Server responded 304 Not Modified: Re-normalize cached config against current activeBaseUrl
+        // Server responded 304 Not Modified: Cached configuration is still fresh
         const now = new Date().toISOString();
-        set({
-          config: mergeConfig(get().config),
-          isRefreshing: false,
-          isOffline: false,
-          lastCheckedAt: now,
-        });
+        set({ isRefreshing: false, isOffline: false, lastCheckedAt: now });
         try {
           await AsyncStorage.setItem(
             META_KEY,

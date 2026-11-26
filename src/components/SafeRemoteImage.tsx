@@ -35,6 +35,10 @@ export function SafeRemoteImage({
   const [loading, setLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
 
+  React.useEffect(() => {
+    setHasError(false);
+  }, [url]);
+
   const isValidRemote = isSafeRemoteUrl(url) && !hasError;
 
   return (

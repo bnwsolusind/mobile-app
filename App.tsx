@@ -1,6 +1,6 @@
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { PaperProvider, MD3LightTheme, configureFonts } from 'react-native-paper';
 import { useFonts } from 'expo-font';
@@ -20,10 +20,12 @@ import MaintenanceScreen from './src/screens/MaintenanceScreen';
 import UpdateRequiredScreen from './src/screens/UpdateRequiredScreen';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import NetworkStatusBar from './src/components/NetworkStatusBar';
+import { SimulationClockBanner } from './src/components/SimulationClockBanner';
 import GlobalFeedbackContainer from './src/components/GlobalFeedbackContainer';
 import { useAuthStore } from './src/stores/authStore';
 import { useMobileConfigStore } from './src/stores/mobileConfigStore';
 import { useServerConfigStore } from './src/stores/serverConfigStore';
+import { useSimulationClockStore } from './src/stores/simulationClockStore';
 import { offlineCache } from './src/utils/offlineCache';
 import { isForceUpdateRequired } from './src/utils/semver';
 
@@ -43,13 +45,10 @@ export default function App() {
   const handleSplashFinish = React.useCallback(() => {
     setSplashFinished(true);
   }, []);
-  const { width: screenWidth } = useWindowDimensions();
   const [onboardingHydrated, setOnboardingHydrated] = useState(false);
   const [onboardingCompleted, setOnboardingCompleted] = useState(false);
-  const [isTransitioningFromOnboarding, setIsTransitioningFromOnboarding] = useState(false);
-  const onboardingTransitionAnim = useRef(new Animated.Value(0)).current;
   const handleOnboardingFinish = React.useCallback(() => {
-    setIsTransitioningFromOnboarding((active) => (active ? active : true));
+    setOnboardingCompleted(true);
   }, []);
   const [fontTimeout, setFontTimeout] = useState(false);
   const [forceHideSplash, setForceHideSplash] = useState(false);
@@ -100,11 +99,11 @@ export default function App() {
     // 4. Font fallback timeout: batas cepat 1.2 detik agar tidak menghambat pembukaan aplikasi
     const fontTimer = setTimeout(() => setFontTimeout(true), 1200);
 
-    // 5. Maximum splash timeout guard: jaminan transisi maksimal 3.0 detik (mencegah stuck)
+    // 5. Maximum splash timeout guard: jaminan transisi maksimal 2.2 detik (mencegah stuck)
     const maxSplashTimer = setTimeout(() => {
       setForceHideSplash(true);
       void ExpoSplashScreen.hideAsync().catch(() => {});
-    }, 3000);
+    }, 2200);
 
     return () => {
       clearTimeout(fontTimer);
@@ -118,32 +117,25 @@ export default function App() {
     (!isHydrated || !configHydrated || !onboardingHydrated || !splashFinished || !fontsReady);
 
   useEffect(() => {
-    if (!isTransitioningFromOnboarding) return;
-    onboardingTransitionAnim.setValue(0);
-    const transition = Animated.timing(onboardingTransitionAnim, {
-      toValue: 1,
-      duration: 420,
-      easing: Easing.bezier(0.22, 1, 0.36, 1),
-      useNativeDriver: true,
-    });
-    transition.start(({ finished }) => {
-      if (finished) {
-        setOnboardingCompleted(true);
-        setIsTransitioningFromOnboarding(false);
-      }
-    });
-    return () => {
-      transition.stop();
-    };
-  }, [isTransitioningFromOnboarding, onboardingTransitionAnim]);
-
-  useEffect(() => {
     // Sembunyikan native splash screen segera setelah React Native siap me-render UI
     // sehingga Splash Screen 2 (In-App dengan background gedung, animasi logo & progress bar) tampil
     if (fontsReady) {
       void ExpoSplashScreen.hideAsync().catch(() => {});
     }
   }, [fontsReady]);
+
+  // Cold-boot & session-ready sync untuk Accelerated Simulation Clock
+  useEffect(() => {
+    if (!isHydrated || !token) return;
+    void useSimulationClockStore.getState().fetchClockStatus();
+
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void useSimulationClockStore.getState().fetchClockStatus();
+      }
+    });
+    return () => sub.remove();
+  }, [isHydrated, token]);
 
   // Runtime Guards: Maintenance & Force Update
   const isMaintenance = Boolean(config.system?.maintenance_mode);
@@ -218,72 +210,21 @@ export default function App() {
           },
         }}
       >
-        {/* Main Content Rendered Underneath for Seamless Transition */}
-        {isMaintenance ? (
+        {showingSplash ? (
+          <SplashScreen onFinish={handleSplashFinish} />
+        ) : isMaintenance ? (
           <MaintenanceScreen />
         ) : isForceUpdate ? (
           <UpdateRequiredScreen currentVersion={CURRENT_APP_VERSION} />
+        ) : !onboardingCompleted && (config.onboarding?.enabled ?? true) ? (
+          <OnboardingScreen onFinish={handleOnboardingFinish} />
+        ) : token ? (
+          <BottomTabs />
         ) : (
-          <View style={styles.transitionStage}>
-            {(onboardingCompleted ||
-              isTransitioningFromOnboarding ||
-              !(config.onboarding?.enabled ?? true)) && (
-              <Animated.View
-                style={[
-                  StyleSheet.absoluteFill,
-                  isTransitioningFromOnboarding && {
-                    transform: [
-                      {
-                        translateX: onboardingTransitionAnim.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [screenWidth, 0],
-                        }),
-                      },
-                    ],
-                    opacity: onboardingTransitionAnim.interpolate({
-                      inputRange: [0, 0.2, 1],
-                      outputRange: [0.9, 1, 1],
-                    }),
-                  },
-                ]}
-              >
-                {token ? <BottomTabs /> : <LoginScreen />}
-              </Animated.View>
-            )}
-
-            {(!onboardingCompleted || isTransitioningFromOnboarding) &&
-              (config.onboarding?.enabled ?? true) && (
-                <Animated.View
-                  pointerEvents={isTransitioningFromOnboarding ? 'none' : 'auto'}
-                  style={[
-                    StyleSheet.absoluteFill,
-                    isTransitioningFromOnboarding && {
-                      transform: [
-                        {
-                          translateX: onboardingTransitionAnim.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: [0, -screenWidth],
-                          }),
-                        },
-                      ],
-                      opacity: onboardingTransitionAnim.interpolate({
-                        inputRange: [0, 0.85, 1],
-                        outputRange: [1, 0.92, 0.75],
-                      }),
-                    },
-                  ]}
-                >
-                  <OnboardingScreen onFinish={handleOnboardingFinish} />
-                </Animated.View>
-              )}
-          </View>
-        )}
-
-        {/* Dynamic Overlay: SplashScreen Dissolves Smoothly on Top */}
-        {showingSplash && (
-          <SplashScreen onFinish={handleSplashFinish} />
+          <LoginScreen />
         )}
         {!showingSplash && <NetworkStatusBar />}
+        {!showingSplash && <SimulationClockBanner />}
         <GlobalFeedbackContainer />
         <StatusBar
           hidden={true}
@@ -300,11 +241,3 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  transitionStage: {
-    flex: 1,
-    overflow: 'hidden',
-    backgroundColor: '#18A165',
-  },
-});

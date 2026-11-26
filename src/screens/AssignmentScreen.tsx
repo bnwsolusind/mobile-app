@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { mobileApiService, unwrapApiData } from '../services/mobileApiService';
 import { useAuthStore } from '../stores/authStore';
+import { getSimNow, useSimulationClockStore } from '../stores/simulationClockStore';
 import { isParentRole, isTeacherRole, isTuRole, isPrincipalRole, isSuperAdminRole, isDivisiRole } from '../utils/roles';
 import TeacherAssignmentWorkspace from '../components/teacher/TeacherAssignmentWorkspace';
 import {
@@ -35,6 +36,7 @@ import {
 import { getDynamicAcademicInfo } from '../utils/academicYear';
 import { offlineCache } from '../utils/offlineCache';
 import { useActiveChildStore } from '../stores/activeChildStore';
+import ChildSelectorModal from '../components/ChildSelectorModal';
 import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
 import { useNavigationHistoryStore } from '../stores/navigationHistoryStore';
 import { StudentHeroCard } from '../components/StudentHeroCard';
@@ -78,7 +80,7 @@ const getAssignmentStatus = (item: any): { key: string; label: string; color: st
 
   const isGraded = sub && (sub.status === 'dinilai' || sub.status === 'graded' || (sub.nilai_guru !== null && sub.nilai_guru !== undefined));
   const isSubmitted = sub && (sub.status === 'dikumpulkan' || sub.status === 'submitted' || sub.status === 'revisi');
-  const isLate = (sub && sub.status === 'terlambat') || (!sub && item.deadline && new Date(item.deadline) < new Date());
+  const isLate = (sub && sub.status === 'terlambat') || (!sub && item.deadline && new Date(item.deadline) < getSimNow());
 
   if (isGraded) {
     return { key: 'graded', label: 'Dinilai', color: '#059669', bg: '#ECFDF5', icon: 'check-circle' };
@@ -501,13 +503,14 @@ export default function AssignmentScreen({ route, navigation }: any) {
   }, [navigation]);
   const [mainTab, setMainTab] = useState<'daftar' | 'kalender' | 'nilai'>('daftar');
   const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'submitted' | 'late' | 'graded'>('all');
+  const simLastIso = useSimulationClockStore((s) => (s.enabled && s.lastIso ? s.lastIso.slice(0, 10) : ''));
   const defaultAcademicYear = useMemo(() => {
-    const now = new Date();
+    const now = getSimNow();
     const year = now.getFullYear();
     return now.getMonth() >= 6 ? `${year}/${year + 1}` : `${year - 1}/${year}`;
-  }, []);
+  }, [simLastIso]);
   const [selectedSemester, setSelectedSemester] = useState<string>(() => {
-    const now = new Date();
+    const now = getSimNow();
     const isSem1 = now.getMonth() >= 6;
     const year = now.getFullYear();
     const ay = isSem1 ? `${year}/${year + 1}` : `${year - 1}/${year}`;
@@ -622,7 +625,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
 
   // View mode switcher (Batas Waktu | Jeda | Jadwal) - Layar 1 & 12
   const [activeViewMode, setActiveViewMode] = useState<'batas_waktu' | 'jeda' | 'jadwal'>('batas_waktu');
-  const [selectedCalendarDate, setSelectedCalendarDate] = useState<Date>(new Date());
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState<Date>(() => getSimNow());
 
   // Filter Sheet Modal (Layar 2)
   const [filterModalVisible, setFilterModalVisible] = useState<boolean>(false);
@@ -3692,75 +3695,19 @@ export default function AssignmentScreen({ route, navigation }: any) {
         />
 
         {/* ── MODAL PILIH ANANDA (JIKA LEBIH DARI 1 ANAK) ── */}
-        <Modal
+        <ChildSelectorModal
           visible={showChildSelectorModal}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setShowChildSelectorModal(false)}
-        >
-          <View style={styles.childModalBackdrop}>
-            <TouchableOpacity
-              style={StyleSheet.absoluteFill}
-              activeOpacity={1}
-              onPress={() => setShowChildSelectorModal(false)}
-            />
-            <View style={styles.childModalSheet}>
-              <View style={styles.childModalHeader}>
-                <Text style={styles.childModalTitle}>Pilih Ananda</Text>
-                <TouchableOpacity onPress={() => setShowChildSelectorModal(false)}>
-                  <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-                </TouchableOpacity>
-              </View>
-              <ScrollView style={{ maxHeight: 320 }}>
-                {children.map((c, idx) => {
-                  const cId = String(c.id || c.student_id);
-                  const isSelected = cId === String(selectedChildId);
-                  const cName = c.name || c.nama_lengkap || 'Ananda';
-                  const cUnit = c.unit?.name || c.unit_name || c.education_unit?.name || '';
-                  const cClass = c.class?.name || c.kelas?.name || c.class_name || '';
-                  const cAvatar = getProfileImageUrl(c);
-                  const isGirlChild = isGirlStudent(c);
-
-                  return (
-                    <TouchableOpacity
-                      key={cId || idx}
-                      activeOpacity={0.8}
-                      onPress={() => {
-                        setShowChildSelectorModal(false);
-                        setSelectedChildId(cId);
-                        useActiveChildStore.getState().setActiveChildId(cId);
-                        setActiveChildIndex(idx);
-                      }}
-                      style={[
-                        styles.childModalItem,
-                        isSelected && styles.childModalItemActive,
-                      ]}
-                    >
-                      <Image
-                        source={cAvatar ? { uri: cAvatar } : isGirlChild ? DEFAULT_STUDENT_GIRL_AVATAR : DEFAULT_STUDENT_BOY_AVATAR}
-                        style={styles.childModalAvatar}
-                        resizeMode="cover"
-                      />
-                      <View style={{ flex: 1, marginLeft: 12 }}>
-                        <Text style={[styles.childModalItemName, isSelected && { color: '#0D6B42', fontWeight: '800' }]}>
-                          {cName}
-                        </Text>
-                        {cUnit || cClass ? (
-                          <Text style={styles.childModalItemSub}>
-                            {[cUnit, cClass].filter(Boolean).join(' · ')}
-                          </Text>
-                        ) : null}
-                      </View>
-                      {isSelected && (
-                        <MaterialCommunityIcons name="check-circle" size={20} color="#0D6B42" />
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          </View>
-        </Modal>
+          onClose={() => setShowChildSelectorModal(false)}
+          childrenList={children}
+          selectedChildId={selectedChildId}
+          routeName="Tugas"
+          navigation={navigation}
+          onSelectChild={(cId, idx) => {
+            setSelectedChildId(cId);
+            useActiveChildStore.getState().setActiveChildId(cId);
+            setActiveChildIndex(idx);
+          }}
+        />
       </View>
   );
 }

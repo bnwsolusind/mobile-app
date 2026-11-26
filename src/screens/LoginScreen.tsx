@@ -67,6 +67,7 @@ export default function LoginScreen() {
   const [storedBiometric, setStoredBiometric] = useState<BiometricSessionData | null>(null);
   const [qrModalVisible, setQrModalVisible] = useState(false);
   const [manualCode, setManualCode] = useState('');
+  const [loginLogoIdx, setLoginLogoIdx] = useState(0);
 
   // Smooth entrance transition for login form
   const formSlideAnim = useRef(new Animated.Value(0)).current;
@@ -289,7 +290,13 @@ export default function LoginScreen() {
     });
   };
 
-  const loginLogoUrl = branding.logo_login_url || branding.logo_url;
+  const loginLogoCandidates = [branding.logo_login_url, branding.logo_url, branding.fallback_logo_url].filter(
+    (u): u is string => Boolean(u && typeof u === 'string' && u.trim())
+  );
+  const loginLogoUrl = loginLogoCandidates[loginLogoIdx] || null;
+  useEffect(() => {
+    setLoginLogoIdx(0);
+  }, [branding.logo_login_url, branding.logo_url, branding.fallback_logo_url]);
   const appName = branding.app_name || 'Dareliman Edu';
   const schoolName = branding.school_name || '';
 
@@ -320,11 +327,20 @@ export default function LoginScreen() {
       >
         {/* Header Branding Container */}
         <View style={styles.brandingSection}>
-          <Image
-            source={DARELIMAN_EMBLEM}
-            style={styles.headerEmblem}
-            resizeMode="contain"
-          />
+          {loginLogoUrl ? (
+            <Image
+              source={{ uri: loginLogoUrl }}
+              style={styles.headerEmblem}
+              resizeMode="contain"
+              onError={() => setLoginLogoIdx((prev) => prev + 1)}
+            />
+          ) : (
+            <Image
+              source={DARELIMAN_EMBLEM}
+              style={styles.headerEmblem}
+              resizeMode="contain"
+            />
+          )}
           <Image
             source={DARELIMAN_EDU_TEXT}
             style={styles.headerBrandText}
@@ -353,7 +369,7 @@ export default function LoginScreen() {
           {/* Login Form Card */}
           <View style={styles.formContainer}>
           {/* Greetings inside crisp elevated white card */}
-          <Text style={styles.welcomeGreeting}>Selamat Datang 👋</Text>
+          <Text style={styles.welcomeGreeting}>Selamat datang di {appName}</Text>
           <Text style={styles.welcomeSubtitle}>Silahkan login untuk melanjutkan</Text>
           {error ? (
             <View style={styles.errorAlert}>
@@ -651,8 +667,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   headerEmblem: {
-    width: 65,
-    height: 65,
+    width: 84,
+    height: 84,
   },
   headerBrandText: {
     width: 250,

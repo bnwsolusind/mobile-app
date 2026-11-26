@@ -210,7 +210,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ token: null, user: null, roles: [], permissions: [], portal: null, scope: null });
     persistSession(null);
     useActiveChildStore.getState().clear();
-    // Hapus semua cache data screen saat logout
+    // Hapus semua cache data screen & portal gate saat logout
     void offlineCache.clearAll();
+    try {
+      require('./portalGateStore').usePortalGateStore.getState().clearAll();
+    } catch {}
   },
 }));

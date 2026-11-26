@@ -41,6 +41,7 @@ import {
 import TeacherMutabaahWorkspace from '../components/teacher/TeacherMutabaahWorkspace';
 import { offlineCache } from '../utils/offlineCache';
 import { useActiveChildStore } from '../stores/activeChildStore';
+import ChildSelectorModal from '../components/ChildSelectorModal';
 import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
 import { useNavigationHistoryStore } from '../stores/navigationHistoryStore';
 import { StudentHeroCard } from '../components/StudentHeroCard';
@@ -2131,15 +2132,6 @@ export default function MutabaahScreen({ route, navigation }: any) {
                   </TouchableOpacity>
                 )}
 
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={handleExportWeeklyPdf}
-                  style={[styles.parentGantiAnakBtn, { backgroundColor: '#059669', marginRight: 4 }]}
-                >
-                  <MaterialCommunityIcons name="file-pdf-box" size={14} color="#FFFFFF" style={{ marginRight: 3 }} />
-                  <Text style={styles.parentGantiAnakBtnText}>PDF</Text>
-                </TouchableOpacity>
-
                 <View
                   style={[
                     styles.attendanceStatusBadge,
@@ -3339,72 +3331,17 @@ export default function MutabaahScreen({ route, navigation }: any) {
       />
 
       {/* MODAL PEMILIH ANANDA (JIKA ORANG TUA MEMILIKI >1 ANAK) */}
-      <Modal
+      <ChildSelectorModal
         visible={showChildSelectorModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowChildSelectorModal(false)}
-      >
-        <View style={styles.childModalBackdrop}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            activeOpacity={1}
-            onPress={() => setShowChildSelectorModal(false)}
-          />
-          <View style={styles.childModalSheet}>
-            <View style={styles.childModalHeader}>
-              <Text style={styles.childModalTitle}>Pilih Ananda</Text>
-              <TouchableOpacity onPress={() => setShowChildSelectorModal(false)}>
-                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={{ maxHeight: 320 }}>
-              {children.map((c, idx) => {
-                const cId = String(c.id || c.student_id);
-                const isSelected = cId === String(selectedChildId);
-                const cName = c.name || c.nama_lengkap || c.full_name || 'Ananda';
-                const cUnit = c.unit?.name || c.unit_name || c.education_unit?.name || c.kelas?.unit_pendidikan?.name || '';
-                const cClass = c.class?.name || c.kelas?.nama_kelas || c.kelas?.name || c.class_name || '';
-                const cAvatar = c.photo_url || c.avatar_url;
-
-                return (
-                  <TouchableOpacity
-                    key={cId || idx}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      setShowChildSelectorModal(false);
-                      goToLoopChild(idx);
-                    }}
-                    style={[
-                      styles.childModalItem,
-                      isSelected && styles.childModalItemActive,
-                    ]}
-                  >
-                    <Image
-                      source={getStudentAvatarSource(c)}
-                      style={styles.childModalAvatar}
-                      resizeMode="cover"
-                    />
-                    <View style={{ flex: 1, marginLeft: 12 }}>
-                      <Text style={[styles.childModalItemName, isSelected && { color: '#0D6B42', fontWeight: '800' }]}>
-                        {cName}
-                      </Text>
-                      {cUnit || cClass ? (
-                        <Text style={styles.childModalItemSub}>
-                          {[cUnit, cClass].filter(Boolean).join(' · ')}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {isSelected && (
-                      <MaterialCommunityIcons name="check-circle" size={20} color="#0D6B42" />
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setShowChildSelectorModal(false)}
+        childrenList={children}
+        selectedChildId={selectedChildId}
+        routeName="Mutabaah"
+        navigation={navigation}
+        onSelectChild={(_cId, idx) => {
+          goToLoopChild(idx);
+        }}
+      />
 
       {/* ============================================================ */}
       {/* MODAL PICKER KALENDER (SCREEN 2) */}
@@ -4874,7 +4811,7 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
   },
   containerBlock: {
-    marginBottom: 16,
+    marginBottom: 10,
   },
   studentContainerBlock: {
     marginBottom: 8, // Jarak rapat, proporsional, dan rapi ke kontainer/ringkasan berikutnya
@@ -4883,7 +4820,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   sectionHeaderTitleWrap: {
     flexDirection: 'row',
@@ -8368,7 +8305,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 12,
     borderWidth: 1.5,
-    marginBottom: 14,
+    marginBottom: 10,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 8,

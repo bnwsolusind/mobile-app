@@ -47,12 +47,14 @@ export const useFeedbackStore = create<FeedbackState>((set, get) => ({
   },
   hideFeedback: () => {
     const active = get().current;
-    if (active?.onClose) {
-      try {
-        active.onClose();
-      } catch {}
-    }
     set({ isOpen: false, current: null });
+    if (active?.onClose) {
+      setTimeout(() => {
+        try {
+          active.onClose?.();
+        } catch {}
+      }, 220);
+    }
   },
 }));
 

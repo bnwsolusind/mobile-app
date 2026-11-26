@@ -19,6 +19,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mobileApiService, unwrapApiData } from '../services/mobileApiService';
 import { useAuthStore } from '../stores/authStore';
+import { getSimNow, useSimulationClockStore } from '../stores/simulationClockStore';
 import { isParentRole, isTeacherRole, isTuRole, isPrincipalRole, isSuperAdminRole } from '../utils/roles';
 import {
   getProfileImageUrl,
@@ -29,6 +30,7 @@ import {
 } from '../utils/profile';
 import { offlineCache } from '../utils/offlineCache';
 import { useActiveChildStore } from '../stores/activeChildStore';
+import ChildSelectorModal from '../components/ChildSelectorModal';
 import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
 import { useNavigationHistoryStore } from '../stores/navigationHistoryStore';
 import { StudentHeroCard } from '../components/StudentHeroCard';
@@ -80,7 +82,7 @@ const getSessionTimelineStatus = (
   selectedDate?: Date
 ): 'past' | 'current' | 'upcoming' => {
   if (!selectedDate) return 'upcoming';
-  const now = new Date();
+  const now = getSimNow();
   const isToday =
     now.getFullYear() === selectedDate.getFullYear() &&
     now.getMonth() === selectedDate.getMonth() &&
@@ -358,38 +360,47 @@ export default function ScheduleScreen({ route, navigation }: any) {
 
   const [activeChildIndex, setActiveChildIndex] = useState<number>(0);
 
-  const defaultAcademicYear = useMemo(() => {
-    const now = new Date();
-    const year = now.getFullYear();
-    return now.getMonth() >= 6 ? `${year}/${year + 1}` : `${year - 1}/${year}`;
-  }, []);
-
-  const defaultSemesterName = useMemo(() => {
-    const now = new Date();
-    return now.getMonth() >= 6 ? 'Semester 1' : 'Semester 2';
-  }, []);
-
-  // Date selection state: langsung ke hari KBM aktif (jika dibuka akhir pekan, arahkan default ke Senin pekan berjalan)
-  const [selectedDate, setSelectedDate] = useState<Date>(() => {
-    const now = new Date();
-    const day = now.getDay();
+  const simLastIso = useSimulationClockStore((s) => (s.enabled && s.lastIso ? s.lastIso.slice(0, 10) : ''));
+  const getActiveWeekday = (base: Date) => {
+    const day = base.getDay();
     if (day === 0) {
-      const mon = new Date(now);
-      mon.setDate(now.getDate() - 6);
+      const mon = new Date(base);
+      mon.setDate(base.getDate() - 6);
       return mon;
     }
     if (day === 6) {
-      const mon = new Date(now);
-      mon.setDate(now.getDate() - 5);
+      const mon = new Date(base);
+      mon.setDate(base.getDate() - 5);
       return mon;
     }
-    return now;
-  });
+    return base;
+  };
+
+  const defaultAcademicYear = useMemo(() => {
+    const now = getSimNow();
+    const year = now.getFullYear();
+    return now.getMonth() >= 6 ? `${year}/${year + 1}` : `${year - 1}/${year}`;
+  }, [simLastIso]);
+
+  const defaultSemesterName = useMemo(() => {
+    const now = getSimNow();
+    return now.getMonth() >= 6 ? 'Semester 1' : 'Semester 2';
+  }, [simLastIso]);
+
+  // Date selection state: langsung ke hari KBM aktif (jika dibuka akhir pekan, arahkan default ke Senin pekan berjalan)
+  const [selectedDate, setSelectedDate] = useState<Date>(() => getActiveWeekday(getSimNow()));
   const [selectedScheduleDetail, setSelectedScheduleDetail] = useState<ScheduleItem | null>(null);
 
   // Modal Kalender Pemilih Tanggal Interaktif (TailGrids DatePicker Modal)
   const [isDatePickerModalVisible, setIsDatePickerModalVisible] = useState<boolean>(false);
-  const [calendarViewingMonth, setCalendarViewingMonth] = useState<Date>(() => new Date());
+  const [calendarViewingMonth, setCalendarViewingMonth] = useState<Date>(() => getSimNow());
+
+  useEffect(() => {
+    if (!simLastIso) return;
+    const simNow = getSimNow();
+    setSelectedDate(getActiveWeekday(simNow));
+    setCalendarViewingMonth(simNow);
+  }, [simLastIso]);
   const dayScrollRef = useRef<ScrollView>(null);
 
   // 60 FPS Native Scroll Animation (identik AssignmentScreen / GradeScreen / MaterialScreen)
@@ -722,6 +733,55 @@ export default function ScheduleScreen({ route, navigation }: any) {
   };
 
   // 7 day pill strip — mencakup seluruh siklus pekan (Senin s/d Ahad)
+  // Deteksi Dinamis Fullday (Senin-Jumat) vs Boarding (Full 7 hari)
+  const isBoarding = useMemo(() => {
+    const curChild =
+      (Array.isArray(children) && children.length > 0
+        ? children.find((c: any) => String(c.id || c.student_id) === String(selectedChildId)) || children[0]
+        : null) ||
+      scheduleData?.student ||
+      (user as any)?.student ||
+      user;
+
+    const rawProgramType = String(
+      curChild?.program_type ||
+      curChild?.education_unit?.program_type ||
+      curChild?.unit?.program_type ||
+      scheduleData?.student?.program_type ||
+      ''
+    ).toLowerCase();
+
+    const rawLevel = String(
+      curChild?.level ||
+      curChild?.education_unit?.level ||
+      curChild?.unit?.level ||
+      curChild?.kelas?.jenjang ||
+      curChild?.kelas?.unitPendidikan?.level ||
+      scheduleData?.student?.level ||
+      ''
+    ).toUpperCase();
+
+    const unitStr = String(
+      curChild?.education_unit?.name ||
+      curChild?.unit_name ||
+      curChild?.unit?.name ||
+      curChild?.kelas?.unit_pendidikan?.name ||
+      curChild?.kelas?.unitPendidikan?.name ||
+      scheduleData?.student?.unit ||
+      ''
+    ).toUpperCase();
+
+    return (
+      rawProgramType === 'boarding' ||
+      rawLevel === 'PONPES' ||
+      rawLevel === 'MAHAD' ||
+      unitStr.includes('PONPES') ||
+      unitStr.includes('PESANTREN') ||
+      unitStr.includes('ASRAMA') ||
+      unitStr.includes('MAHAD')
+    );
+  }, [children, selectedChildId, scheduleData, user]);
+
   const weekDays = useMemo(() => {
     const selISO = formatDateISO(selectedDate);
     const todayISO = formatDateISO(new Date());
@@ -737,7 +797,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
       d.setDate(monday.getDate() + i);
       const iso = formatDateISO(d);
       const dotw = d.getDay(); // 1=Sen, 2=Sel, ..., 6=Sab, 0=Min
-      const isWeekend = dotw === 0 || dotw === 6;
+      const isWeekend = !isBoarding && (dotw === 0 || dotw === 6);
       return {
         dayName: DAY_NAMES_SHORT[dotw],
         dayNum: d.getDate(),
@@ -753,7 +813,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
         dateObj: d,
       };
     });
-  }, [selectedDate]);
+  }, [selectedDate, isBoarding]);
 
   // Auto-scroll strip hari ke tanggal aktif (misal Sabtu 17 Okt langsung di tengah layar)
   useEffect(() => {
@@ -1041,7 +1101,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
     }
 
     const isToday = formatDateISO(selectedDate) === formatDateISO(new Date());
-    const isWeekend = selectedDate.getDay() === 0 || (selectedDate.getDay() === 6 && totalSessions === 0);
+    const isWeekend = !isBoarding && (selectedDate.getDay() === 0 || (selectedDate.getDay() === 6 && totalSessions === 0));
 
     return {
       totalSessions,
@@ -1051,7 +1111,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
       isToday,
       isWeekend,
     };
-  }, [safeDayBaseSchedules, selectedDate]);
+  }, [safeDayBaseSchedules, selectedDate, isBoarding]);
 
   const handleBack = () => {
     const currentActiveChildId = selectedChildId || useActiveChildStore.getState().activeChildId || route?.params?.child_id || route?.params?.student_id;
@@ -1115,44 +1175,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
     return getStudentAttendanceStatus(activeChild);
   }, [activeChild]);
 
-  // Deteksi Dinamis Fullday vs Boarding (100% data riil dari backend tanpa hardcode)
-  const isBoarding = useMemo(() => {
-    const rawProgramType = String(
-      activeChild?.program_type ||
-      activeChild?.education_unit?.program_type ||
-      activeChild?.unit?.program_type ||
-      scheduleData?.student?.program_type ||
-      ''
-    ).toLowerCase();
 
-    const rawLevel = String(
-      activeChild?.level ||
-      activeChild?.education_unit?.level ||
-      activeChild?.unit?.level ||
-      activeChild?.kelas?.jenjang ||
-      activeChild?.kelas?.unitPendidikan?.level ||
-      scheduleData?.student?.level ||
-      ''
-    ).toUpperCase();
-
-    const unitStr = String(
-      studentUnit ||
-      activeChild?.unit?.name ||
-      activeChild?.education_unit?.name ||
-      scheduleData?.student?.unit ||
-      ''
-    ).toUpperCase();
-
-    return (
-      rawProgramType === 'boarding' ||
-      rawLevel === 'PONPES' ||
-      rawLevel === 'MAHAD' ||
-      unitStr.includes('PONPES') ||
-      unitStr.includes('PESANTREN') ||
-      unitStr.includes('ASRAMA') ||
-      unitStr.includes('MAHAD')
-    );
-  }, [activeChild, scheduleData, studentUnit]);
 
   const programTypeLabel = isBoarding
     ? 'Boarding School (Pesantren 24 Jam)'
@@ -2855,7 +2878,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
                     return <View key={`empty-${index}`} style={styles.calendarEmptyCell} />;
                   }
                   const isSel = formatDateISO(cd) === formatDateISO(selectedDate);
-                  const isToday = formatDateISO(cd) === formatDateISO(new Date());
+                  const isToday = formatDateISO(cd) === formatDateISO(getSimNow());
 
                   return (
                     <TouchableOpacity
@@ -2925,70 +2948,18 @@ export default function ScheduleScreen({ route, navigation }: any) {
       </Modal>
 
       {/* ── MODAL PILIH ANANDA (JIKA LEBIH DARI 1 ANAK) ── */}
-      <Modal
+      <ChildSelectorModal
         visible={showChildSelectorModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowChildSelectorModal(false)}
-      >
-        <View style={styles.childModalBackdrop}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            activeOpacity={1}
-            onPress={() => setShowChildSelectorModal(false)}
-          />
-          <View style={styles.childModalSheet}>
-            <View style={styles.childModalHeader}>
-              <Text style={styles.childModalTitle}>Pilih Ananda</Text>
-              <TouchableOpacity onPress={() => setShowChildSelectorModal(false)}>
-                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={{ maxHeight: 320 }}>
-              {safeChildren.map((c, idx) => {
-                const cId = String(c.id || c.student_id);
-                const isSelected = cId === String(selectedChildId);
-                const cName = c.name || c.nama_lengkap || 'Ananda';
-                const cUnit = c.unit?.name || c.unit_name || c.education_unit?.name || resolveUnitName(c) || '';
-                const cClass = c.class?.name || c.kelas?.nama_kelas || c.kelas?.name || c.class_name || '';
-                return (
-                  <TouchableOpacity
-                    key={cId || idx}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      setShowChildSelectorModal(false);
-                      goToLoopChild(idx, true);
-                    }}
-                    style={[
-                      styles.childModalItem,
-                      isSelected && styles.childModalItemActive,
-                    ]}
-                  >
-                    <Image
-                      source={getStudentAvatarSource(c)}
-                      style={styles.childModalAvatar}
-                      resizeMode="cover"
-                    />
-                    <View style={{ flex: 1, marginLeft: 12 }}>
-                      <Text style={[styles.childModalItemName, isSelected && { color: '#0D6B42', fontWeight: '800' }]}>
-                        {cName}
-                      </Text>
-                      {cUnit || cClass ? (
-                        <Text style={styles.childModalItemSub}>
-                          {[cUnit, cClass].filter(Boolean).join(' · ')}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {isSelected && (
-                      <MaterialCommunityIcons name="check-circle" size={20} color="#0D6B42" />
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setShowChildSelectorModal(false)}
+        childrenList={safeChildren}
+        selectedChildId={selectedChildId}
+        routeName="Jadwal"
+        navigation={navigation}
+        resolveUnitName={resolveUnitName}
+        onSelectChild={(_cId, idx) => {
+          goToLoopChild(idx, true);
+        }}
+      />
     </View>
   );
 }

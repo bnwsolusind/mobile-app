@@ -2,6 +2,7 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 import { useAuthStore } from '../stores/authStore';
 import { useNetworkStore } from '../stores/networkStore';
+import { useSimulationClockStore } from '../stores/simulationClockStore';
 
 export const normalizeApiUrl = (
   inputUrl?: string | null,
@@ -78,7 +79,7 @@ export const normalizeApiUrl = (
  * Hardcoded API Server Endpoint
  * Ubah alamat ini di kode jika ingin mengganti target server mobile-app.
  */
-export const HARDCODED_API_URL = 'http://192.168.1.132:8000/api';
+export const HARDCODED_API_URL = 'https://demoapi.dareliman.sch.id/api';
 
 const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 export const hasConfiguredApiUrl = Boolean(configuredApiUrl);
@@ -130,13 +131,7 @@ export const getMetroHostIp = (): string | null => {
 
 const getCandidateUrls = (): string[] => {
   const isDev = typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production';
-  const isLocal =
-    API_BASE_URL.includes('127.0.0.1') ||
-    API_BASE_URL.includes('localhost') ||
-    API_BASE_URL.includes('10.0.2.2') ||
-    API_BASE_URL.includes('192.168.') ||
-    API_BASE_URL.includes('10.') ||
-    API_BASE_URL.includes('172.');
+  const isLocal = API_BASE_URL.includes('127.0.0.1') || API_BASE_URL.includes('localhost') || API_BASE_URL.includes('10.0.2.2');
   if (!isDev || !isLocal) {
     return [API_BASE_URL];
   }
@@ -146,9 +141,7 @@ const getCandidateUrls = (): string[] => {
 
   const rawCandidates: (string | null)[] = [
     API_BASE_URL,
-    'http://192.168.1.132:8000/api',
     Platform.OS === 'android' ? 'http://10.0.2.2:8000/api' : 'http://127.0.0.1:8000/api',
-    'http://127.0.0.1:8000/api',
     'http://localhost:8000/api',
     metroApiUrl,
   ];
@@ -171,7 +164,6 @@ export const setActiveBaseUrl = (url: string): void => {
   if (!candidateUrls.includes(normalized)) {
     candidateUrls.unshift(normalized);
   }
-  useNetworkStore.getState().setApiContext(activeBaseUrl, candidateUrls);
   if (__DEV__) {
     console.log(`[API] activeBaseUrl dynamically switched to: ${normalized}`);
   }
@@ -216,16 +208,6 @@ export const api = axios.create({
   timeout: 15000,
 });
 
-useNetworkStore.getState().setApiContext(activeBaseUrl, candidateUrls, (resolvedUrl) => {
-  if (resolvedUrl !== activeBaseUrl) {
-    activeBaseUrl = resolvedUrl;
-    api.defaults.baseURL = resolvedUrl;
-    if (__DEV__) {
-      console.log(`[API_FALLBACK] Network monitor switched activeBaseUrl to: ${resolvedUrl}`);
-    }
-  }
-});
-
 // Interceptor to attach Sanctum Bearer token & log requests safely
 api.interceptors.request.use((config) => {
   (config as any).metadata = { startTime: Date.now() };
@@ -250,7 +232,6 @@ api.interceptors.response.use(
     if (respBase && respBase !== activeBaseUrl && candidateUrls.includes(respBase)) {
       activeBaseUrl = respBase;
       api.defaults.baseURL = activeBaseUrl;
-      useNetworkStore.getState().setApiContext(activeBaseUrl, candidateUrls);
       if (__DEV__) {
         console.log(`[API_FALLBACK] Switched activeBaseUrl to: ${activeBaseUrl}`);
       }
@@ -277,14 +258,40 @@ api.interceptors.response.use(
       console.log(`[LOGIN_TRACE] role_count: ${state.roles?.length ?? 0}`);
       console.log(`[LOGIN_TRACE] permission_count: ${state.permissions?.length ?? 0}`);
     }
+    useSimulationClockStore.getState().syncFromHeaders(response?.headers);
     useNetworkStore.getState().setOnline(true);
     return response;
   },
   async (error) => {
+    if (!error.response || error.code === 'ERR_NETWORK' || error.message?.includes('Network Error')) {
+      useNetworkStore.getState().setOnline(false);
+    } else {
+      useSimulationClockStore.getState().syncFromHeaders(error.response?.headers);
+      useNetworkStore.getState().setOnline(true);
+    }
+
     const originalConfig = error.config;
     const startTime = (originalConfig as any)?.metadata?.startTime || Date.now();
     const duration = Date.now() - startTime;
     const status = error.response?.status ?? 'NETWORK_ERROR';
+    if (status === 402) {
+      try {
+        const data = error.response?.data || {};
+        const gate = data.portal_gate || (data.gate_code ? { allowed: false, ...data } : null);
+        const sid =
+          gate?.student?.id ||
+          originalConfig?.params?.student_id ||
+          originalConfig?.params?.child_id ||
+          originalConfig?.headers?.['X-Student-Id'] ||
+          require('../stores/activeChildStore').useActiveChildStore.getState().activeChildId;
+        if (sid && gate) {
+          require('../stores/portalGateStore').usePortalGateStore.getState().setGate(sid, {
+            allowed: false,
+            ...gate,
+          });
+        }
+      } catch {}
+    }
     const isLogin = originalConfig?.url?.includes('/auth/login');
     const isAuthMe = originalConfig?.url?.includes('/auth/me') || originalConfig?.url?.includes('/auth/profile');
 
@@ -313,12 +320,6 @@ api.interceptors.response.use(
         };
         return api.request(retryConfig);
       }
-    }
-
-    if (!error.response || error.code === 'ERR_NETWORK' || error.message?.includes('Network Error')) {
-      useNetworkStore.getState().setOnline(false);
-    } else {
-      useNetworkStore.getState().setOnline(true);
     }
 
     if (__DEV__ && (isLogin || isAuthMe)) {
