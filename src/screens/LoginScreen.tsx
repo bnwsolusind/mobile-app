@@ -667,8 +667,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   headerEmblem: {
-    width: 65,
-    height: 65,
+    width: 84,
+    height: 84,
   },
   headerBrandText: {
     width: 250,
