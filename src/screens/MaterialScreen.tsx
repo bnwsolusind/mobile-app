@@ -24,6 +24,7 @@ import { mobileApiService, unwrapApiData } from '../services/mobileApiService';
 import { useAuthStore } from '../stores/authStore';
 import { isParentRole, isTeacherRole, isTuRole, isPrincipalRole, isSuperAdminRole, isDivisiRole } from '../utils/roles';
 import { useActiveChildStore } from '../stores/activeChildStore';
+import ChildSelectorModal from '../components/ChildSelectorModal';
 import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
 import { useNavigationHistoryStore } from '../stores/navigationHistoryStore';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
@@ -4060,72 +4061,17 @@ export default function MaterialScreen({ route, navigation }: any) {
       </Modal>
 
       {/* ── MODAL PILIH ANANDA (JIKA LEBIH DARI 1 ANAK) ── */}
-      <Modal
+      <ChildSelectorModal
         visible={showChildSelectorModal}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={() => setShowChildSelectorModal(false)}
-      >
-        <View style={styles.childModalBackdrop}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            activeOpacity={1}
-            onPress={() => setShowChildSelectorModal(false)}
-          />
-          <View style={[styles.childModalSheet, { paddingBottom: Math.max(bottomInset, Platform.OS === 'android' ? 48 : 20) + 16 }]}>
-            <View style={styles.modalDragHandle} />
-            <View style={styles.childModalHeader}>
-              <Text style={styles.childModalTitle}>Pilih Ananda</Text>
-              <TouchableOpacity onPress={() => setShowChildSelectorModal(false)}>
-                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={{ maxHeight: 320 }}>
-              {children && children.map((c: any, idx: number) => {
-                const cId = String(c.id || c.student_id);
-                const isSelected = cId === String(selectedChildId);
-                const cName = c.name || c.nama_lengkap || c.full_name || 'Ananda';
-                const cUnit = c.unit?.name || c.unit_name || c.education_unit?.name || c.kelas?.unit_pendidikan?.name || '';
-                const cClass = c.class?.name || c.kelas?.nama_kelas || c.kelas?.name || c.class_name || c.kelas_name || '';
-                return (
-                  <TouchableOpacity
-                    key={cId || idx}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      setShowChildSelectorModal(false);
-                      goToLoopChild(idx);
-                    }}
-                    style={[
-                      styles.childModalItem,
-                      isSelected && styles.childModalItemActive,
-                    ]}
-                  >
-                    <Image
-                      source={getStudentAvatarSource(c)}
-                      style={styles.childModalAvatar}
-                      resizeMode="cover"
-                    />
-                    <View style={{ flex: 1, marginLeft: 12 }}>
-                      <Text style={[styles.childModalItemName, isSelected && { color: '#0D6B42', fontWeight: '800' }]}>
-                        {cName}
-                      </Text>
-                      {cUnit || cClass ? (
-                        <Text style={styles.childModalItemSub}>
-                          {[cUnit, cClass].filter(Boolean).join(' · ')}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {isSelected && (
-                      <MaterialCommunityIcons name="check-circle" size={20} color="#0D6B42" />
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setShowChildSelectorModal(false)}
+        childrenList={children || []}
+        selectedChildId={selectedChildId}
+        routeName="Materi"
+        navigation={navigation}
+        onSelectChild={(_cId, idx) => {
+          goToLoopChild(idx);
+        }}
+      />
 
       {/* IN-APP ATTACHMENT VIEWER MODAL */}
       <Modal

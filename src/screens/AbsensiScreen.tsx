@@ -58,6 +58,7 @@ import {
 } from '../utils/profile';
 import { offlineCache } from '../utils/offlineCache';
 import { useActiveChildStore } from '../stores/activeChildStore';
+import ChildSelectorModal from '../components/ChildSelectorModal';
 import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
 import { useNavigationHistoryStore } from '../stores/navigationHistoryStore';
 import { StudentHeroCard } from '../components/StudentHeroCard';
@@ -3746,7 +3747,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
                               }}
                             >
                               {/* Header Status */}
-                              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                              <View style={{ marginBottom: 8 }}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                   <MaterialCommunityIcons
                                     name={isMedicalExit ? 'hospital-box' : 'home-alert'}
@@ -3757,7 +3758,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
                                     {isMedicalExit ? 'STATUS: SEDANG BEROBAT MEDIS' : 'STATUS: SEDANG DI LUAR PONDOK'}
                                   </Text>
                                 </View>
-                                <View style={{ backgroundColor: isOverdueReturn ? '#FEE2E2' : '#DCFCE7', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
+                                <View style={{ alignSelf: 'flex-start', marginTop: 6, backgroundColor: isOverdueReturn ? '#FEE2E2' : '#DCFCE7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
                                   <Text style={{ fontSize: 10, fontWeight: '700', color: isOverdueReturn ? '#991B1B' : '#15803D' }}>
                                     #{activeBoardingPermit.permit_number || 'IZIN-BOARDING'}
                                   </Text>
@@ -3789,7 +3790,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
                               >
                                 <MaterialCommunityIcons name="account-arrow-left" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
                                 <Text style={styles.gateCheckActionBtnText}>
-                                  Presensi Pengantaran Kembali ke Boarding
+                                  Pengantaran Kembali Ke Pondok
                                 </Text>
                               </TouchableOpacity>
 
@@ -4259,56 +4260,79 @@ export default function AbsensiScreen({ route, navigation }: any) {
                     <MaterialCommunityIcons name="calendar-clock-outline" size={13} color="#059669" />
                     <Text style={styles.subjectSectionLabel}>Rentang Waktu:</Text>
                   </View>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.periodChipsRow}
-                  >
+                  <View style={{ gap: 8 }}>
                     {[
-                      { key: 'daily', label: 'Hari Ini' },
-                      {
-                        key: 'custom_date',
-                        label: selectedPeriod === 'custom_date' && selectedCustomDate
-                          ? `Tgl: ${formatTanggalSingkat(selectedCustomDate)}`
-                          : 'Pilih Tanggal',
-                        icon: 'calendar-search',
-                      },
-                      { key: 'weekly', label: 'Mingguan' },
-                      { key: 'monthly', label: 'Bulanan' },
-                      { key: 'semester', label: 'Semester' },
-                      { key: 'yearly', label: 'Tahun Ajaran' },
-                    ].map((p) => {
-                      const isActive = selectedPeriod === p.key;
-                      return (
-                        <TouchableOpacity
-                          key={p.key}
-                          activeOpacity={0.8}
-                          onPress={() => {
-                            if (p.key === 'custom_date') {
-                              setSelectedPeriod('custom_date');
-                              if (!selectedCustomDate) setSelectedCustomDate(todayDateStr);
-                              setIsDatePickerModalOpen(true);
-                            } else {
-                              setSelectedPeriod(p.key as any);
-                            }
-                          }}
-                          style={[styles.periodChip, isActive && styles.periodChipActive]}
-                        >
-                          {p.icon && (
-                            <MaterialCommunityIcons
-                              name={p.icon as any}
-                              size={12}
-                              color={isActive ? '#047857' : '#64748B'}
-                              style={{ marginRight: 3 }}
-                            />
-                          )}
-                          <Text style={[styles.periodChipText, isActive && styles.periodChipTextActive]}>
-                            {p.label}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </ScrollView>
+                      [
+                        { key: 'daily', label: 'Hari Ini' },
+                        {
+                          key: 'custom_date',
+                          label: selectedPeriod === 'custom_date' && selectedCustomDate
+                            ? `Tgl: ${formatTanggalSingkat(selectedCustomDate)}`
+                            : 'Pilih Tanggal',
+                          icon: 'calendar-search',
+                        },
+                        { key: 'weekly', label: 'Mingguan' },
+                      ],
+                      [
+                        { key: 'monthly', label: 'Bulanan' },
+                        { key: 'semester', label: 'Semester' },
+                        { key: 'yearly', label: 'Tahun Ajaran' },
+                      ],
+                    ].map((rowItems, rowIdx) => (
+                      <View
+                        key={`period-row-${rowIdx}`}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                      >
+                        {rowItems.map((p) => {
+                          const isActive = selectedPeriod === p.key;
+                          return (
+                            <TouchableOpacity
+                              key={p.key}
+                              activeOpacity={0.8}
+                              onPress={() => {
+                                if (p.key === 'custom_date') {
+                                  setSelectedPeriod('custom_date');
+                                  if (!selectedCustomDate) setSelectedCustomDate(todayDateStr);
+                                  setIsDatePickerModalOpen(true);
+                                } else {
+                                  setSelectedPeriod(p.key as any);
+                                }
+                              }}
+                              style={[
+                                styles.periodChip,
+                                isActive && styles.periodChipActive,
+                                {
+                                  flex: 1,
+                                  flexDirection: 'row',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  paddingHorizontal: 6,
+                                  paddingVertical: 8,
+                                },
+                              ]}
+                            >
+                              {p.icon && (
+                                <MaterialCommunityIcons
+                                  name={p.icon as any}
+                                  size={12}
+                                  color={isActive ? '#FFFFFF' : '#64748B'}
+                                  style={{ marginRight: 4 }}
+                                />
+                              )}
+                              <Text
+                                numberOfLines={1}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.82}
+                                style={[styles.periodChipText, isActive && styles.periodChipTextActive]}
+                              >
+                                {p.label}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    ))}
+                  </View>
                 </View>
               </View>
             ) : (
@@ -4438,14 +4462,14 @@ export default function AbsensiScreen({ route, navigation }: any) {
                             elevation: 3,
                           }}
                         >
-                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <View>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                               <MaterialCommunityIcons name={isMedical ? 'hospital-box-outline' : 'home-city-outline'} size={18} color="#FFFFFF" />
                               <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 0.5 }}>
                                 {isMedical ? 'STATUS: SEDANG BEROBAT' : 'STATUS: SEDANG DI LUAR PONDOK'}
                               </Text>
                             </View>
-                            <View style={{ backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 }}>
+                            <View style={{ alignSelf: 'flex-start', marginTop: 6, backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 }}>
                               <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700', fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
                                 #{activePermit.permit_number}
                               </Text>
@@ -6448,90 +6472,19 @@ export default function AbsensiScreen({ route, navigation }: any) {
       />
 
       {/* ── MODAL PEMILIH ANANDA (JIKA ORANG TUA MEMILIKI >1 ANAK) ── */}
-      <Modal
+      <ChildSelectorModal
         visible={showChildSelectorModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowChildSelectorModal(false)}
-      >
-        <View style={styles.childModalBackdrop}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            activeOpacity={1}
-            onPress={() => setShowChildSelectorModal(false)}
-          />
-          <View style={styles.childModalSheet}>
-            <View style={styles.childModalHeader}>
-              <Text style={styles.childModalTitle}>Pilih Ananda</Text>
-              <TouchableOpacity onPress={() => setShowChildSelectorModal(false)}>
-                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={{ maxHeight: 320 }}>
-              {children.map((c: any, idx: number) => {
-                const cId = String(c.id || c.student_id);
-                const isSelected = cId === String(selectedChildId);
-                const cName = (typeof c.name === 'string' && c.name) || (typeof c.nama_lengkap === 'string' && c.nama_lengkap) || (typeof c.full_name === 'string' && c.full_name) || 'Ananda';
-                const cUnit =
-                  (typeof c.unit?.name === 'string' && c.unit.name) ||
-                  (typeof c.unit_name === 'string' && c.unit_name) ||
-                  (typeof c.education_unit?.name === 'string' && c.education_unit.name) ||
-                  (typeof c.education_unit_name === 'string' && c.education_unit_name) ||
-                  (typeof c.unit === 'string' && c.unit) ||
-                  '';
-                const cClass =
-                  (typeof c.kelas?.nama_kelas === 'string' && c.kelas.nama_kelas) ||
-                  (typeof c.kelas?.name === 'string' && c.kelas.name) ||
-                  (typeof c.class?.name === 'string' && c.class.name) ||
-                  (typeof c.class_name === 'string' && c.class_name) ||
-                  (typeof c.kelas === 'string' && c.kelas) ||
-                  '';
-
-                return (
-                  <TouchableOpacity
-                    key={cId || idx}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      setShowChildSelectorModal(false);
-                      setSelectedChildId(cId);
-                      useActiveChildStore.getState().setActiveChildId(cId);
-                      goToLoopChild(idx);
-                    }}
-                    style={[
-                      styles.childModalItem,
-                      isSelected && styles.childModalItemActive,
-                    ]}
-                  >
-                    <Image
-                      source={getStudentAvatarSource(c)}
-                      style={styles.childModalAvatar}
-                      resizeMode="cover"
-                    />
-                    <View style={{ flex: 1, marginLeft: 12 }}>
-                      <Text
-                        style={[
-                          styles.childModalItemName,
-                          isSelected && { color: '#0D6B42', fontWeight: '800' },
-                        ]}
-                      >
-                        {cName}
-                      </Text>
-                      {cUnit || cClass ? (
-                        <Text style={styles.childModalItemSub}>
-                          {[cUnit, cClass].filter(Boolean).join(' · ')}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {isSelected && (
-                      <MaterialCommunityIcons name="check-circle" size={20} color="#0D6B42" />
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setShowChildSelectorModal(false)}
+        childrenList={children}
+        selectedChildId={selectedChildId}
+        routeName="Absensi"
+        navigation={navigation}
+        onSelectChild={(cId, idx) => {
+          setSelectedChildId(cId);
+          useActiveChildStore.getState().setActiveChildId(cId);
+          goToLoopChild(idx);
+        }}
+      />
 
       {/* ══════════════════════════════════════════════════════════════
           MODAL KALENDER: FILTER DATA PRESENSI SESUAI TANGGAL
@@ -7850,7 +7803,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.dropOffModalTitle}>
-                  Presensi Pengantaran ke Boarding
+                  Pengantaran Kembali Ke Pondok
                 </Text>
                 <Text style={styles.dropOffModalSubtitle} numberOfLines={1}>
                   {activeStudentName} • {gateTargetUnit.name}

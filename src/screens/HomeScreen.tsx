@@ -53,6 +53,51 @@ import {
   isTuRole,
   roleLabel,
 } from '../utils/roles';
+
+const SCHEDULE_ROADMAP_THEMES = [
+  {
+    accent: '#059669',
+    bg: '#ECFDF5',
+    border: '#A7F3D0',
+    pillBg: '#D1FAE5',
+    text: '#065F46',
+  },
+  {
+    accent: '#2563EB',
+    bg: '#EFF6FF',
+    border: '#BFDBFE',
+    pillBg: '#DBEAFE',
+    text: '#1E40AF',
+  },
+  {
+    accent: '#7C3AED',
+    bg: '#F5F3FF',
+    border: '#DDD6FE',
+    pillBg: '#EDE9FE',
+    text: '#5B21B6',
+  },
+  {
+    accent: '#D97706',
+    bg: '#FFFBEB',
+    border: '#FDE68A',
+    pillBg: '#FEF3C7',
+    text: '#92400E',
+  },
+  {
+    accent: '#E11D48',
+    bg: '#FFF1F2',
+    border: '#FECDD3',
+    pillBg: '#FFE4E6',
+    text: '#9F1239',
+  },
+  {
+    accent: '#0D9488',
+    bg: '#F0FDFA',
+    border: '#99F6E4',
+    pillBg: '#CCFBF1',
+    text: '#115E59',
+  },
+] as const;
 import EmployeeHeaderCard from '../components/dashboard/EmployeeHeaderCard';
 import DualRoleLandingGate from '../components/dashboard/DualRoleLandingGate';
 import DualRoleHeroCarousel from '../components/dashboard/DualRoleHeroCarousel';
@@ -860,6 +905,7 @@ export default function HomeScreen({ navigation, route }: any) {
   const [showJadwalModal, setShowJadwalModal] = useState<boolean>(false);
   const [showChildPortalModal, setShowChildPortalModal] = useState<boolean>(false);
   const [showChildSelectorModal, setShowChildSelectorModal] = useState<boolean>(false);
+  const [loadingChildGates, setLoadingChildGates] = useState<boolean>(false);
   const [isChildViewActive, setIsChildViewActive] = useState<boolean>(false);
   const [selectedPortalChild, setSelectedPortalChild] = useState<any>(null);
   const [showSchoolProfileModal, setShowSchoolProfileModal] = useState<boolean>(false);
@@ -1892,6 +1938,7 @@ export default function HomeScreen({ navigation, route }: any) {
 
   const activeStudent = parentChildren[activeChildIndex];
   const activeChildId = activeStudent ? String(activeStudent.id || activeStudent.student_id || '') : undefined;
+  const gatesByStudent = usePortalGateStore((state) => state.gatesByStudent);
 
   useEffect(() => {
     const store = usePortalGateStore.getState();
@@ -1930,6 +1977,54 @@ export default function HomeScreen({ navigation, route }: any) {
       cancelled = true;
     };
   }, [activeChildId, roles]);
+
+  useEffect(() => {
+    if (!isParentRole(roles) || parentChildren.length === 0) return;
+    let cancelled = false;
+    const currentGates = usePortalGateStore.getState().gatesByStudent;
+    const allIds = parentChildren
+      .map((ch: any) => String(ch?.id || ch?.student_id || ''))
+      .filter((sid: string, i: number, arr: string[]) => Boolean(sid) && arr.indexOf(sid) === i);
+    const hasMissing = allIds.some((sid: string) => !currentGates[sid]);
+
+    if (!showChildSelectorModal && !hasMissing) {
+      setLoadingChildGates(false);
+      return;
+    }
+
+    setLoadingChildGates(true);
+    void mobileApiService
+      .getPortalChildren()
+      .then((res: any) => {
+        if (cancelled) return;
+        const list = Array.isArray(res?.data)
+          ? res.data
+          : Array.isArray(res?.children)
+          ? res.children
+          : Array.isArray(res)
+          ? res
+          : [];
+        const store = usePortalGateStore.getState();
+        list.forEach((ch: any) => {
+          const sid = ch?.id || ch?.student_id;
+          if (sid && ch?.portal_gate && typeof ch.portal_gate === 'object') {
+            store.setGate(sid, ch.portal_gate);
+          }
+        });
+      })
+      .catch(() => {
+        // Fallback: biarkan state gate yang ada tetap dipakai
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingChildGates(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [parentChildren, showChildSelectorModal, roles]);
 
   // Re-fetch saat child atau tanggal yang dilihat berubah (debounce 250ms saat swipe bebas,
   // atau instan 0ms saat tombol/kartu ditap langsung).
@@ -3644,32 +3739,86 @@ export default function HomeScreen({ navigation, route }: any) {
                 </View>
 
                 {todayScheduleList.length > 0 ? (
-                  todayScheduleList.slice(0, 3).map((item: any, sIdx: number) => {
-                    const startRaw = String(item.time_start || item.jam_mulai || '07:30').slice(0, 5).replace(':', '.');
-                    const endRaw = String(item.time_end || item.jam_selesai || '08:15').slice(0, 5).replace(':', '.');
-                    const timeRange = `${startRaw} - ${endRaw}`;
-                    const subjectName = item.subject?.name || item.subject_name || item.name || item.nama_mapel || item.mata_pelajaran?.nama || 'Mata Pelajaran';
-                    const activeClassName = getSafeStudentClassName(activeStudent);
-                    const roomName = item.room || item.ruangan || item.nama_ruangan || (item.kelas?.nama_kelas ? `Kelas ${item.kelas.nama_kelas}` : (activeClassName ? `Ruang ${activeClassName}` : 'Ruang Kelas'));
+                  <View style={styles.schedRoadmapContainer}>
+                    {todayScheduleList.slice(0, 3).map((item: any, sIdx: number, arr: any[]) => {
+                      const theme = SCHEDULE_ROADMAP_THEMES[sIdx % SCHEDULE_ROADMAP_THEMES.length];
+                      const isLast = sIdx === arr.length - 1;
+                      const startRaw = String(item.time_start || item.jam_mulai || '07:30').slice(0, 5).replace(':', '.');
+                      const endRaw = String(item.time_end || item.jam_selesai || '08:15').slice(0, 5).replace(':', '.');
+                      const timeRange = `${startRaw} - ${endRaw}`;
+                      const subjectName = item.subject?.name || item.subject_name || item.name || item.nama_mapel || item.mata_pelajaran?.nama || 'Mata Pelajaran';
+                      const activeClassName = getSafeStudentClassName(activeStudent);
+                      const rawRoom = item.room || item.ruangan || item.nama_ruangan || (item.kelas?.nama_kelas ? `Kelas ${item.kelas.nama_kelas}` : (activeClassName ? `Ruang ${activeClassName}` : 'Ruang Kelas'));
+                      const roomName = rawRoom.startsWith('Ruang') || rawRoom.startsWith('Kelas') ? rawRoom : `Ruang ${rawRoom}`;
+                      const teacherName = item.teacher?.name || item.guru || '';
 
-                    return (
-                      <TouchableOpacity
-                        key={`today-sched-card-${item.id || sIdx}`}
-                        activeOpacity={0.8}
-                        onPress={() => handleChildPortalMenuClick('Jadwal')}
-                        style={styles.parentSchedCard}
-                      >
-                        <View style={styles.parentSchedIconBox}>
-                          <MaterialCommunityIcons name="book-open-page-variant" size={26} color="#047857" />
+                      return (
+                        <View key={`today-sched-card-${item.id || sIdx}`} style={styles.schedRoadmapRow}>
+                          <View style={styles.schedRoadmapRail}>
+                            <View
+                              style={[
+                                styles.schedRoadmapNode,
+                                {
+                                  backgroundColor: theme.accent,
+                                  borderColor: theme.pillBg,
+                                },
+                              ]}
+                            >
+                              <Text style={styles.schedRoadmapNodeText}>{sIdx + 1}</Text>
+                            </View>
+                            {!isLast && (
+                              <View
+                                style={[
+                                  styles.schedRoadmapLine,
+                                  { backgroundColor: theme.border },
+                                ]}
+                              />
+                            )}
+                          </View>
+
+                          <TouchableOpacity
+                            activeOpacity={0.82}
+                            onPress={() => handleChildPortalMenuClick('Jadwal')}
+                            style={[
+                              styles.schedRoadmapCard,
+                              {
+                                borderColor: theme.border,
+                                borderLeftColor: theme.accent,
+                                marginBottom: isLast ? 0 : 10,
+                              },
+                            ]}
+                          >
+                            <View style={styles.schedRoadmapTopRow}>
+                              <View style={[styles.schedRoadmapTimePill, { backgroundColor: theme.pillBg }]}>
+                                <MaterialCommunityIcons name="clock-outline" size={12} color={theme.text} />
+                                <Text style={[styles.schedRoadmapTimeText, { color: theme.text }]}>{timeRange}</Text>
+                              </View>
+                              <View style={[styles.schedRoadmapTagPill, { backgroundColor: theme.bg, borderColor: theme.border }]}>
+                                <Text style={[styles.schedRoadmapTagText, { color: theme.text }]} numberOfLines={1}>
+                                  {roomName}
+                                </Text>
+                              </View>
+                            </View>
+
+                            <Text style={styles.schedRoadmapSubject} numberOfLines={1}>
+                              {subjectName}
+                            </Text>
+
+                            <View style={styles.schedRoadmapMetaRow}>
+                              <MaterialCommunityIcons
+                                name={teacherName ? 'account-tie-outline' : 'book-open-page-variant-outline'}
+                                size={13}
+                                color={theme.accent}
+                              />
+                              <Text style={styles.schedRoadmapMetaText} numberOfLines={1}>
+                                {teacherName ? `${teacherName} · ${roomName}` : roomName}
+                              </Text>
+                            </View>
+                          </TouchableOpacity>
                         </View>
-                        <View style={{ flex: 1, marginLeft: 14 }}>
-                          <Text style={styles.parentSchedTime}>{timeRange}</Text>
-                          <Text style={styles.parentSchedSubject} numberOfLines={1}>{subjectName}</Text>
-                          <Text style={styles.parentSchedRoom} numberOfLines={1}>{roomName.startsWith('Ruang') || roomName.startsWith('Kelas') ? roomName : `Ruang ${roomName}`}</Text>
-                        </View>
-                      </TouchableOpacity>
-                    );
-                  })
+                      );
+                    })}
+                  </View>
                 ) : (
                   <View style={styles.parentSchedEmptyCard}>
                     <View style={styles.parentSchedEmptyIconBox}>
@@ -5603,70 +5752,89 @@ export default function HomeScreen({ navigation, route }: any) {
                       style={styles.homeWidgetScrollArea}
                       contentContainerStyle={styles.homeWidgetListScrollContent}
                     >
-                      {todayItems.map((s: any, i: number) => {
+                      {todayItems.map((s: any, i: number, arr: any[]) => {
+                        const theme = SCHEDULE_ROADMAP_THEMES[i % SCHEDULE_ROADMAP_THEMES.length];
+                        const isLast = i === arr.length - 1;
                         const isOngoing = Boolean(s.is_ongoing);
                         const subjectTitle = s.subject?.name ?? s.mata_pelajaran ?? 'Mata Pelajaran';
                         const timeStr = `${String(s.time_start ?? '').slice(0, 5)} - ${String(s.time_end ?? '').slice(0, 5)}`;
                         const teacherRoom = [s.teacher?.name || s.guru, s.ruangan || s.room].filter(Boolean).join(' · ') || 'KBM Reguler';
 
                         return (
-                          <TouchableOpacity
-                            key={`sched-item-${s.id ?? i}`}
-                            activeOpacity={0.78}
-                            style={[
-                              styles.homeWidgetListItem,
-                              isOngoing ? styles.homeWidgetListItemOngoing : styles.homeWidgetListItemIndigo,
-                            ]}
-                            onPress={() => setShowJadwalModal(true)}
-                          >
-                            <View style={[
-                              styles.homeWidgetListIconBox,
-                              { backgroundColor: isOngoing ? '#059669' : '#4F46E5' }
-                            ]}>
-                              <MaterialCommunityIcons
-                                name={isOngoing ? "play-circle" : "clock-time-four-outline"}
-                                size={18}
-                                color="#FFFFFF"
-                              />
+                          <View key={`sched-item-${s.id ?? i}`} style={styles.schedRoadmapRow}>
+                            <View style={styles.schedRoadmapRail}>
+                              <View
+                                style={[
+                                  styles.schedRoadmapNode,
+                                  {
+                                    backgroundColor: theme.accent,
+                                    borderColor: theme.pillBg,
+                                  },
+                                ]}
+                              >
+                                <Text style={styles.schedRoadmapNodeText}>{i + 1}</Text>
+                              </View>
+                              {!isLast && (
+                                <View
+                                  style={[
+                                    styles.schedRoadmapLine,
+                                    { backgroundColor: theme.border },
+                                  ]}
+                                />
+                              )}
                             </View>
-                            <View style={styles.homeWidgetListContent}>
-                              <View style={styles.homeWidgetListHeaderRow}>
-                                <Text numberOfLines={1} style={[styles.homeWidgetListLabel, { color: isOngoing ? '#047857' : '#4338CA' }]}>
-                                  {timeStr}
-                                </Text>
+
+                            <TouchableOpacity
+                              activeOpacity={0.8}
+                              style={[
+                                styles.schedRoadmapCard,
+                                {
+                                  borderColor: theme.border,
+                                  borderLeftColor: theme.accent,
+                                  marginBottom: isLast ? 0 : 10,
+                                },
+                              ]}
+                              onPress={() => setShowJadwalModal(true)}
+                            >
+                              <View style={styles.schedRoadmapTopRow}>
+                                <View style={[styles.schedRoadmapTimePill, { backgroundColor: theme.pillBg }]}>
+                                  <MaterialCommunityIcons
+                                    name={isOngoing ? 'play-circle' : 'clock-time-four-outline'}
+                                    size={12}
+                                    color={theme.text}
+                                  />
+                                  <Text numberOfLines={1} style={[styles.schedRoadmapTimeText, { color: theme.text }]}>
+                                    {timeStr}
+                                  </Text>
+                                </View>
                                 {isOngoing ? (
-                                  <View style={[styles.homeWidgetListTag, { backgroundColor: '#DCFCE7' }]}>
+                                  <View style={[styles.schedRoadmapTagPill, { backgroundColor: '#DCFCE7', borderColor: '#86EFAC' }]}>
                                     <View style={styles.homeLivePulseDotSmall} />
-                                    <Text numberOfLines={1} style={[styles.homeWidgetListTagText, { color: '#047857' }]}>
-                                      Sedang Berlangsung
+                                    <Text numberOfLines={1} style={[styles.schedRoadmapTagText, { color: '#047857' }]}>
+                                      Berlangsung
                                     </Text>
                                   </View>
                                 ) : Boolean(s.ruangan || s.room) && (
-                                  <View style={[styles.homeWidgetListTag, { backgroundColor: '#EEF2FF' }]}>
-                                    <Text numberOfLines={1} style={[styles.homeWidgetListTagText, { color: '#4338CA' }]}>
+                                  <View style={[styles.schedRoadmapTagPill, { backgroundColor: theme.bg, borderColor: theme.border }]}>
+                                    <Text numberOfLines={1} style={[styles.schedRoadmapTagText, { color: theme.text }]}>
                                       {s.ruangan || s.room}
                                     </Text>
                                   </View>
                                 )}
                               </View>
-                              <Text numberOfLines={1} style={styles.homeWidgetListTitle}>
+
+                              <Text numberOfLines={1} style={styles.schedRoadmapSubject}>
                                 {subjectTitle}
                               </Text>
-                              <Text numberOfLines={1} style={[styles.homeWidgetListSubText, { color: isOngoing ? '#047857' : '#6366F1' }]}>
-                                {teacherRoom}
-                              </Text>
-                            </View>
-                            <View style={[
-                              styles.homeWidgetListActionBtn,
-                              { backgroundColor: isOngoing ? '#DCFCE7' : '#EEF2FF' }
-                            ]}>
-                              <MaterialCommunityIcons
-                                name="chevron-right"
-                                size={18}
-                                color={isOngoing ? '#059669' : '#4F46E5'}
-                              />
-                            </View>
-                          </TouchableOpacity>
+
+                              <View style={styles.schedRoadmapMetaRow}>
+                                <MaterialCommunityIcons name="account-tie-outline" size={13} color={theme.accent} />
+                                <Text numberOfLines={1} style={styles.schedRoadmapMetaText}>
+                                  {teacherRoom}
+                                </Text>
+                              </View>
+                            </TouchableOpacity>
+                          </View>
                         );
                       })}
                     </ScrollView>
@@ -9051,6 +9219,16 @@ export default function HomeScreen({ navigation, route }: any) {
               <View style={{ paddingVertical: 40, alignItems: 'center' }}>
                 <Text style={{ fontSize: 14, color: '#047857', fontWeight: '600' }}>Tidak ada data anak terhubung.</Text>
               </View>
+            ) : loadingChildGates ? (
+              <View style={{ paddingVertical: 56, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+                <ActivityIndicator size="large" color="#059669" />
+                <Text style={{ fontSize: 14, color: '#047857', fontWeight: '700' }}>
+                  Memeriksa status tagihan & NIS SIPDEI...
+                </Text>
+                <Text style={{ fontSize: 12, color: '#64748B', fontWeight: '500', textAlign: 'center', paddingHorizontal: 24 }}>
+                  Mohon tunggu sebentar hingga data status pembayaran seluruh ananda selesai dimuat.
+                </Text>
+              </View>
             ) : (
               parentChildren.map((child: any, cIdx: number) => {
                 const isSelected = cIdx === activeChildIndex;
@@ -9063,6 +9241,13 @@ export default function HomeScreen({ navigation, route }: any) {
                 const childUnit = child.unit_name || child.education_unit?.name || 'Sekolah';
                 const childClassName = getSafeStudentClassName(child) || '-';
                 const childNis = child.nis || child.student_nis || '-';
+                const childGate = (childId ? gatesByStudent[String(childId)] : null) || child?.portal_gate || null;
+                const isChildLocked = Boolean(childGate && childGate.allowed === false);
+                const isNisMissing =
+                  isChildLocked &&
+                  ['CHILD_NIS_NOT_FOUND', 'CHILD_NIS_AMBIGUOUS', 'NIS_NOT_FOUND', 'AMBIGUOUS_NIS'].includes(
+                    String(childGate?.gate_code || childGate?.sipdei_status || '').toUpperCase()
+                  );
 
                 // Warna tema bergantian sesuai 4 palet harmonis pada Layanan Sekolah (Tanpa Garis Hitam)
                 const SERVICE_THEMES = [
@@ -9110,21 +9295,39 @@ export default function HomeScreen({ navigation, route }: any) {
                     key={`child-select-card-${cIdx}-${String(childId || cIdx)}`}
                     activeOpacity={0.88}
                     style={{
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: isChildLocked ? '#FFF1F2' : '#FFFFFF',
                       borderRadius: 22,
                       padding: 16,
                       marginBottom: 14,
                       flexDirection: 'row',
                       alignItems: 'center',
                       borderWidth: 1.5,
-                      borderColor: isSelected ? cardTheme.activeBorder : cardTheme.border,
-                      shadowColor: cardTheme.shadow,
+                      borderColor: isChildLocked
+                        ? '#FB7185'
+                        : isSelected
+                        ? cardTheme.activeBorder
+                        : cardTheme.border,
+                      shadowColor: isChildLocked ? '#E11D48' : cardTheme.shadow,
                       shadowOffset: { width: 0, height: 3 },
-                      shadowOpacity: isSelected ? 0.16 : 0.06,
+                      shadowOpacity: isChildLocked ? 0.14 : isSelected ? 0.16 : 0.06,
                       shadowRadius: 8,
-                      elevation: isSelected ? 3 : 1.5,
+                      elevation: isChildLocked ? 2.5 : isSelected ? 3 : 1.5,
                     }}
                     onPress={() => {
+                      if (isChildLocked) {
+                        setShowChildSelectorModal(false);
+                        setTimeout(() => {
+                          checkPortalGateAccess(
+                            'Jadwal',
+                            childId,
+                            childGate,
+                            navigation,
+                            () => setShowChildSelectorModal(false),
+                            () => setShowChildSelectorModal(true)
+                          );
+                        }, 220);
+                        return;
+                      }
                       if (childId) {
                         useActiveChildStore.getState().setActiveChildId(childId);
                         setSelectedPortalChild(parentChildren[cIdx]);
@@ -9142,69 +9345,125 @@ export default function HomeScreen({ navigation, route }: any) {
                         width: 64,
                         height: 64,
                         borderRadius: 32,
-                        backgroundColor: cardTheme.avatarBg,
+                        backgroundColor: isChildLocked ? '#FFE4E6' : cardTheme.avatarBg,
                         alignItems: 'center',
                         justifyContent: 'center',
                         overflow: 'hidden',
                         borderWidth: 2,
-                        borderColor: isSelected ? cardTheme.activeBorder : cardTheme.border,
+                        borderColor: isChildLocked
+                          ? '#E11D48'
+                          : isSelected
+                          ? cardTheme.activeBorder
+                          : cardTheme.border,
                       }}
                     >
                       <Image
                         source={photoUri ? { uri: String(photoUri) } : defaultAvatar}
-                        style={{ width: '100%', height: '100%' }}
+                        style={{ width: '100%', height: '100%', opacity: isChildLocked ? 0.72 : 1 }}
                         resizeMode="cover"
                       />
                     </View>
 
-                    {/* Informasi Siswa (Nama Hijau Zamrud, Lencana Unit & Kelas Berwarna) */}
+                    {/* Informasi Siswa (Nama Hijau Zamrud / Merah Rose saat Terkunci, Lencana Locked) */}
                     <View style={{ flex: 1, marginLeft: 14, marginRight: 8 }}>
-                      <Text
-                        style={{
-                          fontSize: 16,
-                          fontWeight: '800',
-                          color: '#004D32',
-                          marginBottom: 4,
-                        }}
-                        numberOfLines={1}
-                      >
-                        {childName}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                        <Text
+                          style={{
+                            flexShrink: 1,
+                            fontSize: 16,
+                            fontWeight: '800',
+                            color: isChildLocked ? '#881337' : '#004D32',
+                          }}
+                          numberOfLines={1}
+                        >
+                          {childName}
+                        </Text>
+                        {isChildLocked && (
+                          <View
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 3,
+                              backgroundColor: '#FFE4E6',
+                              borderWidth: 1,
+                              borderColor: '#FDA4AF',
+                              paddingHorizontal: 7,
+                              paddingVertical: 2,
+                              borderRadius: 999,
+                            }}
+                          >
+                            <MaterialCommunityIcons name="lock" size={11} color="#E11D48" />
+                            <Text
+                              style={{
+                                fontSize: 10,
+                                fontWeight: '800',
+                                color: '#E11D48',
+                                letterSpacing: 0.2,
+                              }}
+                            >
+                              Locked
+                            </Text>
+                          </View>
+                        )}
+                      </View>
                       <Text
                         style={{
                           fontSize: 13,
                           fontWeight: '600',
-                          color: '#047857',
+                          color: isChildLocked ? '#BE123C' : '#047857',
                           marginBottom: 3,
                         }}
                         numberOfLines={1}
                       >
                         {childUnit} | Kelas {childClassName}
                       </Text>
-                      <Text style={{ fontSize: 11.5, color: '#059669', fontWeight: '600' }}>
-                        NIS: {childNis}
+                      <Text
+                        style={{
+                          fontSize: 11.5,
+                          color: isChildLocked ? '#E11D48' : '#059669',
+                          fontWeight: '700',
+                        }}
+                        numberOfLines={1}
+                      >
+                        {isChildLocked
+                          ? isNisMissing
+                            ? `NIS: ${childNis} · Belum terdaftar SIPDEI`
+                            : `NIS: ${childNis} · Ada tagihan belum lunas`
+                          : `NIS: ${childNis}`}
                       </Text>
                     </View>
 
-                    {/* Tombol Chevron Bulat */}
+                    {/* Tombol Lock / Chevron Bulat */}
                     <View
                       style={{
                         width: 38,
                         height: 38,
                         borderRadius: 19,
-                        backgroundColor: isSelected ? cardTheme.activeBorder : cardTheme.avatarBg,
+                        backgroundColor: isChildLocked
+                          ? '#E11D48'
+                          : isSelected
+                          ? cardTheme.activeBorder
+                          : cardTheme.avatarBg,
                         borderWidth: 1,
-                        borderColor: isSelected ? cardTheme.activeBorder : cardTheme.border,
+                        borderColor: isChildLocked
+                          ? '#E11D48'
+                          : isSelected
+                          ? cardTheme.activeBorder
+                          : cardTheme.border,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        shadowColor: cardTheme.shadow,
+                        shadowColor: isChildLocked ? '#E11D48' : cardTheme.shadow,
                         shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: isSelected ? 0.2 : 0.08,
+                        shadowOpacity: isChildLocked || isSelected ? 0.2 : 0.08,
                         shadowRadius: 4,
                         elevation: 2,
                       }}
                     >
-                      <MaterialCommunityIcons name="chevron-right" size={22} color={isSelected ? '#FFFFFF' : cardTheme.accent} />
+                      <MaterialCommunityIcons
+                        name={isChildLocked ? 'lock' : 'chevron-right'}
+                        size={isChildLocked ? 19 : 22}
+                        color={isChildLocked || isSelected ? '#FFFFFF' : cardTheme.accent}
+                      />
                     </View>
                   </TouchableOpacity>
                 );
@@ -9212,6 +9471,7 @@ export default function HomeScreen({ navigation, route }: any) {
             )}
 
             {/* Tombol Tambah Data Anak (Sesuai Mockup) */}
+            {!loadingChildGates && (
             <TouchableOpacity
               activeOpacity={0.85}
               style={{
@@ -9285,6 +9545,7 @@ export default function HomeScreen({ navigation, route }: any) {
                 </Text>
               </View>
             </TouchableOpacity>
+            )}
           </ScrollView>
         </View>
       </Modal>
@@ -10405,199 +10666,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.9)',
   },
   stickyChildChipText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#A7F3D0',
-  },
-  stickyChildChipTextActive: {
-    color: '#064E3B',
-  },
-  // ─── Compact Info Strip (Guru / Staff / dll) ───
-  stickyCompactInfoStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: 12,
-    marginBottom: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.10)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
-  },
-  stickyCompactAvatarWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.8)',
-    overflow: 'hidden',
-    backgroundColor: '#FFFFFF',
-  },
-  stickyCompactAvatarImg: {
-    width: '100%',
-    height: '100%',
-  },
-  stickyCompactTextCol: {
-    flex: 1,
-    marginLeft: 10,
-  },
-  stickyCompactName: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: -0.2,
-  },
-  stickyCompactRole: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#A7F3D0',
-    marginTop: 1,
-  },
-  stickyCompactProfileBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Bottom divider glassmorphism
-  stickyBottomDivider: {
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    marginHorizontal: 0,
-  },
-  // ─── Preserved legacy styles (used elsewhere) ───
-  stickyHeaderContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 2,
-    paddingBottom: 16,
-  },
-  stickyUserRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 12,
-  },
-  stickyAvatarWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.95)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  stickyAvatarImg: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 10,
-  },
-  stickyTextCol: {
-    marginLeft: 10,
-    flex: 1,
-    justifyContent: 'center',
-  },
-  stickyRoleTagText: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    color: '#A7F3D0',
-    letterSpacing: 0.2,
-    marginBottom: 1,
-    ...textShadowStyle('rgba(0, 0, 0, 0.3)', 0, 1, 2),
-  },
-  stickyUserName: {
-    fontSize: 14.5,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: -0.2,
-    ...textShadowStyle('rgba(0, 0, 0, 0.35)', 0, 1, 3),
-  },
-  stickyBellBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.9)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  extendedHeaderGradient: {
-    paddingBottom: 4,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  headerMosqueBgImage: {
-    height: '150%',
-    transform: [{ translateY: -110 }],
-  },
-  // Varian untuk sticky: tampilkan bagian foto yang lebih terang (langit +
-  // gedung) agar area bawah sticky tidak terlihat seperti bayangan hijau tua.
-  stickyMosqueBgImage: {
-    height: '150%',
-    transform: [{ translateY: -40 }],
-  },
-  headerProfileRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    zIndex: 1,
-  },
-  headerBrandSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 8,
-  },
-  headerLogoOuter: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.95)',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 3,
-    overflow: 'hidden',
-  },
-  headerLogoImg: {
-    width: 34,
-    height: 34,
-  },
-  headerBrandTextCol: {
-    marginLeft: 8,
-    flex: 1,
-    justifyContent: 'center',
-  },
-  headerWelcomeText: {
-    fontSize: 11,
     fontWeight: '700',
     color: '#DEF7EC',
     letterSpacing: 0.2,
@@ -15162,6 +15230,149 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '700',
     color: '#047857',
+  },
+  stickyMosqueBgImage: {
+    opacity: 0.28,
+  },
+  extendedHeaderGradient: {
+    position: 'relative',
+    overflow: 'hidden',
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+    backgroundColor: '#18A165',
+  },
+  headerMosqueBgImage: {
+    opacity: 0.28,
+  },
+  headerProfileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  headerBrandSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 10,
+  },
+  headerLogoOuter: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 4,
+  },
+  headerLogoImg: {
+    width: '100%',
+    height: '100%',
+  },
+  headerBrandTextCol: {
+    flex: 1,
+  },
+  headerWelcomeText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#D1FAE5',
+  },
+  schedRoadmapContainer: {
+    marginHorizontal: 16,
+    marginBottom: 8,
+  },
+  schedRoadmapRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  schedRoadmapRail: {
+    width: 30,
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  schedRoadmapNode: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 10,
+  },
+  schedRoadmapNodeText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  schedRoadmapLine: {
+    width: 2.5,
+    flex: 1,
+    marginVertical: 4,
+    borderRadius: 2,
+  },
+  schedRoadmapCard: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    borderWidth: 1.5,
+    borderLeftWidth: 4,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 1.5,
+  },
+  schedRoadmapTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  schedRoadmapTimePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  schedRoadmapTimeText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  schedRoadmapTagPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    borderWidth: 1,
+    maxWidth: 130,
+  },
+  schedRoadmapTagText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+  },
+  schedRoadmapSubject: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#0F172A',
+    marginTop: 6,
+  },
+  schedRoadmapMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 4,
+  },
+  schedRoadmapMetaText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#64748B',
+    flex: 1,
   },
   parentSchedCard: {
     marginHorizontal: 16,

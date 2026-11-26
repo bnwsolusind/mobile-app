@@ -26,6 +26,11 @@ import { useChatBadgeStore } from '../stores/chatBadgeStore';
 import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
 import { useNavigationHistoryStore } from '../stores/navigationHistoryStore';
 import { useActiveChildStore } from '../stores/activeChildStore';
+import {
+  checkPortalGateAccess,
+  isGateExemptRoute,
+  usePortalGateStore,
+} from '../stores/portalGateStore';
 import { appHaptics } from '../utils/haptics';
 import {
   getProfileImageUrl,
@@ -107,16 +112,16 @@ function ModuleHeader({
   const activeChildId = useActiveChildStore((state) => state.activeChildId);
   const setActiveChildId = useActiveChildStore((state) => state.setActiveChildId);
 
-  // Sinkronkan ke activeChildId jika dari route params berbeda
+  // Sinkronkan ke activeChildId hanya saat route params berubah dari navigasi
   useEffect(() => {
     const routeChildId = route?.params?.child_id || route?.params?.student_id;
-    if (routeChildId && String(routeChildId) !== String(activeChildId)) {
+    if (routeChildId) {
       setActiveChildId(String(routeChildId));
     }
-  }, [route?.params?.child_id, route?.params?.student_id, activeChildId, setActiveChildId]);
+  }, [route?.params?.child_id, route?.params?.student_id, setActiveChildId]);
 
   // Active student calculation
-  const targetId = route?.params?.child_id || route?.params?.student_id || activeChildId;
+  const targetId = activeChildId || route?.params?.child_id || route?.params?.student_id;
   const activeStudent: any = useMemo(() => {
     if (children && children.length > 0) {
       if (targetId) {
@@ -131,6 +136,7 @@ function ModuleHeader({
   }, [children, targetId, user]);
 
   const studentName = activeStudent?.name || activeStudent?.full_name || activeStudent?.nama_lengkap || user?.name || 'Siswa';
+  const gatesByStudent = usePortalGateStore((state) => state.gatesByStudent);
   const isGirl = isGirlStudent(activeStudent || user);
   const defaultAvatar = isGirl ? DEFAULT_STUDENT_GIRL_AVATAR : DEFAULT_STUDENT_BOY_AVATAR;
   const avatarUrl = getProfileImageUrl(activeStudent);
@@ -291,26 +297,55 @@ function ModuleHeader({
                         const childIdStr = String(child.id || child.student_id);
                         const isSelected = childIdStr === String(activeChildId);
                         const shortName = (child.name || child.full_name || 'Ananda').split(' ')[0];
+                        const childGate = gatesByStudent[childIdStr] || child?.portal_gate || null;
+                        const routeName = String(route?.name || 'Jadwal');
+                        const isChildLocked =
+                          !isGateExemptRoute(routeName) &&
+                          Boolean(childGate && childGate.allowed === false);
+
                         return (
                           <TouchableOpacity
                             key={childIdStr}
                             activeOpacity={0.75}
-                            onPress={() => setActiveChildId(childIdStr)}
+                            onPress={() => {
+                              if (isChildLocked) {
+                                checkPortalGateAccess(routeName, childIdStr, childGate, navigation);
+                                return;
+                              }
+                              setActiveChildId(childIdStr);
+                              try {
+                                navigation?.setParams?.({
+                                  child_id: childIdStr,
+                                  student_id: childIdStr,
+                                });
+                              } catch {}
+                            }}
                             style={[
                               moduleHeaderStyles.childChip,
-                              isSelected && moduleHeaderStyles.childChipActive,
+                              isSelected && !isChildLocked && moduleHeaderStyles.childChipActive,
+                              isChildLocked && {
+                                backgroundColor: '#FFF1F2',
+                                borderColor: '#FB7185',
+                              },
                             ]}
                           >
                             <MaterialCommunityIcons
-                              name={isSelected ? 'check-circle' : 'account-circle-outline'}
+                              name={
+                                isChildLocked
+                                  ? 'lock'
+                                  : isSelected
+                                  ? 'check-circle'
+                                  : 'account-circle-outline'
+                              }
                               size={13}
-                              color={isSelected ? '#FFFFFF' : '#64748B'}
+                              color={isChildLocked ? '#E11D48' : isSelected ? '#FFFFFF' : '#64748B'}
                               style={{ marginRight: 4 }}
                             />
                             <Text
                               style={[
                                 moduleHeaderStyles.childChipText,
-                                isSelected && moduleHeaderStyles.childChipTextActive,
+                                isSelected && !isChildLocked && moduleHeaderStyles.childChipTextActive,
+                                isChildLocked && { color: '#E11D48', fontWeight: '800' },
                               ]}
                             >
                               {shortName}

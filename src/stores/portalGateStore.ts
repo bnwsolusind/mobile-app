@@ -1,5 +1,5 @@
-import { Alert } from 'react-native';
 import { create } from 'zustand';
+import { appFeedback } from './feedbackStore';
 
 export interface PortalGateState {
   allowed: boolean;
@@ -70,7 +70,8 @@ export const checkPortalGateAccess = (
   studentId?: string | number | null,
   fallbackGate?: PortalGateState | null,
   navigation?: any,
-  onNavigateToBills?: () => void
+  onNavigateToBills?: () => void,
+  onDismiss?: () => void
 ): boolean => {
   if (isGateExemptRoute(route)) {
     return true;
@@ -96,7 +97,12 @@ export const checkPortalGateAccess = (
       gate.message ||
       gate.reason ||
       'NIS siswa tidak terdaftar di sistem SIPDEI. Menu siswa terkunci, harap menghubungi Admin Sekolah.';
-    Alert.alert('Menu Siswa Terkunci', nisMsg, [{ text: 'Tutup', style: 'cancel' }]);
+    appFeedback.warning('Menu Siswa Terkunci', nisMsg, {
+      itemName: gate.student?.full_name,
+      category: 'Verifikasi NIS SIPDEI',
+      actionLabel: 'Tutup',
+      onClose: onDismiss,
+    });
     return false;
   }
 
@@ -105,27 +111,38 @@ export const checkPortalGateAccess = (
     gate.reason ||
     'Tolong lakukan pembayaran yang tertunggak terlebih dahulu untuk membuka akses menu siswa.';
 
-  Alert.alert('Pembayaran Tertunggak', msg, [
-    { text: 'Tutup', style: 'cancel' },
-    {
-      text: 'Lihat Tagihan',
-      onPress: () => {
-        onNavigateToBills?.();
-        if (navigation) {
-          navigation.navigate(
-            'Tagihan',
-            studentId
-              ? {
-                  child_id: String(studentId),
-                  student_id: String(studentId),
-                  single_child_only: true,
-                }
-              : undefined
-          );
-        }
-      },
+  let didConfirm = false;
+  appFeedback.show({
+    type: 'confirm',
+    title: 'Pembayaran Tertunggak',
+    message: msg,
+    itemName: gate.student?.full_name,
+    category: gate.current_period ? `Tagihan Periode ${gate.current_period}` : 'Tagihan SPP',
+    confirmText: 'Lihat Tagihan',
+    cancelText: 'Tutup',
+    isDestructive: false,
+    onConfirm: () => {
+      didConfirm = true;
+      onNavigateToBills?.();
+      if (navigation) {
+        navigation.navigate(
+          'Tagihan',
+          studentId
+            ? {
+                child_id: String(studentId),
+                student_id: String(studentId),
+                single_child_only: true,
+              }
+            : undefined
+        );
+      }
     },
-  ]);
+    onClose: () => {
+      if (!didConfirm) {
+        onDismiss?.();
+      }
+    },
+  });
 
   return false;
 };

@@ -136,15 +136,24 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
 
   const handleMenuPress = (item: StudentMenuItem) => {
     const studentId = student?.id || student?.student_id;
-    if (
-      !checkPortalGateAccess(
-        item.route,
-        studentId,
-        student?.portal_gate,
-        navigation,
-        onClose
-      )
-    ) {
+    const currentGate =
+      (studentId ? usePortalGateStore.getState().getGate(studentId) : null) ||
+      student?.portal_gate ||
+      null;
+    const isLocked =
+      !isGateExemptRoute(item.route) && Boolean(currentGate && currentGate.allowed === false);
+
+    if (isLocked) {
+      onClose();
+      setTimeout(() => {
+        checkPortalGateAccess(
+          item.route,
+          studentId,
+          student?.portal_gate,
+          navigation,
+          onClose
+        );
+      }, 220);
       return;
     }
 
