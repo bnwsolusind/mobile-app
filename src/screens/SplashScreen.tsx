@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
 
 const PARENT_HOME_BG = require('../../assets/parent_home_bg.jpg');
+const DEFAULT_SPLASH_LOGO = require('../../assets/launcher_source.png');
 
 interface SplashScreenProps {
   onFinish?: () => void;
@@ -102,7 +103,11 @@ export default function SplashScreen({ onFinish, duration = 1600 }: SplashScreen
         {/* White Rounded Card with Yayasan Dar el-Iman Logo (Matching native splash icon) */}
         <View style={styles.logoCardOuter}>
           <Image
-            source={require('../../assets/launcher_source.png')}
+            source={
+              config?.branding?.logo_url || config?.branding?.fallback_logo_url
+                ? { uri: config?.branding?.logo_url || config?.branding?.fallback_logo_url || '' }
+                : DEFAULT_SPLASH_LOGO
+            }
             style={styles.logoImage}
             resizeMode="contain"
           />
