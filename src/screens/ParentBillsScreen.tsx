@@ -81,7 +81,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
   const [paymentInfo, setPaymentInfo] = useState<any>(null);
   const [filter, setFilter] = useState<'all' | 'unpaid' | 'paid'>('all');
   const [showAllMonths, setShowAllMonths] = useState(false);
-  const [showTotalItemsModal, setShowTotalItemsModal] = useState(false);
+  const [billsDetailMode, setBillsDetailMode] = useState<'all' | 'paid' | 'unpaid' | null>(null);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -348,7 +348,29 @@ export default function ParentBillsScreen({ route, navigation }: any) {
     }
   };
 
-  // Financial Stats calculation
+  const currentPeriodKey = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }, []);
+
+  const getBillPeriodKey = useCallback((b: any): string => {
+    const bulan = String(b?.metadata?.bulan_tagihan || '').trim();
+    if (/^\d{4}-\d{2}$/.test(bulan)) return bulan;
+    const due = String(b?.due_date || '').trim();
+    if (/^\d{4}-\d{2}/.test(due)) return due.slice(0, 7);
+    return '';
+  }, []);
+
+  const eligibleBills = useMemo(() => {
+    return bills.filter((b) => {
+      const isPaid = String(b.status || '').toUpperCase() === 'PAID';
+      if (isPaid) return true;
+      const pk = getBillPeriodKey(b);
+      return !pk || pk <= currentPeriodKey;
+    });
+  }, [bills, currentPeriodKey, getBillPeriodKey]);
+
+  // Financial Stats calculation (exclude future months for unpaid)
   const stats = useMemo(() => {
     let totalNominal = 0;
     let paidNominal = 0;
@@ -356,7 +378,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
     let countPaid = 0;
     let countUnpaid = 0;
 
-    bills.forEach((b) => {
+    eligibleBills.forEach((b) => {
       const amt = Number(b.amount || 0);
       totalNominal += amt;
       if (String(b.status).toUpperCase() === 'PAID') {
@@ -373,14 +395,9 @@ export default function ParentBillsScreen({ route, navigation }: any) {
       unpaidNominal,
       countPaid,
       countUnpaid,
-      totalCount: bills.length,
+      totalCount: eligibleBills.length,
     };
-  }, [bills]);
-
-  const currentPeriodKey = useMemo(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  }, []);
+  }, [eligibleBills]);
 
   const isCurrentMonthBill = useCallback(
     (b: any) => {
@@ -395,7 +412,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
 
   // Filtered bills (default: bulan berjalan di atas; toggle untuk lihat semua/bulan lainnya)
   const filteredBills = useMemo(() => {
-    const base = bills.filter((b) => {
+    const base = eligibleBills.filter((b) => {
       const status = String(b.status || 'UNPAID').toUpperCase();
       const title = String(b.title || '').toLowerCase();
       const category = String(b.fee_category?.name || '').toLowerCase();
@@ -419,7 +436,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
       const bCur = isCurrentMonthBill(b) ? 0 : 1;
       return aCur - bCur;
     });
-  }, [bills, filter, search, showAllMonths, isCurrentMonthBill]);
+  }, [eligibleBills, filter, search, showAllMonths, isCurrentMonthBill]);
 
   if (!canAccessBilling(user, mobileConfig)) {
     return (
@@ -609,7 +626,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                 {/* Total Tagihan (tanpa nominal, ketuk untuk rincian item) */}
                 <TouchableOpacity
                   activeOpacity={0.8}
-                  onPress={() => setShowTotalItemsModal(true)}
+                  onPress={() => setBillsDetailMode('all')}
                   style={[styles.statCard, { backgroundColor: '#FFFFFF', borderColor: '#A7F3D0' }]}
                 >
                   <View style={styles.statIconBadgeGreen}>
@@ -623,7 +640,11 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                 </TouchableOpacity>
 
                 {/* Sudah Lunas */}
-                <View style={[styles.statCard, { backgroundColor: '#FFFFFF', borderColor: '#BFDBFE' }]}>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => setBillsDetailMode('paid')}
+                  style={[styles.statCard, { backgroundColor: '#FFFFFF', borderColor: '#BFDBFE' }]}
+                >
                   <View style={styles.statIconBadgeBlue}>
                     <MaterialCommunityIcons name="check-circle-outline" size={16} color="#1D4ED8" />
                   </View>
@@ -632,12 +653,16 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                     {formatRupiah(stats.paidNominal)}
                   </Text>
                   <Text style={[styles.statCountText, { color: '#2563EB' }]}>
-                    {stats.countPaid} tagihan lunas
+                    {stats.countPaid} lunas • Rincian
                   </Text>
-                </View>
+                </TouchableOpacity>
 
                 {/* Sisa Belum Lunas */}
-                <View style={[styles.statCard, { backgroundColor: '#FFFFFF', borderColor: '#FDE68A' }]}>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => setBillsDetailMode('unpaid')}
+                  style={[styles.statCard, { backgroundColor: '#FFFFFF', borderColor: '#FDE68A' }]}
+                >
                   <View style={styles.statIconBadgeAmber}>
                     <MaterialCommunityIcons name="clock-alert-outline" size={16} color="#B45309" />
                   </View>
@@ -646,9 +671,9 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                     {formatRupiah(stats.unpaidNominal)}
                   </Text>
                   <Text style={[styles.statCountText, { color: '#D97706' }]}>
-                    {stats.countUnpaid} menunggu bayar
+                    {stats.countUnpaid} menunggu • Rincian
                   </Text>
-                </View>
+                </TouchableOpacity>
               </View>
 
               {/* ── 2. VIRTUAL ACCOUNT BSI ANANDA ── */}
@@ -1320,31 +1345,52 @@ export default function ParentBillsScreen({ route, navigation }: any) {
         </View>
       </Modal>
 
-      {/* ── MODAL RINCIAN ITEM TOTAL TAGIHAN ── */}
+      {/* ── MODAL RINCIAN ITEM TAGIHAN (TOTAL / SUDAH LUNAS / BELUM LUNAS) ── */}
       <Modal
-        visible={showTotalItemsModal}
+        visible={billsDetailMode !== null}
         transparent
         animationType="slide"
-        onRequestClose={() => setShowTotalItemsModal(false)}
+        onRequestClose={() => setBillsDetailMode(null)}
       >
         <View style={styles.childModalBackdrop}>
           <TouchableOpacity
             style={StyleSheet.absoluteFill}
             activeOpacity={1}
-            onPress={() => setShowTotalItemsModal(false)}
+            onPress={() => setBillsDetailMode(null)}
           />
           <View style={styles.childModalSheet}>
             <View style={styles.childModalHeader}>
-              <Text style={styles.childModalTitle}>Rincian Item Tagihan</Text>
-              <TouchableOpacity onPress={() => setShowTotalItemsModal(false)} activeOpacity={0.75}>
+              <Text style={styles.childModalTitle}>
+                {billsDetailMode === 'paid'
+                  ? 'Rincian Tagihan Sudah Lunas'
+                  : billsDetailMode === 'unpaid'
+                  ? 'Rincian Tagihan Belum Lunas'
+                  : 'Rincian Item Tagihan'}
+              </Text>
+              <TouchableOpacity onPress={() => setBillsDetailMode(null)} activeOpacity={0.75}>
                 <MaterialCommunityIcons name="close" size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
             <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
-              {bills.length === 0 ? (
-                <Text style={styles.emptyText}>Belum ada item tagihan untuk ananda ini.</Text>
-              ) : (
-                bills.map((b, idx) => {
+              {(() => {
+                const modalItems = eligibleBills.filter((b) => {
+                  const st = String(b.status || '').toUpperCase();
+                  if (billsDetailMode === 'paid') return st === 'PAID';
+                  if (billsDetailMode === 'unpaid') return st !== 'PAID';
+                  return true;
+                });
+                if (modalItems.length === 0) {
+                  return (
+                    <Text style={styles.emptyText}>
+                      {billsDetailMode === 'paid'
+                        ? 'Belum ada tagihan yang dibayarkan.'
+                        : billsDetailMode === 'unpaid'
+                        ? 'Tidak ada tunggakan hingga bulan ini.'
+                        : 'Belum ada item tagihan untuk ananda ini.'}
+                    </Text>
+                  );
+                }
+                return modalItems.map((b, idx) => {
                   const isPaid = String(b.status || '').toUpperCase() === 'PAID';
                   const periode = b?.metadata?.bulan_tagihan || b?.due_date || '-';
                   return (
@@ -1364,8 +1410,8 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                       />
                     </View>
                   );
-                })
-              )}
+                });
+              })()}
             </ScrollView>
           </View>
         </View>

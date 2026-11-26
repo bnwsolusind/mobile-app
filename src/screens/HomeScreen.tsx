@@ -871,7 +871,7 @@ export default function HomeScreen({ navigation, route }: any) {
   const [sppPaymentInfo, setSppPaymentInfo] = useState<any>(null);
   const [sppFilter, setSppFilter] = useState<'all' | 'unpaid' | 'paid'>('all');
   const [sppShowAllMonths, setSppShowAllMonths] = useState(false);
-  const [showSppTotalItemsModal, setShowSppTotalItemsModal] = useState(false);
+  const [sppDetailMode, setSppDetailMode] = useState<'all' | 'paid' | 'unpaid' | null>(null);
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
   const [showNotificationModal, setShowNotificationModal] = useState<boolean>(false);
   const [notificationUnitFilter, setNotificationUnitFilter] = useState<string>('all');
@@ -7147,15 +7147,29 @@ export default function HomeScreen({ navigation, route }: any) {
 
               {/* STATISTIK KPI 3 KARTU */}
               {(() => {
-                let totalNominal = 0;
+                const nowD = new Date();
+                const curKey = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, '0')}`;
+                const getPeriodKey = (b: any): string => {
+                  const bln = String(b?.metadata?.bulan_tagihan || '').trim();
+                  if (/^\d{4}-\d{2}$/.test(bln)) return bln;
+                  const due = String(b?.due_date || '').trim();
+                  if (/^\d{4}-\d{2}/.test(due)) return due.slice(0, 7);
+                  return '';
+                };
+                const eligibleBills = sppBills.filter((b: any) => {
+                  const isPaid = String(b.status).toUpperCase() === 'PAID';
+                  if (isPaid) return true;
+                  const pk = getPeriodKey(b);
+                  return !pk || pk <= curKey;
+                });
+
                 let paidNominal = 0;
                 let unpaidNominal = 0;
                 let countPaid = 0;
                 let countUnpaid = 0;
 
-                sppBills.forEach((b: any) => {
+                eligibleBills.forEach((b: any) => {
                   const amt = Number(b.amount || 0);
-                  totalNominal += amt;
                   if (String(b.status).toUpperCase() === 'PAID') {
                     paidNominal += amt;
                     countPaid++;
@@ -7172,31 +7186,39 @@ export default function HomeScreen({ navigation, route }: any) {
                   <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
                     <TouchableOpacity
                       activeOpacity={0.8}
-                      onPress={() => setShowSppTotalItemsModal(true)}
+                      onPress={() => setSppDetailMode('all')}
                       style={{ flex: 1, backgroundColor: '#FFFFFF', padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#A7F3D0', alignItems: 'center' }}
                     >
                       <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748B' }}>Total Tagihan</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '900', color: '#004D32', marginTop: 2 }}>
-                        {sppBills.length > 0 ? `${sppBills.length} Item` : 'Lihat Rincian'}
+                        {eligibleBills.length > 0 ? `${eligibleBills.length} Item` : 'Lihat Rincian'}
                       </Text>
                       <Text style={{ fontSize: 9.5, color: '#059669', marginTop: 1 }}>Ketuk rincian</Text>
                     </TouchableOpacity>
 
-                    <View style={{ flex: 1, backgroundColor: '#FFFFFF', padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#BFDBFE', alignItems: 'center' }}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setSppDetailMode('paid')}
+                      style={{ flex: 1, backgroundColor: '#FFFFFF', padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#BFDBFE', alignItems: 'center' }}
+                    >
                       <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748B' }}>Sudah Lunas</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '900', color: '#1D4ED8', marginTop: 2 }}>
                         {formatRp(paidNominal)}
                       </Text>
-                      <Text style={{ fontSize: 9.5, color: '#2563EB', marginTop: 1 }}>{countPaid} lunas</Text>
-                    </View>
+                      <Text style={{ fontSize: 9.5, color: '#2563EB', marginTop: 1 }}>{countPaid} lunas • Rincian</Text>
+                    </TouchableOpacity>
 
-                    <View style={{ flex: 1, backgroundColor: '#FFFFFF', padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#FDE68A', alignItems: 'center' }}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setSppDetailMode('unpaid')}
+                      style={{ flex: 1, backgroundColor: '#FFFFFF', padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#FDE68A', alignItems: 'center' }}
+                    >
                       <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748B' }}>Sisa Belum Lunas</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '900', color: '#B45309', marginTop: 2 }}>
                         {formatRp(unpaidNominal)}
                       </Text>
-                      <Text style={{ fontSize: 9.5, color: '#D97706', marginTop: 1 }}>{countUnpaid} menunggu</Text>
-                    </View>
+                      <Text style={{ fontSize: 9.5, color: '#D97706', marginTop: 1 }}>{countUnpaid} menunggu • Rincian</Text>
+                    </TouchableOpacity>
                   </View>
                 );
               })()}
@@ -7277,8 +7299,17 @@ export default function HomeScreen({ navigation, route }: any) {
                   const due = String(b?.due_date || '').trim();
                   return due ? due.startsWith(curMonthKey) : false;
                 };
+                const getPeriodKey = (b: any): string => {
+                  const bln = String(b?.metadata?.bulan_tagihan || '').trim();
+                  if (/^\d{4}-\d{2}$/.test(bln)) return bln;
+                  const due = String(b?.due_date || '').trim();
+                  if (/^\d{4}-\d{2}/.test(due)) return due.slice(0, 7);
+                  return '';
+                };
                 const baseFiltered = sppBills.filter((b: any) => {
                   const st = String(b.status || 'UNPAID').toUpperCase();
+                  const pk = getPeriodKey(b);
+                  if (st !== 'PAID' && pk && pk > curMonthKey) return false;
                   if (sppFilter === 'unpaid') return st === 'UNPAID';
                   if (sppFilter === 'paid') return st === 'PAID';
                   return true;
@@ -7719,33 +7750,58 @@ export default function HomeScreen({ navigation, route }: any) {
         </View>
       </Modal>
 
-      {/* MODAL RINCIAN ITEM TOTAL TAGIHAN SPP */}
+      {/* MODAL RINCIAN ITEM TAGIHAN SPP (TOTAL / SUDAH LUNAS / BELUM LUNAS) */}
       <Modal
-        visible={showSppTotalItemsModal}
+        visible={sppDetailMode !== null}
         transparent
         animationType="slide"
-        onRequestClose={() => setShowSppTotalItemsModal(false)}
+        onRequestClose={() => setSppDetailMode(null)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' }}>
           <TouchableOpacity
             style={StyleSheet.absoluteFill}
             activeOpacity={1}
-            onPress={() => setShowSppTotalItemsModal(false)}
+            onPress={() => setSppDetailMode(null)}
           />
           <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '72%' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-              <Text style={{ fontSize: 16, fontWeight: '800', color: '#004D32' }}>Rincian Item Tagihan</Text>
-              <TouchableOpacity onPress={() => setShowSppTotalItemsModal(false)} style={{ padding: 6 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#004D32' }}>
+                {sppDetailMode === 'paid'
+                  ? 'Rincian Tagihan Sudah Lunas'
+                  : sppDetailMode === 'unpaid'
+                  ? 'Rincian Tagihan Belum Lunas'
+                  : 'Rincian Item Tagihan'}
+              </Text>
+              <TouchableOpacity onPress={() => setSppDetailMode(null)} style={{ padding: 6 }}>
                 <MaterialCommunityIcons name="close" size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
             <ScrollView showsVerticalScrollIndicator={false}>
-              {sppBills.length === 0 ? (
-                <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', paddingVertical: 20 }}>
-                  Belum ada item tagihan untuk ananda ini.
-                </Text>
-              ) : (
-                sppBills.map((b: any, idx: number) => {
+              {(() => {
+                const nowD = new Date();
+                const curKey = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, '0')}`;
+                const modalItems = sppBills.filter((b: any) => {
+                  const st = String(b.status || '').toUpperCase();
+                  const bln = String(b?.metadata?.bulan_tagihan || '').trim();
+                  const due = String(b?.due_date || '').trim();
+                  const pk = /^\d{4}-\d{2}$/.test(bln) ? bln : /^\d{4}-\d{2}/.test(due) ? due.slice(0, 7) : '';
+                  if (st !== 'PAID' && pk && pk > curKey) return false;
+                  if (sppDetailMode === 'paid') return st === 'PAID';
+                  if (sppDetailMode === 'unpaid') return st !== 'PAID';
+                  return true;
+                });
+                if (modalItems.length === 0) {
+                  return (
+                    <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', paddingVertical: 20 }}>
+                      {sppDetailMode === 'paid'
+                        ? 'Belum ada tagihan yang dibayarkan.'
+                        : sppDetailMode === 'unpaid'
+                        ? 'Tidak ada tunggakan hingga bulan ini.'
+                        : 'Belum ada item tagihan untuk ananda ini.'}
+                    </Text>
+                  );
+                }
+                return modalItems.map((b: any, idx: number) => {
                   const isPaid = String(b.status || '').toUpperCase() === 'PAID';
                   const periode = b?.metadata?.bulan_tagihan || b?.due_date || '-';
                   return (
@@ -7779,8 +7835,8 @@ export default function HomeScreen({ navigation, route }: any) {
                       />
                     </View>
                   );
-                })
-              )}
+                });
+              })()}
             </ScrollView>
           </View>
         </View>
