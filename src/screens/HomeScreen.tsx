@@ -3250,6 +3250,7 @@ export default function HomeScreen({ navigation, route }: any) {
               colors={['rgba(236, 253, 245, 0)', 'rgba(236, 253, 245, 0.45)', '#ECFDF5']}
               locations={[0.5, 0.82, 1]}
               style={styles.parentHomeBgFade}
+              pointerEvents="none"
             />
 
             {activeStudent && isChildViewActive ? (
@@ -9124,12 +9125,13 @@ export default function HomeScreen({ navigation, route }: any) {
                       elevation: isSelected ? 3 : 1.5,
                     }}
                     onPress={() => {
-                      goToLoopChild(cIdx, true);
                       if (childId) {
                         useActiveChildStore.getState().setActiveChildId(childId);
+                        setSelectedPortalChild(parentChildren[cIdx]);
                         void fetchTodayTimeline(String(childId), undefined, true);
                         void fetchHomeWidgets(String(childId));
                       }
+                      goToLoopChild(cIdx, true);
                       setIsChildViewActive(true);
                       setShowChildSelectorModal(false);
                     }}

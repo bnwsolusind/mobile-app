@@ -43,16 +43,25 @@ export function useCarouselFilter<T>({
   const isUserDraggingRef = useRef<boolean>(false);
   const lastEmittedKeyRef = useRef<string>('');
 
-  // Sinkronisasi jika initialKey berubah dari luar (misal dari Global Store / Route params)
+  const prevInitialKeyRef = useRef<string | undefined>(initialKey);
+
+  // Sinkronisasi HANYA jika initialKey atau daftar items berubah dari luar
   useEffect(() => {
-    if (initialKey && items.some(item => keyExtractor(item) === initialKey)) {
-      if (initialKey !== activeKey) {
-        setActiveKey(initialKey);
-      }
-    } else if (items.length > 0 && (!activeKey || !items.some(item => keyExtractor(item) === activeKey))) {
-      setActiveKey(keyExtractor(items[0]));
+    const initialKeyChanged = prevInitialKeyRef.current !== initialKey;
+    prevInitialKeyRef.current = initialKey;
+
+    if (initialKeyChanged && initialKey && items.some(item => keyExtractor(item) === initialKey)) {
+      setActiveKey(initialKey);
+      return;
     }
-  }, [initialKey, items, keyExtractor, activeKey]);
+
+    if (items.length > 0 && (!activeKey || !items.some(item => keyExtractor(item) === activeKey))) {
+      const fallback = initialKey && items.some(item => keyExtractor(item) === initialKey)
+        ? initialKey
+        : keyExtractor(items[0]);
+      setActiveKey(fallback);
+    }
+  }, [initialKey, items, keyExtractor]);
 
   // Turunkan index aktif secara deklaratif murni
   const activeIndex = useMemo(() => {
