@@ -31,6 +31,7 @@ import { mobileApiService, unwrapApiData, unwrapCollection } from '../services/m
 import { useAuthStore } from '../stores/authStore';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
 import { useActiveChildStore } from '../stores/activeChildStore';
+import { checkPortalGateAccess, usePortalGateStore } from '../stores/portalGateStore';
 import { useTeacherClassStore } from '../stores/teacherClassStore';
 import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
 import { SafeRemoteImage } from '../components/SafeRemoteImage';
@@ -84,6 +85,7 @@ import { textShadowStyle } from '../utils/styleUtils';
 // Latar belakang header Sekolah Islam Terpadu & Masjid
 const HEADER_MOSQUE_BG = require('../../assets/header_mosque_bg.png');
 const SPLASH_LOGO = require('../../assets/launcher_source.png');
+const DEFAULT_BRAND_LOGO = require('../../assets/logo.png');
 const FAMILY_ILLUSTRATION = require('../../assets/family_illustration.png');
 const SCHOOL_ILLUSTRATION = require('../../assets/school_illustration.jpg');
 const DAREL_IMAN_BUILDING = require('../../assets/darel_iman_building.jpg');
@@ -978,8 +980,19 @@ export default function HomeScreen({ navigation, route }: any) {
       // Jika modal sedang terbuka dan user memilih di modal, gunakan selectedPortalChild.
       // Jika diklik dari menu inline di Beranda, gunakan anak aktif di carousel (activeChild).
       const chosenChild = (showChildPortalModal && selectedPortalChild) ? selectedPortalChild : (activeChild || selectedPortalChild);
-      setShowChildPortalModal(false);
       const childId = chosenChild?.id != null ? chosenChild.id : chosenChild?.student_id;
+      if (
+        !checkPortalGateAccess(
+          String(route),
+          childId,
+          chosenChild?.portal_gate,
+          navigation,
+          () => setShowChildPortalModal(false)
+        )
+      ) {
+        return;
+      }
+      setShowChildPortalModal(false);
       const isGeneralIslamic = route === 'Quran' || route === 'DoaDzikir';
       const navParams: Record<string, any> = {};
       if (tabKey) {
@@ -1865,8 +1878,56 @@ export default function HomeScreen({ navigation, route }: any) {
     }
   };
 
+  const dynamicBrandLogoSource = useMemo(() => {
+    const url = mobileConfig?.branding?.logo_url || mobileConfig?.branding?.fallback_logo_url;
+    return url ? { uri: url } : SPLASH_LOGO;
+  }, [mobileConfig?.branding?.logo_url, mobileConfig?.branding?.fallback_logo_url]);
+
+  const dynamicCardLogoSource = useMemo(() => {
+    const url = mobileConfig?.branding?.logo_url || mobileConfig?.branding?.fallback_logo_url;
+    return url ? { uri: url } : DEFAULT_BRAND_LOGO;
+  }, [mobileConfig?.branding?.logo_url, mobileConfig?.branding?.fallback_logo_url]);
+
   const activeStudent = parentChildren[activeChildIndex];
   const activeChildId = activeStudent ? String(activeStudent.id || activeStudent.student_id || '') : undefined;
+
+  useEffect(() => {
+    const store = usePortalGateStore.getState();
+    parentChildren.forEach((child: any) => {
+      const sid = child?.id || child?.student_id;
+      if (sid && child?.portal_gate && typeof child.portal_gate === 'object') {
+        store.setGate(sid, child.portal_gate);
+      }
+    });
+    if (activeChildId && dashboard?.portal_gate && typeof dashboard.portal_gate === 'object') {
+      store.setGate(activeChildId, dashboard.portal_gate);
+    }
+  }, [parentChildren, activeChildId, dashboard?.portal_gate]);
+
+  useEffect(() => {
+    if (!activeChildId) return;
+    if (!isParentRole(roles) && !isStudentRole(roles)) return;
+    let cancelled = false;
+    void mobileApiService
+      .getPortalBills(activeChildId, 1)
+      .then((res: any) => {
+        if (cancelled) return;
+        const gate = res?.portal_gate || res?.data?.portal_gate;
+        if (gate && typeof gate === 'object') {
+          usePortalGateStore.getState().setGate(activeChildId, gate);
+        }
+      })
+      .catch((err: any) => {
+        if (cancelled) return;
+        const gate = err?.response?.data?.portal_gate;
+        if (gate && typeof gate === 'object') {
+          usePortalGateStore.getState().setGate(activeChildId, gate);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeChildId, roles]);
 
   // Re-fetch saat child atau tanggal yang dilihat berubah (debounce 250ms saat swipe bebas,
   // atau instan 0ms saat tombol/kartu ditap langsung).
@@ -2719,7 +2780,7 @@ export default function HomeScreen({ navigation, route }: any) {
         <View style={styles.stickyTopRow}>
           <View style={styles.stickyBrandGroup}>
             <View style={[styles.stickyLogoWrap, (teacher || musyrif || principal || divisi) && { borderColor: '#E2E8F0', elevation: 2 }]}>
-              <Image source={SPLASH_LOGO} style={styles.stickyLogoImg} resizeMode="contain" />
+              <Image source={dynamicBrandLogoSource} style={styles.stickyLogoImg} resizeMode="contain" />
             </View>
             <View style={styles.stickyBrandTextCol}>
               <Text style={[styles.stickyBrandLabel, (teacher || musyrif || principal || divisi) && { color: '#064E3B', textShadowColor: 'transparent' }]}>
@@ -3809,7 +3870,7 @@ export default function HomeScreen({ navigation, route }: any) {
                 <View style={styles.parentHeaderBar}>
                   <View style={styles.parentBrandSection}>
                     <View style={styles.parentLogoBox}>
-                      <Image source={SPLASH_LOGO} style={styles.parentLogoImg} resizeMode="contain" />
+                      <Image source={dynamicBrandLogoSource} style={styles.parentLogoImg} resizeMode="contain" />
                     </View>
                     <View style={styles.parentBrandTextCol}>
                       <Text style={styles.parentSchoolTitle} numberOfLines={1}>
@@ -4321,7 +4382,7 @@ export default function HomeScreen({ navigation, route }: any) {
               <View style={styles.headerBrandSection}>
                 <View style={styles.headerLogoOuter}>
                   <Image
-                    source={SPLASH_LOGO}
+                    source={dynamicBrandLogoSource}
                     style={styles.headerLogoImg}
                     resizeMode="contain"
                   />
@@ -6240,7 +6301,7 @@ export default function HomeScreen({ navigation, route }: any) {
                           {showCardLogo && (
                             <View style={[styles.webCardLogoCircle, { borderColor: activeCardTheme.accent }]}>
                               <Image
-                                source={require('../../assets/logo.png')}
+                                source={dynamicCardLogoSource}
                                 style={styles.webCardLogoImg}
                                 resizeMode="contain"
                               />
@@ -6425,7 +6486,7 @@ export default function HomeScreen({ navigation, route }: any) {
                           {showCardLogo && (
                             <View style={[styles.webCardLogoCircle, { borderColor: activeCardTheme.accent }]}>
                               <Image
-                                source={require('../../assets/logo.png')}
+                                source={dynamicCardLogoSource}
                                 style={styles.webCardLogoImg}
                                 resizeMode="contain"
                               />
@@ -9693,7 +9754,7 @@ export default function HomeScreen({ navigation, route }: any) {
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <Image
-                        source={require('../../assets/logo.png')}
+                        source={dynamicCardLogoSource}
                         style={{ width: 22, height: 22, resizeMode: 'contain' }}
                       />
                       <Text style={{ fontSize: 11, fontWeight: '800', color: '#064E3B' }}>

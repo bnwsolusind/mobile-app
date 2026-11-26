@@ -271,6 +271,24 @@ api.interceptors.response.use(
     const startTime = (originalConfig as any)?.metadata?.startTime || Date.now();
     const duration = Date.now() - startTime;
     const status = error.response?.status ?? 'NETWORK_ERROR';
+    if (status === 402) {
+      try {
+        const data = error.response?.data || {};
+        const gate = data.portal_gate || (data.gate_code ? { allowed: false, ...data } : null);
+        const sid =
+          gate?.student?.id ||
+          originalConfig?.params?.student_id ||
+          originalConfig?.params?.child_id ||
+          originalConfig?.headers?.['X-Student-Id'] ||
+          require('../stores/activeChildStore').useActiveChildStore.getState().activeChildId;
+        if (sid && gate) {
+          require('../stores/portalGateStore').usePortalGateStore.getState().setGate(sid, {
+            allowed: false,
+            ...gate,
+          });
+        }
+      } catch {}
+    }
     const isLogin = originalConfig?.url?.includes('/auth/login');
     const isAuthMe = originalConfig?.url?.includes('/auth/me') || originalConfig?.url?.includes('/auth/profile');
 

@@ -14,6 +14,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getProfileImageUrl, DEFAULT_STUDENT_BOY_AVATAR, DEFAULT_STUDENT_GIRL_AVATAR, isGirlStudent } from '../utils/profile';
 import { useActiveChildStore } from '../stores/activeChildStore';
+import { checkPortalGateAccess, isGateExemptRoute, usePortalGateStore } from '../stores/portalGateStore';
 import { useAuthStore } from '../stores/authStore';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
 import { isParentRole } from '../utils/roles';
@@ -50,6 +51,12 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
   const user = useAuthStore((state) => state.user);
   const mobileConfig = useMobileConfigStore((state) => state.config);
   const isParent = isParentRole(user?.roles || []);
+  const currentStudentId = student?.id || student?.student_id;
+  const storedGate = usePortalGateStore((state) =>
+    currentStudentId ? state.gatesByStudent[String(currentStudentId)] : undefined
+  );
+  const activeGate = storedGate || student?.portal_gate || null;
+  const isPortalLocked = Boolean(activeGate && activeGate.allowed === false);
 
   const sName = student.full_name || student.nama_lengkap || student.name || 'Ananda';
   const sNis = student.nis || student.student_nisn || '-';
@@ -128,6 +135,19 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
   }, [isParent, user, mobileConfig?.role_menus]);
 
   const handleMenuPress = (item: StudentMenuItem) => {
+    const studentId = student?.id || student?.student_id;
+    if (
+      !checkPortalGateAccess(
+        item.route,
+        studentId,
+        student?.portal_gate,
+        navigation,
+        onClose
+      )
+    ) {
+      return;
+    }
+
     if (
       item.route === '__DISCIPLINE__' ||
       item.route === '__OPEN_DISCIPLINE_MODAL__' ||
@@ -139,7 +159,6 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
 
     onClose();
 
-    const studentId = student?.id || student?.student_id;
     if (studentId) {
       useActiveChildStore.getState().setActiveChildId(studentId);
     }
@@ -252,7 +271,9 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.menuGridContainer}>
-              {menuItems.map((item, idx) => (
+              {menuItems.map((item, idx) => {
+                const itemLocked = isPortalLocked && !isGateExemptRoute(item.route);
+                return (
                 <TouchableOpacity
                   key={`menu-item-${idx}`}
                   activeOpacity={0.72}
@@ -265,12 +286,32 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
                       size={26}
                       color={item.color}
                     />
+                    {itemLocked && (
+                      <View
+                        style={{
+                          position: 'absolute',
+                          top: -4,
+                          right: -4,
+                          width: 18,
+                          height: 18,
+                          borderRadius: 9,
+                          backgroundColor: '#FEF2F2',
+                          borderWidth: 1,
+                          borderColor: '#FECACA',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <MaterialCommunityIcons name="lock" size={11} color="#DC2626" />
+                      </View>
+                    )}
                   </View>
                   <Text numberOfLines={2} style={styles.menuItemLabel}>
                     {item.label}
                   </Text>
                 </TouchableOpacity>
-              ))}
+                );
+              })}
             </View>
           </ScrollView>
         </View>
