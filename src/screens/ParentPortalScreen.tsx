@@ -947,6 +947,127 @@ export default function ParentPortalScreen({ route, navigation }: any) {
           ))}
         </View>
       )}
+
+      {/* SECTION: CATATAN AKHIR PERTEMUAN / JURNAL GURU HARI INI */}
+      {(() => {
+        const schedulesWithJournal = (Array.isArray(dashboard?.today_schedules) ? dashboard.today_schedules : [])
+          .filter((s: any) => s?.journal && (s.journal.meeting_notes || s.journal.topic || s.journal.learning_material));
+
+        return (
+          <View style={{ marginTop: 18 }}>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionHeadingText}>Catatan Pertemuan KBM</Text>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => navigation?.navigate('Jadwal', selectedId ? { child_id: String(selectedId), student_id: String(selectedId) } : undefined)}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '700', color: '#059669' }}>Lihat Jadwal →</Text>
+              </TouchableOpacity>
+            </View>
+
+            {schedulesWithJournal.length === 0 ? (
+              <View style={{
+                backgroundColor: '#F8FAFC',
+                borderRadius: 16,
+                borderWidth: 1.5,
+                borderColor: '#E2E8F0',
+                padding: 14,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+              }}>
+                <MaterialCommunityIcons name="notebook-outline" size={22} color="#64748B" />
+                <Text style={{ flex: 1, fontSize: 12, color: '#64748B', lineHeight: 17 }}>
+                  Belum ada catatan akhir pertemuan guru untuk jadwal hari ini.
+                </Text>
+              </View>
+            ) : (
+              <View style={{ gap: 10 }}>
+                {schedulesWithJournal.map((s: any, idx: number) => {
+                  const j = s.journal || {};
+                  const subjName = s.subject?.name || s.activity_name || 'Mata Pelajaran';
+                  const timeStr = s.time_start && s.time_end
+                    ? `${String(s.time_start).slice(0, 5)}–${String(s.time_end).slice(0, 5)}`
+                    : '';
+                  return (
+                    <View
+                      key={s.id || idx}
+                      style={{
+                        backgroundColor: '#FFFFFF',
+                        borderRadius: 16,
+                        borderWidth: 1.5,
+                        borderColor: '#A7F3D0',
+                        padding: 14,
+                        shadowColor: '#064E3B',
+                        shadowOffset: { width: 0, height: 2 },
+                        shadowOpacity: 0.05,
+                        shadowRadius: 6,
+                        elevation: 2,
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                          <View style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: 9,
+                            backgroundColor: '#ECFDF5',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}>
+                            <MaterialCommunityIcons name="notebook-check-outline" size={16} color="#059669" />
+                          </View>
+                          <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: '#0F172A', flex: 1 }}>
+                            {subjName}
+                          </Text>
+                        </View>
+                        {!!timeStr && (
+                          <View style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
+                            <Text style={{ fontSize: 10, fontWeight: '700', color: '#047857' }}>{timeStr} WIB</Text>
+                          </View>
+                        )}
+                      </View>
+
+                      {!!(j.topic || j.learning_material) && (
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#065F46', marginBottom: 4 }}>
+                          Topik: {j.topic || j.learning_material}
+                        </Text>
+                      )}
+
+                      {!!j.meeting_notes && (
+                        <Text style={{ fontSize: 12, color: '#334155', lineHeight: 18 }}>
+                          {j.meeting_notes}
+                        </Text>
+                      )}
+
+                      {!!j.islamic_points && (
+                        <View style={{
+                          marginTop: 8,
+                          backgroundColor: '#F0FDFA',
+                          borderRadius: 10,
+                          borderWidth: 1,
+                          borderColor: '#99F6E4',
+                          padding: 10,
+                        }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 3 }}>
+                            <MaterialCommunityIcons name="star-crescent" size={14} color="#0D9488" />
+                            <Text style={{ fontSize: 11, fontWeight: '800', color: '#0F766E' }}>
+                              Poin-Poin Islami Pelajaran
+                            </Text>
+                          </View>
+                          <Text style={{ fontSize: 12, color: '#115E59', lineHeight: 17 }}>
+                            {j.islamic_points}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        );
+      })()}
       </>
       )}
 

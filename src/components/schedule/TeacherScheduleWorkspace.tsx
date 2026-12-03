@@ -771,51 +771,58 @@ export default function TeacherScheduleWorkspace({ navigation, user, route }: Te
         }
         showsVerticalScrollIndicator={false}
       >
-        {/* ── 1. RINGKASAN KPI JADWAL MENGAJAR (CARD MANDIRI RAPI) ── */}
-        <View style={styles.kpiCardsRow}>
-          <View style={styles.kpiTileToday}>
-            <View style={[styles.kpiIconWrap, { backgroundColor: '#D1FAE5' }]}>
-              <MaterialCommunityIcons name="calendar-clock" size={16} color="#059669" />
+        {/* ── 1. RINGKASAN KPI SESI HARI INI (UNIFIED SOFT-MINT CARD) ── */}
+        <View style={styles.kpiSummaryCard}>
+          <View style={styles.kpiSummaryHeader}>
+            <View style={styles.kpiSummaryTitleRow}>
+              <MaterialCommunityIcons name="chart-bar" size={18} color="#059669" />
+              <Text style={styles.kpiSummaryTitle}>KPI Sesi Hari Ini</Text>
             </View>
-            <View style={styles.kpiTextWrap}>
-              <Text style={[styles.kpiValueText, { color: '#064E3B' }]}>{kpiStats.todayCount}</Text>
-              <Text style={[styles.kpiLabelText, { color: '#047857' }]}>Sesi Hari Ini</Text>
-            </View>
-          </View>
-
-          <View style={styles.kpiTileWeek}>
-            <View style={[styles.kpiIconWrap, { backgroundColor: '#DBEAFE' }]}>
-              <MaterialCommunityIcons name="calendar-month-outline" size={16} color="#2563EB" />
-            </View>
-            <View style={styles.kpiTextWrap}>
-              <Text style={[styles.kpiValueText, { color: '#1E3A8A' }]}>{kpiStats.weeklyCount}</Text>
-              <Text style={[styles.kpiLabelText, { color: '#1D4ED8' }]}>Total Pekanan</Text>
-            </View>
-          </View>
-
-          <View style={styles.kpiTileClasses}>
-            <View style={[styles.kpiIconWrap, { backgroundColor: '#FEF3C7' }]}>
-              <MaterialCommunityIcons name="google-classroom" size={16} color="#D97706" />
-            </View>
-            <View style={styles.kpiTextWrap}>
-              <Text style={[styles.kpiValueText, { color: '#78350F' }]}>{kpiStats.totalClasses}</Text>
-              <Text style={[styles.kpiLabelText, { color: '#92400E' }]}>Rombel Diampu</Text>
-            </View>
-          </View>
-
-          <View style={[styles.kpiTileStatus, { backgroundColor: kpiStats.isSessionRunning ? '#ECFDF5' : '#FFFFFF', borderColor: kpiStats.isSessionRunning ? '#A7F3D0' : '#E2E8F0' }]}>
-            <View style={[styles.kpiIconWrap, { backgroundColor: kpiStats.isSessionRunning ? '#D1FAE5' : '#F1F5F9' }]}>
-              <MaterialCommunityIcons
-                name={kpiStats.isSessionRunning ? 'play-circle-outline' : 'pause-circle-outline'}
-                size={16}
-                color={kpiStats.isSessionRunning ? '#059669' : '#64748B'}
-              />
-            </View>
-            <View style={styles.kpiTextWrap}>
-              <Text numberOfLines={1} style={[styles.kpiValueText, { fontSize: 13, color: kpiStats.isSessionRunning ? '#059669' : '#475569' }]}>
-                {kpiStats.isSessionRunning ? 'LIVE' : 'Standby'}
+            <View style={styles.kpiDatePill}>
+              <MaterialCommunityIcons name="calendar-month-outline" size={13} color="#059669" />
+              <Text style={styles.kpiDatePillText}>
+                {new Date().toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
               </Text>
-              <Text style={[styles.kpiLabelText, { color: '#64748B' }]}>Status KBM</Text>
+            </View>
+          </View>
+
+          <View style={styles.kpiThreeColRow}>
+            <View style={styles.kpiColItem}>
+              <View style={[styles.kpiCircleIcon, { backgroundColor: '#10B981' }]}>
+                <MaterialCommunityIcons name="account-group" size={18} color="#FFFFFF" />
+              </View>
+              <View style={styles.kpiColText}>
+                <Text style={styles.kpiColValue}>{kpiStats.todayCount}</Text>
+                <Text numberOfLines={1} style={styles.kpiColLabel}>Total Pertemuan</Text>
+              </View>
+            </View>
+
+            <View style={styles.kpiColDivider} />
+
+            <View style={styles.kpiColItem}>
+              <View style={[styles.kpiCircleIcon, { backgroundColor: '#2563EB' }]}>
+                <MaterialCommunityIcons name="school" size={18} color="#FFFFFF" />
+              </View>
+              <View style={styles.kpiColText}>
+                <Text style={styles.kpiColValue}>{kpiStats.totalClasses}</Text>
+                <Text numberOfLines={1} style={styles.kpiColLabel}>Rombel Diampu</Text>
+              </View>
+            </View>
+
+            <View style={styles.kpiColDivider} />
+
+            <View style={styles.kpiColItem}>
+              <View style={[styles.kpiCircleIcon, { backgroundColor: kpiStats.isSessionRunning ? '#059669' : '#F59E0B' }]}>
+                <MaterialCommunityIcons name={kpiStats.isSessionRunning ? 'play-circle' : 'clock-outline'} size={18} color="#FFFFFF" />
+              </View>
+              <View style={styles.kpiColText}>
+                <Text numberOfLines={1} style={styles.kpiColValue}>
+                  {kpiStats.isSessionRunning ? 'LIVE' : kpiStats.weeklyCount}
+                </Text>
+                <Text numberOfLines={1} style={styles.kpiColLabel}>
+                  {kpiStats.isSessionRunning ? 'Status KBM' : 'Total Pekanan'}
+                </Text>
+              </View>
             </View>
           </View>
         </View>
@@ -1090,14 +1097,30 @@ export default function TeacherScheduleWorkspace({ navigation, user, route }: Te
                 )}
               </View>
             ) : (
+              <>
+                <View style={styles.scheduleSectionHeader}>
+                <View style={styles.scheduleSectionLeft}>
+                  <View style={styles.scheduleGreenDot} />
+                  <Text style={styles.scheduleSectionTitle}>
+                    {selectedDay === 'all' ? 'Semua Jadwal KBM' : `Jadwal KBM (${DAY_OPTIONS.find((d) => d.id === selectedDay)?.name || 'Hari Ini'})`}
+                  </Text>
+                </View>
+                {selectedDay !== 'all' && (
+                  <TouchableOpacity onPress={() => setSelectedDay('all')} activeOpacity={0.7}>
+                    <Text style={styles.scheduleSeeAllText}>Lihat Semua ›</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
               <View style={styles.scheduleCardsCol}>
                 {filteredSchedules.map((item, idx) => {
                   const styleMeta = getSubjectStyle(item.subject?.name, idx);
                   const status = getSessionTimelineStatus(item.time_start, item.time_end, item.day_of_week);
                   const isCurrent = status === 'current';
                   const isPast = status === 'past';
-                  const isUpcoming = status === 'upcoming';
                   const dayName = DAY_OPTIONS.find((d) => d.id === item.day_of_week)?.name || 'Hari Belajar';
+                  const startClock = item.time_start ? String(item.time_start).slice(0, 5).replace(':', '.') : (item.time_display?.split('-')[0]?.trim() || '--.--');
+                  const endClock = item.time_end ? String(item.time_end).slice(0, 5).replace(':', '.') : (item.time_display?.split('-')[1]?.trim() || '--.--');
 
                   return (
                     <View
@@ -1108,72 +1131,52 @@ export default function TeacherScheduleWorkspace({ navigation, user, route }: Te
                         isPast && styles.scheduleCardPast,
                       ]}
                     >
-                      {/* Baris 1: Waktu, Status Keaktifan, & Hari */}
-                      <View style={styles.cardHeaderRow}>
-                        <View style={[styles.timeRangeBadge, isCurrent && styles.timeRangeBadgeCurrent]}>
-                          <MaterialCommunityIcons
-                            name="clock-time-four-outline"
-                            size={14}
-                            color={isCurrent ? '#059669' : '#475569'}
-                          />
-                          <Text style={[styles.timeRangeText, isCurrent && styles.timeRangeTextCurrent]}>
-                            {item.time_display} WIB
+                      {/* Horizontal Main Row (Waktu | Squircle Icon | Mapel/Kelas/Ruang | Status Pill) */}
+                      <View style={styles.cardMainHorizontalRow}>
+                        <View style={styles.cardTimeCol}>
+                          <Text style={styles.cardTimeStart}>{startClock} -</Text>
+                          <Text style={styles.cardTimeEnd}>{endClock}</Text>
+                        </View>
+
+                        <View style={[styles.subjectIconBox, { backgroundColor: styleMeta.bg, borderColor: styleMeta.border }]}>
+                          <MaterialCommunityIcons name={styleMeta.icon as any} size={23} color={styleMeta.color} />
+                        </View>
+
+                        <View style={styles.subjectInfoCol}>
+                          <Text numberOfLines={1} style={styles.subjectTitleText}>
+                            {item.subject?.name || 'Mata Pelajaran'}
                           </Text>
+                          <View style={styles.cardMetaLine}>
+                            <MaterialCommunityIcons name="account-outline" size={12} color="#64748B" />
+                            <Text numberOfLines={1} style={styles.cardMetaText}>
+                              {item.class_name}{selectedDay === 'all' ? ` • ${dayName}` : ''}
+                            </Text>
+                          </View>
+                          <View style={styles.cardMetaLine}>
+                            <MaterialCommunityIcons name="map-marker-outline" size={12} color="#64748B" />
+                            <Text numberOfLines={1} style={styles.cardMetaText}>
+                              {item.room || 'Ruang Kelas'}
+                            </Text>
+                          </View>
                         </View>
 
                         <View style={styles.cardHeaderRightRow}>
                           {isCurrent ? (
-                            <View style={styles.liveStatusBadge}>
-                              <RadarPulseDot color="#10B981" size={6} />
-                              <Text style={styles.liveStatusText}>BERLANGSUNG</Text>
+                            <View style={styles.liveStatusPill}>
+                              <MaterialCommunityIcons name="play-circle" size={13} color="#0284C7" />
+                              <Text style={styles.liveStatusPillText}>Berlangsung</Text>
                             </View>
                           ) : isPast ? (
-                            <View style={styles.pastStatusBadge}>
-                              <MaterialCommunityIcons name="check" size={12} color="#64748B" />
-                              <Text style={styles.pastStatusText}>Selesai</Text>
+                            <View style={styles.pastStatusPill}>
+                              <MaterialCommunityIcons name="check-circle" size={13} color="#059669" />
+                              <Text style={styles.pastStatusPillText}>Selesai</Text>
                             </View>
                           ) : (
-                            <View style={styles.upcomingStatusBadge}>
-                              <MaterialCommunityIcons name="clock-outline" size={12} color="#D97706" />
-                              <Text style={styles.upcomingStatusText}>Akan Datang</Text>
+                            <View style={styles.upcomingStatusPill}>
+                              <MaterialCommunityIcons name="clock-outline" size={13} color="#64748B" />
+                              <Text style={styles.upcomingStatusPillText}>Menunggu</Text>
                             </View>
                           )}
-
-                          {selectedDay === 'all' && (
-                            <View style={styles.dayTagBadge}>
-                              <Text style={styles.dayTagText}>{dayName}</Text>
-                            </View>
-                          )}
-                        </View>
-                      </View>
-
-                      {/* Baris 2: Subjek, Icon, & Metadata Kelas */}
-                      <View style={styles.cardBodyRow}>
-                        <View style={[styles.subjectIconBox, { backgroundColor: styleMeta.bg, borderColor: styleMeta.border }]}>
-                          <MaterialCommunityIcons name={styleMeta.icon as any} size={26} color={styleMeta.color} />
-                        </View>
-
-                        <View style={styles.subjectInfoCol}>
-                          <Text style={styles.subjectTitleText}>
-                            {item.subject?.name || 'Mata Pelajaran'}
-                          </Text>
-
-                          {/* Pill Badges: Kelas & Ruangan */}
-                          <View style={styles.cardBadgesRow}>
-                            <View style={styles.classPill}>
-                              <MaterialCommunityIcons name="google-classroom" size={13} color="#059669" />
-                              <Text numberOfLines={1} style={styles.classPillText}>
-                                {item.class_name}
-                              </Text>
-                            </View>
-
-                            <View style={styles.roomPill}>
-                              <MaterialCommunityIcons name="door-open" size={13} color="#64748B" />
-                              <Text numberOfLines={1} style={styles.roomPillText}>
-                                {item.room}
-                              </Text>
-                            </View>
-                          </View>
                         </View>
                       </View>
 
@@ -1251,6 +1254,7 @@ export default function TeacherScheduleWorkspace({ navigation, user, route }: Te
                   );
                 })}
               </View>
+              </>
             )}
           </>
         ) : (
@@ -2134,6 +2138,186 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#064E3B',
     fontWeight: '600',
+  },
+
+  // ── Unified Soft-Mint KPI Card (Sesuai Referensi Gambar) ──
+  kpiSummaryCard: {
+    backgroundColor: '#F0FDF4',
+    borderRadius: 18,
+    padding: 14,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+  },
+  kpiSummaryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  kpiSummaryTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  kpiSummaryTitle: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#064E3B',
+  },
+  kpiDatePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#D1FAE5',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  kpiDatePillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#047857',
+  },
+  kpiThreeColRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  kpiColItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 4,
+  },
+  kpiCircleIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kpiColText: {
+    flex: 1,
+  },
+  kpiColValue: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  kpiColLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  kpiColDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: '#A7F3D0',
+  },
+  scheduleSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+    marginTop: 4,
+  },
+  scheduleSectionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  scheduleGreenDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#059669',
+  },
+  scheduleSectionTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  scheduleSeeAllText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#059669',
+  },
+  cardMainHorizontalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  cardTimeCol: {
+    width: 52,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  cardTimeStart: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#059669',
+  },
+  cardTimeEnd: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#059669',
+    marginTop: 1,
+  },
+  cardMetaLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
+  },
+  cardMetaText: {
+    fontSize: 11.5,
+    color: '#64748B',
+    fontWeight: '500',
+    flex: 1,
+  },
+  liveStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#E0F2FE',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  liveStatusPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0369A1',
+  },
+  pastStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  pastStatusPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#047857',
+  },
+  upcomingStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  upcomingStatusPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#475569',
   },
 
   // ── 4 KPI Grid (Card Mandiri Bersih & Proporsional 2x2) ──

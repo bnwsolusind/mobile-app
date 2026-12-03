@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Dimensions,
   FlatList,
   Modal,
@@ -21,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mobileApiService, unwrapApiData, unwrapCollection } from '../services/mobileApiService';
 import { useAuthStore } from '../stores/authStore';
 import { useNavigationHistoryStore } from '../stores/navigationHistoryStore';
+import { appFeedback } from '../stores/feedbackStore';
 import { isDivisiRole, isPrincipalRole, isFoundationRole, isSuperAdminRole } from '../utils/roles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -417,22 +417,27 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
           decision: actionStatus === 'disetujui' ? 'approve' : 'reject',
           notes: feedbackNote,
         });
-        Alert.alert(
+        appFeedback.success(
           'Pengesahan Berhasil',
           `Kosakata "${activeModal.item.word || activeModal.item.arab || 'Kosakata'}" berhasil ${actionStatus === 'disetujui' ? 'disahkan menjadi materi setoran aktif' : 'dikembalikan untuk revisi'}.`,
-          [{ text: 'OK', onPress: () => { setActiveModal(null); void loadData(); } }]
+          {
+            onConfirm: () => {
+              setActiveModal(null);
+              void loadData();
+            },
+          }
         );
         return;
       } catch (e: any) {
-        Alert.alert('Gagal', e?.response?.data?.message || e?.message || 'Gagal menyimpan pengesahan kosakata.');
+        appFeedback.error('Gagal', e?.response?.data?.message || e?.message || 'Gagal menyimpan pengesahan kosakata.');
         return;
       }
     }
 
-    Alert.alert(
+    appFeedback.success(
       'Konfirmasi Berhasil',
       `Data telaah ${activeModal?.type} berhasil disimpan dan disinkronkan ke server.`,
-      [{ text: 'OK', onPress: () => setActiveModal(null) }]
+      { onConfirm: () => setActiveModal(null) }
     );
   };
 

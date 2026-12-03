@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { mobileApiService, unwrapCollection } from '../services/mobileApiService';
 import { notificationService } from '../services/notificationService';
+import { ntfyRealtimeService } from '../services/ntfyRealtimeService';
 import { useChatBadgeStore } from '../stores/chatBadgeStore';
 import { isParentRole, isTeacherRole, isTuRole } from '../utils/roles';
 
@@ -29,14 +30,15 @@ export function useChatNotificationWatcher(onNavigateChat?: (teacherId?: string)
   const isFirstLoadRef = useRef(true);
 
   useEffect(() => {
-    if (!token || (!isParent && !isTeacher)) return;
+    if (!token) return;
 
-    // 1. Initialize notification channel & request permission on Android
+    // 1. Initialize notification channel & request permission on Android + self-hosted ntfy WebSocket
     notificationService.init().catch(() => {});
+    ntfyRealtimeService.start().catch(() => {});
 
     let cachedChildren: any[] = [];
 
-    // 2. Poll for incoming messages from teachers or parents
+    // 2. Poll for incoming messages across parent, teacher, and employee/foundation chats
     const checkIncomingMessages = async () => {
       try {
         let totalUnread = 0;
@@ -70,10 +72,11 @@ export function useChatNotificationWatcher(onNavigateChat?: (teacherId?: string)
 
                 if (!uid || !lastMsg || !lastMsgAt) continue;
 
-                const prevLastAt = seenMessagesRef.current[uid];
+                const seenKey = `parent:${uid}`;
+                const prevLastAt = seenMessagesRef.current[seenKey];
 
-                // If it's a new incoming message with unread count
-                if (prevLastAt && prevLastAt !== lastMsgAt && unreadCount > 0) {
+                // Trigger on brand new message (including first-time sender after initial load)
+                if (!isFirstLoadRef.current && (!prevLastAt || prevLastAt !== lastMsgAt) && unreadCount > 0) {
                   const roleTitle = contact.teacher_type === 'wali_kelas' ? 'Wali Kelas' : 'Guru Mapel';
                   notificationService.notifyNewMessage({
                     title: `${contact.name} (${roleTitle})`,
@@ -87,11 +90,13 @@ export function useChatNotificationWatcher(onNavigateChat?: (teacherId?: string)
                 }
 
                 // Update seen message timestamp
-                seenMessagesRef.current[uid] = lastMsgAt;
+                seenMessagesRef.current[seenKey] = lastMsgAt;
               }
             }
           }
-        } else if (isTeacher) {
+        }
+
+        if (isTeacher) {
           const convRes = await mobileApiService.getTeacherChatConversations().catch(() => null);
           if (convRes) {
             const conversations = unwrapCollection<any>(convRes);
@@ -104,9 +109,10 @@ export function useChatNotificationWatcher(onNavigateChat?: (teacherId?: string)
 
               if (!uid || !lastMsg || !lastMsgAt) continue;
 
-              const prevLastAt = seenMessagesRef.current[uid];
+              const seenKey = `teacher:${uid}:${conv.student_id || ''}`;
+              const prevLastAt = seenMessagesRef.current[seenKey];
 
-              if (prevLastAt && prevLastAt !== lastMsgAt && unreadCount > 0) {
+              if (!isFirstLoadRef.current && (!prevLastAt || prevLastAt !== lastMsgAt) && unreadCount > 0) {
                 notificationService.notifyNewMessage({
                   title: `${conv.parent_name || 'Wali Siswa'} (${conv.student_name || 'Santri'})`,
                   body: lastMsg,
@@ -118,7 +124,38 @@ export function useChatNotificationWatcher(onNavigateChat?: (teacherId?: string)
                 });
               }
 
-              seenMessagesRef.current[uid] = lastMsgAt;
+              seenMessagesRef.current[seenKey] = lastMsgAt;
+            }
+          }
+        }
+
+        if (!isParent) {
+          const empConvRes = await mobileApiService.getEmployeeChatConversations().catch(() => null);
+          if (empConvRes) {
+            const empConversations = unwrapCollection<any>(empConvRes);
+            for (const conv of empConversations) {
+              const uid = String(conv.user_id || conv.recipient_user_id || conv.id);
+              const lastMsg = conv.last_message;
+              const lastMsgAt = conv.last_message_at;
+              const unreadCount = conv.unread_count || 0;
+              totalUnread += unreadCount;
+
+              if (!uid || !lastMsg || !lastMsgAt) continue;
+
+              const seenKey = `employee:${uid}`;
+              const prevLastAt = seenMessagesRef.current[seenKey];
+
+              if (!isFirstLoadRef.current && (!prevLastAt || prevLastAt !== lastMsgAt) && unreadCount > 0) {
+                notificationService.notifyNewMessage({
+                  title: `${conv.name || conv.sender_name || 'Pesan Pegawai'}`,
+                  body: lastMsg,
+                  teacherId: uid,
+                  teacherName: conv.name || conv.sender_name || 'Pegawai',
+                  avatarUrl: conv.photo || undefined,
+                });
+              }
+
+              seenMessagesRef.current[seenKey] = lastMsgAt;
             }
           }
         }
@@ -136,6 +173,9 @@ export function useChatNotificationWatcher(onNavigateChat?: (teacherId?: string)
     // Polite polling interval (8s) to prevent mobile socket congestion
     const interval = setInterval(checkIncomingMessages, 8000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      ntfyRealtimeService.stop();
+    };
   }, [token, isParent, isTeacher]);
 }

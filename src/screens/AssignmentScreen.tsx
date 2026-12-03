@@ -199,6 +199,32 @@ const cleanTaskTitle = (raw: string = ''): string => {
   return raw.replace(/\s*\((?:100%\s*)?(?:Database\s*Real|Real\s*DB|DB\s*Real|Real\s*Database)\)/gi, '').trim();
 };
 
+const formatTaskSummaryDesc = (rawDesc?: string | null, fallbackInstruksi?: string | null): string => {
+  const trimmed = String(rawDesc || '').trim();
+  const fallback = String(fallbackInstruksi || '').trim();
+  if (!trimmed) return fallback;
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed) && parsed.length > 0 && (parsed[0]?.tipe || parsed[0]?.pertanyaan)) {
+        const typeMap: Record<string, string> = {
+          pg: 'Pilihan Ganda',
+          esai: 'Esai',
+          essay: 'Esai',
+          benar_salah: 'Benar/Salah',
+          menjodohkan: 'Menjodohkan',
+        };
+        const types = Array.from(new Set(parsed.map((q: any) => typeMap[String(q?.tipe || '').toLowerCase()] || 'Soal')));
+        const soalSummary = `Berisi ${parsed.length} butir soal (${types.join(', ')})`;
+        return fallback ? `${fallback} • ${soalSummary}` : soalSummary;
+      }
+    } catch {
+      // Bukan JSON valid, tampilkan sebagai teks biasa
+    }
+  }
+  return trimmed;
+};
+
 const STATUS_FILTER_THEMES: Record<
   string,
   {
@@ -399,6 +425,15 @@ export default function AssignmentScreen({ route, navigation }: any) {
   // 60 FPS Native Scroll Animation (dipasang langsung sebagai onScroll,
   // jangan pernah dipanggil sebagai fungsi)
   const { scrollY, handleMainScroll } = useStickyScroll();
+  const stickyBackdropOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [250, 340],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [scrollY],
+  );
 
   const bodyCardOpacity = useMemo(() => {
     return scrollY.interpolate({
@@ -886,20 +921,64 @@ export default function AssignmentScreen({ route, navigation }: any) {
     return getWeekDays(selectedCalendarDate);
   }, [selectedCalendarDate]);
 
+  const getLocalDeadlineIso = useCallback((rawDate?: string | null): string => {
+    const val = String(rawDate || '').trim();
+    if (!val) return '';
+    // Jika format murni YYYY-MM-DD, gunakan langsung tanpa pergeseran UTC
+    if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+    const parsed = new Date(val);
+    if (Number.isNaN(parsed.getTime())) {
+      return val.slice(0, 10);
+    }
+    return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+  }, []);
+
+  const isTaskSubmittedOrGraded = useCallback((item: any): boolean => {
+    const statusObj = getAssignmentStatus(item);
+    if (statusObj.key === 'graded' || statusObj.key === 'submitted') return true;
+    const sub = Array.isArray(item.pengumpulan_tugas) && item.pengumpulan_tugas.length > 0
+      ? item.pengumpulan_tugas[0]
+      : Array.isArray(item.pengumpulanTugas) && item.pengumpulanTugas.length > 0
+      ? item.pengumpulanTugas[0]
+      : item.submission;
+    return Boolean(
+      sub && (
+        sub.status === 'terlambat' ||
+        sub.submitted_at ||
+        sub.jawaban_teks ||
+        sub.file_url ||
+        (sub.nilai !== null && sub.nilai !== undefined) ||
+        (sub.nilai_guru !== null && sub.nilai_guru !== undefined)
+      )
+    );
+  }, []);
+
+  const calendarDayCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    assignments.forEach((item) => {
+      if (isTaskSubmittedOrGraded(item)) return;
+      const deadIso = getLocalDeadlineIso(item.deadline);
+      if (deadIso) {
+        counts[deadIso] = (counts[deadIso] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [assignments, getLocalDeadlineIso, isTaskSubmittedOrGraded]);
+
   const calendarDayAssignments = useMemo(() => {
     const selIso = `${selectedCalendarDate.getFullYear()}-${String(selectedCalendarDate.getMonth() + 1).padStart(2, '0')}-${String(selectedCalendarDate.getDate()).padStart(2, '0')}`;
-    return assignments.filter((item) => {
-      const deadStr = item.deadline || item.tanggal || item.created_at || '';
-      return deadStr.startsWith(selIso);
-    });
-  }, [assignments, selectedCalendarDate]);
+    return assignments
+      .filter((item) => {
+        if (isTaskSubmittedOrGraded(item)) return false;
+        const deadIso = getLocalDeadlineIso(item.deadline);
+        return Boolean(deadIso) && deadIso === selIso;
+      })
+      .sort((a, b) => new Date(a.deadline || 0).getTime() - new Date(b.deadline || 0).getTime());
+  }, [assignments, selectedCalendarDate, getLocalDeadlineIso, isTaskSubmittedOrGraded]);
 
   const gradedAssignments = useMemo(() => {
-    return assignments.filter((item) => {
-      const statusObj = getAssignmentStatus(item);
-      return statusObj.key === 'graded' || statusObj.key === 'submitted';
-    });
-  }, [assignments]);
+    return assignments.filter((item) => isTaskSubmittedOrGraded(item));
+  }, [assignments, isTaskSubmittedOrGraded]);
 
   // Filtered assignments
   const filteredAssignments = useMemo(() => {
@@ -989,12 +1068,14 @@ export default function AssignmentScreen({ route, navigation }: any) {
   const canSubmit = true;
 
   const parsedQuestions = useMemo(() => {
-    if (!selectedAssignment || (selectedAssignment.jenis_tugas !== 'quiz' && selectedAssignment.jenis_tugas !== 'kuis')) return [];
+    if (!selectedAssignment) return [];
     try {
       const raw = selectedAssignment.soal_json || (selectedAssignment.metadata as any)?.butir_soal || selectedAssignment.deskripsi || '';
-      if (Array.isArray(raw)) return raw;
-      if (typeof raw === 'string' && raw.trim().startsWith('[')) {
-        return JSON.parse(raw);
+      const arr = Array.isArray(raw)
+        ? raw
+        : (typeof raw === 'string' && raw.trim().startsWith('[') ? JSON.parse(raw) : null);
+      if (Array.isArray(arr) && arr.length > 0 && (arr[0]?.tipe || arr[0]?.pertanyaan || arr[0]?.soal)) {
+        return arr;
       }
     } catch {}
     return [];
@@ -1059,7 +1140,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
 
   const handlePressSubmit = () => {
     if (!selectedAssignment?.id) return;
-    const isQuiz = selectedAssignment?.jenis_tugas === 'quiz' || selectedAssignment?.jenis_tugas === 'kuis';
+    const isQuiz = selectedAssignment?.jenis_tugas === 'quiz' || selectedAssignment?.jenis_tugas === 'kuis' || parsedQuestions.length > 0;
     const isTahfizh = selectedAssignment?.jenis_tugas === 'tahfizh';
     const finalAnswersText = isQuiz && Object.keys(quizAnswers).length > 0
       ? JSON.stringify(quizAnswers)
@@ -1099,7 +1180,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
 
   const handleConfirmSubmitAssignment = async () => {
     if (!selectedAssignment?.id) return;
-    const isQuiz = selectedAssignment?.jenis_tugas === 'quiz' || selectedAssignment?.jenis_tugas === 'kuis';
+    const isQuiz = selectedAssignment?.jenis_tugas === 'quiz' || selectedAssignment?.jenis_tugas === 'kuis' || parsedQuestions.length > 0;
     const finalAnswersText = isQuiz && Object.keys(quizAnswers).length > 0
       ? JSON.stringify(quizAnswers)
       : submissionText.trim();
@@ -1155,7 +1236,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
     const subjectTheme = getSubjectTheme(subjectName);
     const teacherName = item.teacher?.name || item.teacher?.nama_lengkap || item.guru?.nama_lengkap || item.guru?.nama || item.teacher_name || '';
     const taskTitle = cleanTaskTitle(item.judul_tugas || item.judul || item.title || 'Penugasan');
-    const taskDesc = item.deskripsi || item.instruksi || '';
+    const taskDesc = formatTaskSummaryDesc(item.deskripsi, item.instruksi);
     const deadlineFormatted = formatDeadline(item.deadline);
     const isGraded = statusObj.key === 'graded' || (sub && sub.nilai_guru !== null && sub.nilai_guru !== undefined);
     const attachmentCount = item.attachments_count ?? (Array.isArray(item.attachments) ? item.attachments.length : (Array.isArray(item.files) ? item.files.length : (item.file_url || item.lampiran ? 1 : 0)));
@@ -1495,9 +1576,12 @@ export default function AssignmentScreen({ route, navigation }: any) {
         </TouchableOpacity>
       </View>
 
-      <ScrollView
+      <Animated.ScrollView
         style={styles.screen}
         contentContainerStyle={[styles.cleanMainScrollContent, { paddingBottom: bottomInset + 130 }]}
+        stickyHeaderIndices={[1]}
+        scrollEventThrottle={16}
+        onScroll={handleMainScroll}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0D6B42']} />
@@ -1506,17 +1590,38 @@ export default function AssignmentScreen({ route, navigation }: any) {
         <View style={styles.cleanScrollInner}>
           {/* 1. STUDENT PROFILE SECTION (TERBUKA, INDAH, DENGAN TOMBOL GANTI SISWA AKTIF) */}
           <View style={styles.studentProfileRow}>
-            {/* Circular Avatar dengan mint ring */}
+            {/* Circular Avatar dengan mint ring + switcher icon */}
             <TouchableOpacity
               activeOpacity={children.length > 1 ? 0.75 : 1}
               onPress={children.length > 1 ? () => setShowChildSelectorModal(true) : undefined}
-              style={styles.studentAvatarRing}
+              style={{ position: 'relative' }}
             >
-              <Image
-                source={studentAvatarSource}
-                style={styles.studentAvatarImg}
-                resizeMode="cover"
-              />
+              <View style={styles.studentAvatarRing}>
+                <Image
+                  source={studentAvatarSource}
+                  style={styles.studentAvatarImg}
+                  resizeMode="cover"
+                />
+              </View>
+              {children.length > 1 && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    right: -2,
+                    bottom: -2,
+                    width: 22,
+                    height: 22,
+                    borderRadius: 11,
+                    backgroundColor: '#059669',
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <MaterialCommunityIcons name="swap-horizontal" size={13} color="#FFFFFF" />
+                </View>
+              )}
             </TouchableOpacity>
 
             {/* Profile Info */}
@@ -1541,28 +1646,16 @@ export default function AssignmentScreen({ route, navigation }: any) {
                 </View>
               ) : null}
 
-              {/* Baris 3: Kelas Siswa tepat di bawah Unit Pendidikan */}
-              {studentClass ? (
-                <View style={styles.studentMetaRow}>
-                  <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
-                  <Text numberOfLines={1} style={styles.studentProfileClassText}>
-                    {studentClass}
-                  </Text>
-                </View>
-              ) : null}
-
-              {/* Baris Aksi: Tombol Ganti Siswa + Lencana Status Kehadiran di Sebelahnya */}
-              <View style={styles.studentActionBadgeRow}>
-                {children.length > 1 && (
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setShowChildSelectorModal(true)}
-                    style={styles.parentGantiAnakBtn}
-                  >
-                    <Text style={styles.parentGantiAnakBtnText}>Ganti Siswa</Text>
-                    <MaterialCommunityIcons name="chevron-down" size={15} color="#FFFFFF" />
-                  </TouchableOpacity>
-                )}
+              {/* Baris 3: Kelas Siswa + Lencana Status Kehadiran di Sebelahnya */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                {studentClass ? (
+                  <View style={styles.studentMetaRow}>
+                    <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
+                    <Text numberOfLines={1} style={styles.studentProfileClassText}>
+                      {studentClass}
+                    </Text>
+                  </View>
+                ) : null}
 
                 <View
                   style={[
@@ -1584,163 +1677,27 @@ export default function AssignmentScreen({ route, navigation }: any) {
             </View>
           </View>
 
-          {/* 1.2. BANNER TAHUN AJARAN AKTIF & EVALUASI BELAJAR (FULLDAY / BOARDING) */}
-          <View style={styles.academicYearBanner}>
+          {/* 1.2. CARD REKAP PENUGASAN (BERISI 4 KARTU METRIK OPERASIONAL) */}
+          <View style={styles.kpiMasterCard}>
             <LinearGradient
-              colors={isBoarding ? ['#EEF2FF', '#F5F3FF', '#F8FAFC'] : ['#ECFDF5', '#F0FDF4', '#F8FAFC']}
+              colors={['#059669', '#0D9488', '#047857']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={styles.academicYearGradient}
+              style={styles.kpiMasterHeader}
             >
-              {/* Top Accent Strip */}
-              <View
-                style={[
-                  styles.academicYearAccentStrip,
-                  { backgroundColor: isBoarding ? '#6366F1' : '#059669' },
-                ]}
-              />
-
-              {/* Row 1: Badge Tahun Ajaran & Status Aktif */}
-              <View style={styles.academicYearHeaderRow}>
-                <View
-                  style={[
-                    styles.academicYearBadge,
-                    isBoarding && { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE' },
-                  ]}
-                >
-                  <MaterialCommunityIcons
-                    name="calendar-check"
-                    size={13.5}
-                    color={isBoarding ? '#4F46E5' : '#047857'}
-                  />
-                  <Text
-                    style={[
-                      styles.academicYearBadgeText,
-                      isBoarding && { color: '#4338CA' },
-                    ]}
-                  >
-                    Tahun Ajaran {defaultAcademicYear} · {selectedSemester.split(' ')[0] || 'Semester 1'}
-                  </Text>
-                </View>
-
-                <View style={styles.activePillBadge}>
-                  <View style={styles.activeGreenDot} />
-                  <Text style={styles.activePillText}>Aktif</Text>
-                </View>
-              </View>
-
-              {/* Title & Subtitle Operasional */}
-              <Text style={styles.operationalScheduleTitle}>
-                Penugasan & Evaluasi Belajar Ananda {activeStudentName || 'Santri'}
-              </Text>
-              <Text style={styles.operationalScheduleSub} numberOfLines={1}>
-                {activeStudent?.education_unit?.name || activeStudent?.unit?.name || 'Unit Pendidikan Terpadu'}
-                {activeStudentClass ? ` · ${activeStudentClass}` : ''}
-              </Text>
-
-              {/* Row 2: Lencana Program Sekolah (Fullday vs Boarding) + Ganti Semester Button */}
-              <View style={styles.programTypeBadgeWrapper}>
-                <View
-                  style={[
-                    styles.programTypeBadge,
-                    isBoarding ? styles.programTypeBadgeBoarding : styles.programTypeBadgeFullday,
-                  ]}
-                >
-                  <MaterialCommunityIcons
-                    name={isBoarding ? 'mosque' : 'weather-sunny'}
-                    size={14}
-                    color={isBoarding ? '#4338CA' : '#047857'}
-                  />
-                  <Text
-                    style={[
-                      styles.programTypeBadgeText,
-                      isBoarding ? styles.programTypeBadgeTextBoarding : styles.programTypeBadgeTextFullday,
-                    ]}
-                  >
-                    {programTypeLabel}
-                  </Text>
-                </View>
-
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    setSelectedSemester((prev) =>
-                      prev.startsWith('Semester 1')
-                        ? `Semester 2 (${defaultAcademicYear})`
-                        : `Semester 1 (${defaultAcademicYear})`
-                    );
-                  }}
-                  style={styles.semesterToggleBtn}
-                >
-                  <MaterialCommunityIcons name="swap-horizontal" size={13} color="#059669" />
-                  <Text style={styles.semesterToggleText}>
-                    {selectedSemester.startsWith('Semester 1') ? 'Pindah Sem 2' : 'Pindah Sem 1'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* Row 3: Meta Info Chips */}
-              <View style={styles.operationalMetaRow}>
-                <View style={styles.operationalMetaItem}>
-                  <View style={[styles.metaIconSquircle, isBoarding && { backgroundColor: '#E0E7FF' }]}>
-                    <MaterialCommunityIcons
-                      name="clock-time-four-outline"
-                      size={12.5}
-                      color={isBoarding ? '#4F46E5' : '#059669'}
-                    />
-                  </View>
-                  <Text style={[styles.operationalMetaText, isBoarding && { color: '#3730A3' }]}>
-                    {programOperatingHours}
-                  </Text>
-                </View>
-
-                {activeStudentClass ? (
-                  <View style={styles.operationalMetaItem}>
-                    <View style={[styles.metaIconSquircle, isBoarding && { backgroundColor: '#E0E7FF' }]}>
-                      <MaterialCommunityIcons
-                        name="door-open"
-                        size={12.5}
-                        color={isBoarding ? '#4F46E5' : '#059669'}
-                      />
-                    </View>
-                    <Text style={[styles.operationalMetaText, isBoarding && { color: '#3730A3' }]}>
-                      {activeStudentClass}
-                    </Text>
-                  </View>
-                ) : null}
-
-                <View style={styles.operationalMetaItem}>
-                  <View style={[styles.metaIconSquircle, isBoarding && { backgroundColor: '#E0E7FF' }]}>
-                    <MaterialCommunityIcons
-                      name={isBoarding ? 'home-group' : 'school-outline'}
-                      size={12.5}
-                      color={isBoarding ? '#4F46E5' : '#059669'}
-                    />
-                  </View>
-                  <Text style={[styles.operationalMetaText, isBoarding && { color: '#3730A3' }]}>
-                    {isBoarding ? 'LMS & Halaqah Asrama' : 'Kurikulum Terpadu LMS'}
-                  </Text>
-                </View>
-              </View>
-            </LinearGradient>
-          </View>
-
-          {/* 1.3. CARD REKAP PENUGASAN (BERISI 4 KARTU METRIK OPERASIONAL) */}
-          <View style={styles.kpiMasterCard}>
-            <View style={styles.kpiMasterHeader}>
               <View style={styles.kpiMasterHeaderLeft}>
                 <View style={styles.kpiMasterIconSquircle}>
-                  <MaterialCommunityIcons name="clipboard-text-clock" size={17} color="#047857" />
+                  <MaterialCommunityIcons name="clipboard-text-clock" size={18} color="#FFFFFF" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.kpiMasterTitle}>Rekap Penugasan Siswa</Text>
-                  <Text style={styles.kpiMasterSubtitle}>Progres tugas, kepatuhan tenggat & evaluasi</Text>
+                  <Text style={styles.kpiMasterSubtitle}>Progres tugas, kepatuhan tenggat &amp; evaluasi</Text>
                 </View>
               </View>
               <View style={styles.kpiMasterTotalBadge}>
                 <Text style={styles.kpiMasterTotalBadgeText}>{kpi.total_tugas} Tugas</Text>
               </View>
-            </View>
+            </LinearGradient>
 
             <View style={styles.kpiMasterBody}>
               <View style={styles.kpiRow}>
@@ -1751,25 +1708,24 @@ export default function AssignmentScreen({ route, navigation }: any) {
                     setMainTab('daftar');
                     setActiveTab('all');
                   }}
-                  style={[styles.kpiCard, styles.kpiCardEmerald, activeTab === 'all' && styles.kpiCardActiveRingEmerald]}
+                  style={[
+                    styles.kpiHeroCard,
+                    { backgroundColor: '#F0FDF4', borderColor: '#B6F6D9' },
+                    activeTab === 'all' && styles.kpiCardActiveRingEmerald,
+                  ]}
                 >
-                  <LinearGradient
-                    colors={['#ECFDF5', '#F0FDF4']}
-                    style={styles.kpiCardGradient}
-                  >
-                    <View style={styles.kpiTop}>
-                      <Text numberOfLines={1} style={[styles.kpiLabel, { color: '#047857' }]}>Total Tugas</Text>
-                      <View style={[styles.kpiIconBadge, { backgroundColor: '#D1FAE5' }]}>
-                        <MaterialCommunityIcons name="clipboard-check-outline" size={15} color="#059669" />
-                      </View>
-                    </View>
-                    <Text numberOfLines={1} style={[styles.kpiValue, { color: '#065F46' }]}>
+                  <View style={[styles.kpiHeroIconBox, { backgroundColor: '#DCFCE7' }]}>
+                    <MaterialCommunityIcons name="clipboard-check-outline" size={20} color="#059669" />
+                  </View>
+                  <View style={styles.kpiHeroTextCol}>
+                    <Text numberOfLines={1} style={[styles.kpiHeroLabel, { color: '#065F46' }]}>Total Tugas</Text>
+                    <Text numberOfLines={1} style={[styles.kpiHeroValue, { color: '#064E3B' }]}>
                       {kpi.total_tugas} Tugas
                     </Text>
-                    <Text numberOfLines={1} style={[styles.kpiSub, { color: '#047857' }]}>
-                      Tugas Semester Ini
+                    <Text numberOfLines={1} style={[styles.kpiHeroSub, { color: '#047857' }]}>
+                      Semester Ini
                     </Text>
-                  </LinearGradient>
+                  </View>
                 </TouchableOpacity>
 
                 {/* CARD 2: Belum Selesai (AMBER) */}
@@ -1779,29 +1735,28 @@ export default function AssignmentScreen({ route, navigation }: any) {
                     setMainTab('daftar');
                     setActiveTab('pending');
                   }}
-                  style={[styles.kpiCard, styles.kpiCardAmber, activeTab === 'pending' && styles.kpiCardActiveRingAmber]}
+                  style={[
+                    styles.kpiHeroCard,
+                    { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
+                    activeTab === 'pending' && styles.kpiCardActiveRingAmber,
+                  ]}
                 >
-                  <LinearGradient
-                    colors={['#FFFBEB', '#FEF9C3']}
-                    style={styles.kpiCardGradient}
-                  >
-                    <View style={styles.kpiTop}>
-                      <Text numberOfLines={1} style={[styles.kpiLabel, { color: '#D97706' }]}>Belum Selesai</Text>
-                      <View style={[styles.kpiIconBadge, { backgroundColor: '#FEF3C7' }]}>
-                        <MaterialCommunityIcons name="clock-alert-outline" size={15} color="#D97706" />
-                      </View>
-                    </View>
-                    <Text numberOfLines={1} style={[styles.kpiValue, { color: '#92400E' }]}>
+                  <View style={[styles.kpiHeroIconBox, { backgroundColor: '#FEF3C7' }]}>
+                    <MaterialCommunityIcons name="clock-alert-outline" size={20} color="#D97706" />
+                  </View>
+                  <View style={styles.kpiHeroTextCol}>
+                    <Text numberOfLines={1} style={[styles.kpiHeroLabel, { color: '#92400E' }]}>Belum Selesai</Text>
+                    <Text numberOfLines={1} style={[styles.kpiHeroValue, { color: '#78350F' }]}>
                       {kpi.belum_dikumpulkan} Tugas
                     </Text>
-                    <Text numberOfLines={1} style={[styles.kpiSub, { color: '#B45309' }]}>
+                    <Text numberOfLines={1} style={[styles.kpiHeroSub, { color: '#B45309' }]}>
                       Perlu Dikerjakan
                     </Text>
-                  </LinearGradient>
+                  </View>
                 </TouchableOpacity>
               </View>
 
-              <View style={[styles.kpiRow, { marginTop: 8 }]}>
+              <View style={[styles.kpiRow, { marginTop: 10 }]}>
                 {/* CARD 3: Terlambat (ROSE) */}
                 <TouchableOpacity
                   activeOpacity={0.85}
@@ -1809,25 +1764,24 @@ export default function AssignmentScreen({ route, navigation }: any) {
                     setMainTab('daftar');
                     setActiveTab('late');
                   }}
-                  style={[styles.kpiCard, styles.kpiCardRose, activeTab === 'late' && styles.kpiCardActiveRingRose]}
+                  style={[
+                    styles.kpiHeroCard,
+                    { backgroundColor: '#FFF1F2', borderColor: '#FECDD3' },
+                    activeTab === 'late' && styles.kpiCardActiveRingRose,
+                  ]}
                 >
-                  <LinearGradient
-                    colors={['#FFF1F2', '#FFE4E6']}
-                    style={styles.kpiCardGradient}
-                  >
-                    <View style={styles.kpiTop}>
-                      <Text numberOfLines={1} style={[styles.kpiLabel, { color: '#E11D48' }]}>Terlambat</Text>
-                      <View style={[styles.kpiIconBadge, { backgroundColor: '#FFE4E6' }]}>
-                        <MaterialCommunityIcons name="alert-circle-outline" size={15} color="#E11D48" />
-                      </View>
-                    </View>
-                    <Text numberOfLines={1} style={[styles.kpiValue, { color: '#9F1239' }]}>
+                  <View style={[styles.kpiHeroIconBox, { backgroundColor: '#FFE4E6' }]}>
+                    <MaterialCommunityIcons name="alert-circle-outline" size={20} color="#E11D48" />
+                  </View>
+                  <View style={styles.kpiHeroTextCol}>
+                    <Text numberOfLines={1} style={[styles.kpiHeroLabel, { color: '#9F1239' }]}>Terlambat</Text>
+                    <Text numberOfLines={1} style={[styles.kpiHeroValue, { color: '#881337' }]}>
                       {kpi.terlambat} Tugas
                     </Text>
-                    <Text numberOfLines={1} style={[styles.kpiSub, { color: '#BE123C' }]}>
-                      Lewat Batas Waktu
+                    <Text numberOfLines={1} style={[styles.kpiHeroSub, { color: '#BE123C' }]}>
+                      Lewat Tenggat
                     </Text>
-                  </LinearGradient>
+                  </View>
                 </TouchableOpacity>
 
                 {/* CARD 4: Sudah Dinilai (PURPLE) */}
@@ -1837,32 +1791,41 @@ export default function AssignmentScreen({ route, navigation }: any) {
                     setMainTab('nilai');
                     setActiveTab('graded');
                   }}
-                  style={[styles.kpiCard, styles.kpiCardPurple, (mainTab === 'nilai' || activeTab === 'graded') && styles.kpiCardActiveRingPurple]}
+                  style={[
+                    styles.kpiHeroCard,
+                    { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' },
+                    (mainTab === 'nilai' || activeTab === 'graded') && styles.kpiCardActiveRingPurple,
+                  ]}
                 >
-                  <LinearGradient
-                    colors={['#FAF5FF', '#F3E8FF']}
-                    style={styles.kpiCardGradient}
-                  >
-                    <View style={styles.kpiTop}>
-                      <Text numberOfLines={1} style={[styles.kpiLabel, { color: '#7C3AED' }]}>Sudah Dinilai</Text>
-                      <View style={[styles.kpiIconBadge, { backgroundColor: '#EDE9FE' }]}>
-                        <MaterialCommunityIcons name="star-circle-outline" size={15} color="#7C3AED" />
-                      </View>
-                    </View>
-                    <Text numberOfLines={1} style={[styles.kpiValue, { color: '#5B21B6' }]}>
+                  <View style={[styles.kpiHeroIconBox, { backgroundColor: '#EDE9FE' }]}>
+                    <MaterialCommunityIcons name="star-circle-outline" size={20} color="#7C3AED" />
+                  </View>
+                  <View style={styles.kpiHeroTextCol}>
+                    <Text numberOfLines={1} style={[styles.kpiHeroLabel, { color: '#5B21B6' }]}>Sudah Dinilai</Text>
+                    <Text numberOfLines={1} style={[styles.kpiHeroValue, { color: '#4C1D95' }]}>
                       {kpi.sudah_dinilai} Tugas
                     </Text>
-                    <Text numberOfLines={1} style={[styles.kpiSub, { color: '#6D28D9' }]}>
-                      Hasil Evaluasi Guru
+                    <Text numberOfLines={1} style={[styles.kpiHeroSub, { color: '#6D28D9' }]}>
+                      Evaluasi Guru
                     </Text>
-                  </LinearGradient>
+                  </View>
                 </TouchableOpacity>
               </View>
             </View>
           </View>
+        </View>
 
-          {/* 1.4. TAB SWITCHER: DAFTAR TUGAS VS KALENDER TUGAS VS EVALUASI & NILAI */}
-          <View style={styles.tabSwitcherContainer}>
+          {/* 1.4. STICKY HEADER: TAB SWITCHER DAFTAR TUGAS VS KALENDER TUGAS VS EVALUASI & NILAI */}
+          <View style={styles.stickyAssignmentHeaderShell}>
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.stickyAssignmentBackdrop,
+                { opacity: stickyBackdropOpacity },
+              ]}
+            />
+            <View style={styles.stickyAssignmentHeaderCard}>
+              <View style={[styles.tabSwitcherContainer, { marginHorizontal: 10, marginVertical: 10 }]}>
             {/* TAB 1: DAFTAR TUGAS */}
             <TouchableOpacity
               activeOpacity={0.85}
@@ -1956,7 +1919,10 @@ export default function AssignmentScreen({ route, navigation }: any) {
               )}
             </TouchableOpacity>
           </View>
+            </View>
+          </View>
 
+          <View style={styles.stickyAssignmentContentWrapper}>
           {/* TAB 1: DAFTAR TUGAS */}
           {mainTab === 'daftar' && (
             <View style={styles.tabContentContainer}>
@@ -2250,6 +2216,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
                     const isSelected =
                       wd.dateObj.getDate() === selectedCalendarDate.getDate() &&
                       wd.dateObj.getMonth() === selectedCalendarDate.getMonth();
+                    const dayCount = calendarDayCounts[wd.iso] || 0;
                     return (
                       <TouchableOpacity
                         key={wd.iso}
@@ -2263,7 +2230,26 @@ export default function AssignmentScreen({ route, navigation }: any) {
                         <Text style={[styles.weekDayNum, isSelected && styles.weekDayNumSelected]}>
                           {wd.dayNum}
                         </Text>
-                        {isSelected && <View style={styles.weekDayActiveDot} />}
+                        {isSelected ? (
+                          <View style={styles.weekDayActiveDot} />
+                        ) : dayCount > 0 ? (
+                          <View
+                            style={{
+                              marginTop: 3,
+                              minWidth: 16,
+                              height: 16,
+                              borderRadius: 8,
+                              backgroundColor: '#CCFBF1',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              paddingHorizontal: 4,
+                            }}
+                          >
+                            <Text style={{ fontSize: 9, fontWeight: '800', color: '#0F766E' }}>
+                              {dayCount}
+                            </Text>
+                          </View>
+                        ) : null}
                       </TouchableOpacity>
                     );
                   })}
@@ -2340,7 +2326,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
             </Text>
           </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
         {/* ======================================================== */}
         {/* MODAL 1: FILTER & PENCARIAN (Layar 2)                   */}
@@ -2642,6 +2628,43 @@ export default function AssignmentScreen({ route, navigation }: any) {
                               </Text>
                             </View>
                           )}
+
+                          {Array.isArray(sub?.metadata?.detail_jawaban) && sub.metadata.detail_jawaban.length > 0 && (
+                            <View style={{ marginTop: 10, backgroundColor: '#F0FDF4', borderRadius: 12, padding: 10, borderWidth: 1, borderColor: '#BBF7D0' }}>
+                              <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46', marginBottom: 8 }}>
+                                Rincian Jawaban Per Butir ({sub.metadata.detail_jawaban.length} Soal)
+                              </Text>
+                              {sub.metadata.detail_jawaban.map((d: any, dIdx: number) => {
+                                const tipeLabel = d.tipe === 'pg' ? 'Pilihan Ganda' : d.tipe === 'esai' ? 'Esai' : d.tipe === 'benar_salah' || d.tipe === 'tf' ? 'Benar/Salah' : 'Menjodohkan';
+                                const ansText = typeof d.student_answer === 'object' && d.student_answer !== null
+                                  ? Object.entries(d.student_answer).map(([k, v]) => `${k} → ${v}`).join(' | ')
+                                  : (d.student_answer || '-');
+                                const isManualPending = d.grading_mode === 'manual' && (d.earned_points === null || d.earned_points === undefined);
+                                return (
+                                  <View key={dIdx} style={{ backgroundColor: '#FFFFFF', borderRadius: 8, padding: 8, marginBottom: 6, borderWidth: 1, borderColor: '#DCFCE7' }}>
+                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+                                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#0F172A' }}>
+                                        No. {Number(d.index ?? dIdx) + 1} • {tipeLabel}
+                                      </Text>
+                                      <Text style={{
+                                        fontSize: 10,
+                                        fontWeight: '800',
+                                        color: isManualPending ? '#B45309' : d.is_correct ? '#047857' : '#BE123C',
+                                      }}>
+                                        {isManualPending
+                                          ? 'Menunggu Koreksi'
+                                          : `${d.is_correct ? 'Benar' : 'Nilai'} (${d.earned_points ?? 0}/${d.max_points ?? 0} poin)`}
+                                      </Text>
+                                    </View>
+                                    {Boolean(d.pertanyaan) && (
+                                      <Text style={{ fontSize: 11, color: '#334155', fontWeight: '600', marginBottom: 2 }}>{d.pertanyaan}</Text>
+                                    )}
+                                    <Text style={{ fontSize: 11, color: '#475569' }}>Jawaban: {ansText}</Text>
+                                  </View>
+                                );
+                              })}
+                            </View>
+                          )}
                         </View>
                       )}
 
@@ -2683,7 +2706,10 @@ export default function AssignmentScreen({ route, navigation }: any) {
                       <Text style={[styles.inputLabel, { marginTop: 14 }]}>Petunjuk & Instruksi Soal:</Text>
                       <View style={styles.detailDescBox}>
                         <Text style={styles.detailDescText}>
-                          {selectedDetailAssignment.deskripsi || selectedDetailAssignment.instruksi || 'Silakan kerjakan penugasan ini sesuai materi yang telah dipelajari di kelas.'}
+                          {formatTaskSummaryDesc(
+                            selectedDetailAssignment.deskripsi,
+                            selectedDetailAssignment.instruksi || 'Silakan kerjakan penugasan ini sesuai materi yang telah dipelajari di kelas.'
+                          )}
                         </Text>
                       </View>
 
@@ -4120,65 +4146,64 @@ const styles = StyleSheet.create({
   kpiMasterCard: {
     marginHorizontal: 16,
     marginBottom: 12,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
     backgroundColor: '#FFFFFF',
-    shadowColor: '#047857',
+    shadowColor: '#059669',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 4,
     overflow: 'hidden',
   },
   kpiMasterHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F0FDF4',
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderBottomWidth: 1.2,
-    borderBottomColor: '#D1FAE5',
+    paddingVertical: 12,
   },
   kpiMasterHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
+    gap: 10,
     flex: 1,
   },
   kpiMasterIconSquircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: '#DCFCE7',
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
     borderWidth: 1,
-    borderColor: '#86EFAC',
+    borderColor: 'rgba(255, 255, 255, 0.35)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   kpiMasterTitle: {
-    fontSize: 13.5,
-    fontWeight: '900',
-    color: '#004D32',
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FFFFFF',
     letterSpacing: -0.2,
   },
   kpiMasterSubtitle: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: '#047857',
-    marginTop: 1,
+    color: '#CCFBF1',
+    marginTop: 1.5,
   },
   kpiMasterTotalBadge: {
-    backgroundColor: '#047857',
-    paddingHorizontal: 9,
-    paddingVertical: 3.5,
-    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 4.5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.6)',
   },
   kpiMasterTotalBadgeText: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#065F46',
   },
   kpiMasterBody: {
     padding: 10,
@@ -4191,15 +4216,15 @@ const styles = StyleSheet.create({
 
   // ── CARD FILTER & PENCARIAN ──
   filterCardContainer: {
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
     backgroundColor: '#FFFFFF',
-    shadowColor: '#047857',
+    shadowColor: '#059669',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowRadius: 8,
+    elevation: 3,
     overflow: 'hidden',
     marginBottom: 12,
   },
@@ -4274,17 +4299,89 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
 
+  // ── STICKY HEADER & HORIZONTAL KPI HERO CARDS ──
+  kpiHeroCard: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 16,
+    paddingHorizontal: 11,
+    paddingVertical: 11,
+    borderWidth: 1.5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1.5 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  kpiHeroIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  kpiHeroTextCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  kpiHeroLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: -0.1,
+  },
+  kpiHeroValue: {
+    fontSize: 17,
+    fontWeight: '900',
+    marginVertical: 1,
+  },
+  kpiHeroSub: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  stickyAssignmentHeaderShell: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 10,
+    zIndex: 20,
+  },
+  stickyAssignmentBackdrop: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: '#F0FDF4',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(182, 246, 217, 0.75)',
+  },
+  stickyAssignmentHeaderCard: {
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    overflow: 'hidden',
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  stickyAssignmentContentWrapper: {
+    minHeight: 560,
+    paddingTop: 4,
+  },
+
   // ── TAB SWITCHER (3 TABS) ──
   tabSwitcherContainer: {
     flexDirection: 'row',
     gap: 6,
     marginHorizontal: 16,
     marginBottom: 12,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#ECFDF5',
     padding: 4,
     borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderWidth: 1.5,
+    borderColor: '#B6F6D9',
   },
   tabSwitcherBtnItem: {
     flex: 1,
@@ -5451,8 +5548,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#CBD5E1',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
     borderRadius: 14,
     paddingHorizontal: 12,
     height: 44,

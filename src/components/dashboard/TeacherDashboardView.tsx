@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { HERO_COLORS } from '../../theme/heroTokens';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTeacherClassStore, TeacherClass } from '../../stores/teacherClassStore';
 import { mobileApiService, unwrapCollection } from '../../services/mobileApiService';
@@ -610,97 +611,44 @@ export default function TeacherDashboardView({
     return { ids, names };
   }, [dashboard, schedulesToday, displaySchedules, allClasses]);
 
-  // 5. 12 Menu Utama Guru (Grid 4 Kolom x 3 Baris Persis Sesuai Mockup & Unified Web Config)
-  const primary15MenuItems = useMemo(() => {
+  // 5. 9 Menu Utama Guru (Grid 3 Kolom x 3 Baris)
+  const primaryMenuItems = useMemo(() => {
     const isAll = !selectedClassId || selectedClassId === '__ALL__';
     const classId = isAll ? undefined : selectedClass?.id;
     const className = isAll ? undefined : selectedClassName;
 
-    const dynamicMenus = mobileConfig?.role_menus?.['teacher'];
-    if (dynamicMenus && Array.isArray(dynamicMenus) && dynamicMenus.length > 0) {
-      const active = dynamicMenus.filter((item) => item.is_active !== false);
-      if (active.length > 0) {
-        const top11 = active.slice(0, 11).map((item, index) => {
-          let params: any = undefined;
-          if (['Jadwal', 'QR Code', 'Absensi', 'Materi', 'Tugas', 'Nilai', 'Tahfizh', 'Mutabaah', 'Chat', 'KisiKisi', 'BankSoal', 'CbtExams'].includes(item.route)) {
-            params = { kelas_id: classId, class_name: className };
-            if (item.tab) {
-              params.tab = item.tab;
-            }
-          }
-          return {
-            id: item.id || `teacher-m-${index}`,
-            title: item.label.includes(' ') && item.label.length > 8 ? item.label.replace(' ', '\n') : item.label,
-            icon: item.icon || 'circle-outline',
-            color: item.color || '#059669',
-            bg: item.bg || '#ECFDF5',
-            route: item.route || 'HomeScreen',
-            tab: item.tab,
-            badge: item.badge,
-            params,
-          };
-        });
-
-        return [
-          ...top11,
-          {
-            id: 'lihat_semua',
-            title: 'Lihat\nSemua',
-            icon: 'view-grid-plus',
-            color: '#0284C7',
-            bg: '#E0F2FE',
-            route: '__OPEN_ALL__',
-          },
-        ];
-      }
-    }
-
     return [
-      // Baris 1 (4 Kolom)
+      // Baris 1 (3 Kolom)
       {
         id: 'jadwal',
-        title: 'Jadwal\nKBM',
-        icon: 'clock-time-four',
+        title: 'Jadwal\nPelajaran',
+        icon: 'calendar-clock',
         color: '#7C3AED',
-        bg: '#F5F3FF',
         route: 'Jadwal',
         params: { kelas_id: classId, class_name: className },
-      },
-      {
-        id: 'presensi',
-        title: 'Presensi\nKBM',
-        icon: 'calendar-check-outline',
-        color: '#059669',
-        bg: '#ECFDF5',
-        route: 'QR Code',
-        fallbackRoute: 'Absensi',
-        params: { kelas_id: classId, class_name: className, mode: 'manual' },
-      },
-      {
-        id: 'materi',
-        title: 'Bahan\nAjar',
-        icon: 'book-multiple',
-        color: '#0D9488',
-        bg: '#E6FFFA',
-        route: 'Materi',
-        params: { tab: 'materials', subTab: 'materials', kelas_id: classId, class_name: className },
       },
       {
         id: 'tugas',
         title: 'Tugas\nLMS',
         icon: 'clipboard-text',
-        color: '#F59E0B',
-        bg: '#FEF9EC',
+        color: '#D97706',
         route: 'Tugas',
         params: { kelas_id: classId, class_name: className },
       },
-      // Baris 2 (4 Kolom)
+      {
+        id: 'materi',
+        title: 'Materi\nBelajar',
+        icon: 'book-open-page-variant',
+        color: '#0D9488',
+        route: 'Materi',
+        params: { tab: 'materials', subTab: 'materials', kelas_id: classId, class_name: className },
+      },
+      // Baris 2 (3 Kolom)
       {
         id: 'nilai',
-        title: 'Input\nNilai',
+        title: 'Penilaian\nRaport',
         icon: 'chart-box',
-        color: '#10B981',
-        bg: '#E8FAF2',
+        color: '#059669',
         route: 'Nilai',
         params: { kelas_id: classId, class_name: className },
       },
@@ -709,7 +657,6 @@ export default function TeacherDashboardView({
         title: 'Tahfizh',
         icon: 'book-marker',
         color: '#2563EB',
-        bg: '#EFF6FF',
         route: 'Tahfizh',
         params: { kelas_id: classId, class_name: className },
       },
@@ -717,58 +664,35 @@ export default function TeacherDashboardView({
         id: 'mutabaah',
         title: 'Mutabaah',
         icon: 'clipboard-check',
-        color: '#D97706',
-        bg: '#FEF3C7',
+        color: '#0891B2',
         route: 'Mutabaah',
         params: { kelas_id: classId, class_name: className },
       },
-      {
-        id: 'chat',
-        title: 'Buku\nPenghubung',
-        icon: 'book-open-page-variant',
-        color: '#8B5CF6',
-        bg: '#FAF5FF',
-        route: 'Chat',
-        fallbackRoute: 'Chat Guru',
-        params: { kelas_id: classId, class_name: className },
-      },
-      // Baris 3 (4 Kolom)
+      // Baris 3 (3 Kolom)
       {
         id: 'poin_disiplin',
-        title: 'Tata Tertib\n& Poin',
-        icon: 'shield-alert-outline',
+        title: 'Tata\nTertib',
+        icon: 'shield-alert',
         color: '#EA580C',
-        bg: '#FFF7ED',
         route: '__OPEN_DISCIPLINE_MODAL__',
       },
       {
         id: 'bank_soal',
-        title: 'Bank Soal',
-        icon: 'database-outline',
-        color: '#0D9488',
-        bg: '#E6FFFA',
+        title: 'Bank\nSoal',
+        icon: 'database',
+        color: '#4F46E5',
         route: 'BankSoal',
         params: { kelas_id: classId, class_name: className },
       },
       {
-        id: 'ujian',
-        title: 'Ujian\nCBT',
-        icon: 'laptop',
-        color: '#2563EB',
-        bg: '#EFF6FF',
-        route: 'CbtExams',
-        params: { kelas_id: classId, class_name: className },
-      },
-      {
-        id: 'lihat_semua',
-        title: 'Lihat\nSemua',
+        id: 'semua_menu',
+        title: 'Semua\nMenu',
         icon: 'view-grid-plus',
         color: '#0284C7',
-        bg: '#E0F2FE',
         route: '__OPEN_ALL__',
       },
     ];
-  }, [selectedClass, selectedClassName, mobileConfig?.role_menus]);
+  }, [selectedClass, selectedClassName]);
 
   const handleMenuPress = (item: any) => {
     if (item.route === '__OPEN_DISCIPLINE_MODAL__') {
@@ -1136,7 +1060,8 @@ export default function TeacherDashboardView({
               activeOpacity={0.85}
               onPress={() =>
                 navigation?.navigate('QR Code', {
-                  kelas_id: selectedClass?.id,
+                  schedule_id: activeTeachingSchedule.scheduleId || activeTeachingSchedule.id,
+                  kelas_id: selectedClass?.id || activeTeachingSchedule.kelasId || activeTeachingSchedule.classId,
                   class_name: activeTeachingSchedule.className,
                   mode: 'manual',
                 })
@@ -1402,9 +1327,9 @@ export default function TeacherDashboardView({
       </View>
 
       {/* ────────────────────────────────────────────────────────── */}
-      {/* 4. CARD "MENU UTAMA" (GRID 5 KOLOM X 3 BARIS)              */}
+      {/* 4. CARD "MENU UTAMA" (GRID 3 KOLOM X 3 BARIS)              */}
       {/* ────────────────────────────────────────────────────────── */}
-      <View style={styles.whiteSectionCard}>
+      <View style={[styles.whiteSectionCard, styles.menuSectionCard]}>
         {/* Header Menu Utama */}
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleLeft}>
@@ -1430,22 +1355,27 @@ export default function TeacherDashboardView({
           </TouchableOpacity>
         </View>
 
-        {/* Grid 4 Kolom Menu (3 Baris x 4 Kolom = 12 Menu) */}
-        <View style={styles.menuGrid4Col}>
-          {primary15MenuItems.map((menu) => (
+        {/* Grid 3 Kolom Menu (3 Baris x 3 Kolom = 9 Menu) */}
+        <View style={styles.menuGrid3Col}>
+          {primaryMenuItems.map((menu) => (
             <TouchableOpacity
               key={menu.id}
-              activeOpacity={0.75}
+              activeOpacity={0.78}
               onPress={() => handleMenuPress(menu)}
-              style={styles.menuItem4Col}
+              style={[
+                styles.menuItem3Col,
+                {
+                  backgroundColor: `${menu.color}14`,
+                  borderColor: `${menu.color}2E`,
+                },
+              ]}
             >
-              <View style={[styles.menuItemSquircle, { backgroundColor: menu.bg }]}>
-                <MaterialCommunityIcons
-                  name={menu.icon as any}
-                  size={26}
-                  color={menu.color}
-                />
-              </View>
+              <MaterialCommunityIcons
+                name={menu.icon as any}
+                size={30}
+                color={menu.color}
+                style={styles.menuItemIcon}
+              />
               <Text numberOfLines={2} style={styles.menuItemLabel}>
                 {menu.title}
               </Text>
@@ -2449,8 +2379,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 12,
     borderRadius: 16,
-    borderWidth: 1.2,
-    borderColor: '#A7F3D0',
+    borderWidth: 1.5,
+    borderColor: HERO_COLORS.mintBorder,
   },
   activeClassLeftIconBox: {
     width: 42,
@@ -2742,35 +2672,33 @@ const styles = StyleSheet.create({
   },
 
   /* ────────────────────────────────────────────────────────── */
-  /* 4. MENU UTAMA (GRID 4 KOLOM X 3 BARIS)                     */
+  /* 4. MENU UTAMA (GRID 3 KOLOM X 3 BARIS)                     */
   /* ────────────────────────────────────────────────────────── */
-  menuGrid4Col: {
+  menuSectionCard: {
+    borderRadius: 14,
+  },
+  menuGrid3Col: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    rowGap: 16,
+    rowGap: 10,
   },
-  menuItem4Col: {
-    width: '23%',
-    alignItems: 'center',
-  },
-  menuItemSquircle: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
+  menuItem3Col: {
+    width: '31.5%',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1.5 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 2,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  menuItemIcon: {
+    marginBottom: 7,
   },
   menuItemLabel: {
     fontSize: 11,
-    fontWeight: '600',
-    color: '#334155',
+    fontWeight: '700',
+    color: '#1E293B',
     textAlign: 'center',
     lineHeight: 14,
   },

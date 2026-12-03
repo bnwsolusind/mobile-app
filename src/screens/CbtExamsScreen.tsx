@@ -242,6 +242,15 @@ export default function CbtExamsScreen({ route }: any) {
   // ── Sticky header bersama (StudentStickyHeader, sama dengan Tugas/Jadwal/Materi/Nilai) ──
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? 24 : 0);
   const { scrollY, handleMainScroll } = useStickyScroll();
+  const stickyBackdropOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [240, 330],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [scrollY],
+  );
   const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
 
   const handleBack = () => {
@@ -995,6 +1004,9 @@ export default function CbtExamsScreen({ route }: any) {
         <Animated.ScrollView
           style={styles.screen}
           contentContainerStyle={[styles.cleanMainScrollContent, { paddingBottom: Math.max(bottomInset + 72, 94) }]}
+          stickyHeaderIndices={[1]}
+          onScroll={handleMainScroll}
+          scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -1196,37 +1208,49 @@ export default function CbtExamsScreen({ route }: any) {
                     </View>
                   </View>
                 </View>
-
-                {/* Filter Pills Row (Semua, Siap Dikerjakan, Mendatang, Riwayat Selesai) */}
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 12, gap: 8 }}>
-                  {[
-                    { id: 'semua', label: 'Semua', count: stats.total, color: '#0F172A' },
-                    { id: 'available', label: 'Siap Dikerjakan', count: stats.available, color: '#059669' },
-                    { id: 'upcoming', label: 'Mendatang', count: stats.upcoming, color: '#D97706' },
-                    { id: 'completed', label: 'Riwayat Selesai', count: stats.completed, color: '#7C3AED' },
-                  ].map((tab) => {
-                    const isSelected = selectedFilter === tab.id;
-                    return (
-                      <TouchableOpacity
-                        key={tab.id}
-                        activeOpacity={0.8}
-                        onPress={() => setSelectedFilter(tab.id as any)}
-                        style={[
-                          styles.kpiFilterPill,
-                          isSelected && { backgroundColor: tab.color, borderColor: tab.color },
-                        ]}
-                      >
-                        <Text style={[styles.kpiFilterPillText, isSelected && { color: '#FFFFFF' }]}>
-                          {tab.label} ({tab.count})
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
               </View>
+            </View>
+          </View>
+
+          {/* Sticky Filter Pills & Search */}
+          <View style={styles.stickyCbtHeaderShell}>
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.stickyCbtBackdrop,
+                { opacity: stickyBackdropOpacity },
+              ]}
+            />
+            <View style={styles.stickyCbtHeaderCard}>
+              {/* Filter Pills Row (Semua, Siap Dikerjakan, Mendatang, Riwayat Selesai) */}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 4, paddingBottom: 10, gap: 8 }}>
+                {[
+                  { id: 'semua', label: 'Semua', count: stats.total, color: '#0F172A' },
+                  { id: 'available', label: 'Siap Dikerjakan', count: stats.available, color: '#059669' },
+                  { id: 'upcoming', label: 'Mendatang', count: stats.upcoming, color: '#D97706' },
+                  { id: 'completed', label: 'Riwayat Selesai', count: stats.completed, color: '#7C3AED' },
+                ].map((tab) => {
+                  const isSelected = selectedFilter === tab.id;
+                  return (
+                    <TouchableOpacity
+                      key={tab.id}
+                      activeOpacity={0.8}
+                      onPress={() => setSelectedFilter(tab.id as any)}
+                      style={[
+                        styles.kpiFilterPill,
+                        isSelected && { backgroundColor: tab.color, borderColor: tab.color },
+                      ]}
+                    >
+                      <Text style={[styles.kpiFilterPillText, isSelected && { color: '#FFFFFF' }]}>
+                        {tab.label} ({tab.count})
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
 
               {/* Search Bar Modern seperti Bank Soal */}
-              <View style={styles.searchContainerModern}>
+              <View style={[styles.searchContainerModern, { marginBottom: 0 }]}>
                 <MaterialCommunityIcons name="magnify" size={20} color="#059669" style={styles.searchIcon} />
                 <TextInput
                   style={styles.searchInputModern}
@@ -1241,7 +1265,10 @@ export default function CbtExamsScreen({ route }: any) {
                   </TouchableOpacity>
                 )}
               </View>
+            </View>
+          </View>
 
+          <View style={styles.stickyCbtContentWrapper}>
             {/* ══════════════════════════════════════════════════════════════
               SECTION 4: CBT EXAMS LIST (100% REAL DATA DATABASE)
              ══════════════════════════════════════════════════════════════ */}
@@ -1489,7 +1516,6 @@ export default function CbtExamsScreen({ route }: any) {
               </View>
             )}
           </View>
-          </View>
         </Animated.ScrollView>
       </View>
 
@@ -1648,8 +1674,8 @@ export default function CbtExamsScreen({ route }: any) {
                       <Text style={styles.resultBannerSub}>
                         {instructionModal.latest_result.nilai_tersedia && instructionModal.latest_result.nilai_final != null
                           ? (Number(instructionModal.latest_result.nilai_final) >= Number(instructionModal.nilai_kkm)
-                              ? '✓ Tuntas Memenuhi KKM'
-                              : 'Perlu Remedial / Evaluasi')
+                            ? '✓ Tuntas Memenuhi KKM'
+                            : 'Perlu Remedial / Evaluasi')
                           : 'Hasil evaluasi sedang diproses dewan guru'}
                       </Text>
                     </View>
@@ -2720,13 +2746,43 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#475569',
   },
+  stickyCbtHeaderShell: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 10,
+    zIndex: 20,
+  },
+  stickyCbtBackdrop: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: '#F0FDF4',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(182, 246, 217, 0.75)',
+  },
+  stickyCbtHeaderCard: {
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    padding: 10,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  stickyCbtContentWrapper: {
+    paddingHorizontal: 16,
+    minHeight: 480,
+    paddingTop: 4,
+  },
   searchContainerModern: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 16,

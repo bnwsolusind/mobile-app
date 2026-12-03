@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { HERO_COLORS, HERO_RADII, HERO_CARD_SHADOW } from '../../theme/heroTokens';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { mobileApiService, unwrapApiData } from '../../services/mobileApiService';
 import { getProfileImageUrl, DEFAULT_PARENT_AVATAR } from '../../utils/profile';
@@ -1224,13 +1225,11 @@ const styles = StyleSheet.create({
 
   /* Section Card Themed Containers */
   sectionCard: {
-    borderRadius: 22,
+    borderRadius: HERO_RADII.card,
     overflow: 'hidden',
-    borderWidth: 1.5,
-    backgroundColor: '#FFFFFF',
-    shadowOffset: { width: 0, height: 3 },
-    shadowRadius: 8,
-    elevation: 3,
+    borderWidth: 2,
+    backgroundColor: HERO_COLORS.cardBg,
+    ...HERO_CARD_SHADOW,
   },
   cardTopAccentBar: {
     height: 3.5,
@@ -1240,13 +1239,13 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   kpiSectionCard: {
-    borderColor: '#A7F3D0',
-    shadowColor: '#059669',
+    borderColor: HERO_COLORS.mintBorder,
+    shadowColor: HERO_COLORS.emeraldPrimary,
     shadowOpacity: 0.08,
   },
   menuSectionCard: {
-    borderColor: '#6EE7B7',
-    shadowColor: '#0D9488',
+    borderColor: HERO_COLORS.mintBorder,
+    shadowColor: HERO_COLORS.tealPrimary,
     shadowOpacity: 0.09,
   },
   supervisiSectionCard: {

@@ -28,11 +28,14 @@ export function useCarouselFilter<T>({
   initialKey,
   onKeyChange,
 }: UseCarouselFilterProps<T>): UseCarouselFilterReturn<T> {
+  const keyExtractorRef = useRef(keyExtractor);
+  keyExtractorRef.current = keyExtractor;
+
   const [activeKey, setActiveKey] = useState<string>(() => {
-    if (initialKey && items.some(item => keyExtractor(item) === initialKey)) {
+    if (initialKey && items.some(item => keyExtractorRef.current(item) === initialKey)) {
       return initialKey;
     }
-    return items.length > 0 ? keyExtractor(items[0]) : '';
+    return items.length > 0 ? keyExtractorRef.current(items[0]) : '';
   });
 
   const [visualDotIndex, setVisualDotIndex] = useState<number | null>(null);
@@ -50,24 +53,24 @@ export function useCarouselFilter<T>({
     const initialKeyChanged = prevInitialKeyRef.current !== initialKey;
     prevInitialKeyRef.current = initialKey;
 
-    if (initialKeyChanged && initialKey && items.some(item => keyExtractor(item) === initialKey)) {
+    if (initialKeyChanged && initialKey && items.some(item => keyExtractorRef.current(item) === initialKey)) {
       setActiveKey(initialKey);
       return;
     }
 
-    if (items.length > 0 && (!activeKey || !items.some(item => keyExtractor(item) === activeKey))) {
-      const fallback = initialKey && items.some(item => keyExtractor(item) === initialKey)
+    if (items.length > 0 && (!activeKey || !items.some(item => keyExtractorRef.current(item) === activeKey))) {
+      const fallback = initialKey && items.some(item => keyExtractorRef.current(item) === initialKey)
         ? initialKey
-        : keyExtractor(items[0]);
+        : keyExtractorRef.current(items[0]);
       setActiveKey(fallback);
     }
-  }, [initialKey, items, keyExtractor]);
+  }, [initialKey, items]);
 
   // Turunkan index aktif secara deklaratif murni
   const activeIndex = useMemo(() => {
-    const idx = items.findIndex(item => keyExtractor(item) === activeKey);
+    const idx = items.findIndex(item => keyExtractorRef.current(item) === activeKey);
     return idx >= 0 ? idx : 0;
-  }, [items, activeKey, keyExtractor]);
+  }, [items, activeKey]);
 
   // Turunkan item data aktif
   const activeItem = useMemo(() => {

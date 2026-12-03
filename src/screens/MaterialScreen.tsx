@@ -25,6 +25,7 @@ import { useAuthStore } from '../stores/authStore';
 import { isParentRole, isTeacherRole, isTuRole, isPrincipalRole, isSuperAdminRole, isDivisiRole } from '../utils/roles';
 import { useActiveChildStore } from '../stores/activeChildStore';
 import ChildSelectorModal from '../components/ChildSelectorModal';
+import ColoredModalHeader from '../components/ColoredModalHeader';
 import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
 import { useNavigationHistoryStore } from '../stores/navigationHistoryStore';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
@@ -55,7 +56,7 @@ import {
 import { offlineCache } from '../utils/offlineCache';
 import { useDebounce } from '../hooks/useDebounce';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 const PARENT_HOME_BG = require('../../assets/parent_home_bg.jpg');
 
@@ -394,13 +395,13 @@ export default function MaterialScreen({ route, navigation }: any) {
     user?.fullName ||
     '—';
   const teacherNip =
+    (user as any)?.employee?.niy ||
+    user?.niy ||
+    teacherProfileData?.niy ||
     teacherProfileData?.nip_niy ||
     teacherProfileData?.nip ||
+    (user as any)?.employee?.nip ||
     user?.nip ||
-    user?.niy ||
-    (user?.metadata as any)?.nip ||
-    (user?.metadata as any)?.niy ||
-    user?.email ||
     '—';
   const teacherUnit = currentUserUnitName;
   const teacherSpecialty =
@@ -602,6 +603,15 @@ export default function MaterialScreen({ route, navigation }: any) {
   // ── Sticky header bersama (TeacherStickyHeader / StudentStickyHeader) ──
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? 24 : 0);
   const { scrollY, handleMainScroll } = useStickyScroll();
+  const stickyBackdropOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [210, 300],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [scrollY],
+  );
   const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
 
   // Animasi kartu hero (digunakan oleh StudentHeroCard, tidak lagi oleh guru sejak pakai TeacherHeroCard)
@@ -942,6 +952,7 @@ export default function MaterialScreen({ route, navigation }: any) {
       const matchSearch =
         !searchLower ||
         String(m.judul || m.title || '').toLowerCase().includes(searchLower) ||
+        String(m.topik || '').toLowerCase().includes(searchLower) ||
         String(m.ringkasan || m.deskripsi || '').toLowerCase().includes(searchLower) ||
         String(m.subject?.name || m.subject?.nama_mapel || '').toLowerCase().includes(searchLower) ||
         String(m.modul_ajar?.judul_modul || '').toLowerCase().includes(searchLower) ||
@@ -1788,15 +1799,20 @@ export default function MaterialScreen({ route, navigation }: any) {
     }
   };
 
-  // Extract unique subjects for filtering (preserves list when filtered)
+  // Extract unique subjects for filtering (preserves list when filtered, resets on child/user change)
   const [allSubjectsMap, setAllSubjectsMap] = useState<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    setAllSubjectsMap(new Map());
+    setSelectedSubjectId('all');
+  }, [selectedChildId, user?.id]);
 
   useEffect(() => {
     if (materials.length > 0) {
       setAllSubjectsMap((prev) => {
         const next = new Map(prev);
         materials.forEach((m) => {
-          const id = String(m.subject?.id || m.mata_pelajaran_id || '');
+          const id = String(m.subject?.id || m.mata_pelajaran_id || m.subject_id || '');
           const name = m.subject?.name || m.subject?.nama_mapel || '';
           if (id && name) next.set(id, name);
         });
@@ -1996,6 +2012,7 @@ export default function MaterialScreen({ route, navigation }: any) {
           styles.cleanMainScrollContent,
           { paddingBottom: isTeacherOnly ? Math.max(bottomInset + 140, 160) : bottomInset + 120 },
         ]}
+        stickyHeaderIndices={!isTeacherOnly ? [1] : undefined}
         onScroll={handleMainScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
@@ -2003,6 +2020,7 @@ export default function MaterialScreen({ route, navigation }: any) {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#18A165']} />
         }
       >
+        {isTeacherOnly ? (
         <View style={styles.cleanScrollInner}>
           {isTeacherOnly && (
             <View style={[styles.staticTopBarWrapper, { paddingTop: topInset + 8 }]}>
@@ -2041,9 +2059,8 @@ export default function MaterialScreen({ route, navigation }: any) {
           )}
 
           {/* Badan Halaman Konten */}
-          <View style={isTeacherOnly ? styles.bodyContentWrapper : styles.cleanScrollInner}>
-            {isTeacherOnly ? (
-              <>
+          <View style={styles.bodyContentWrapper}>
+            <>
 
                 {/* 1. SUB-TAB VIEW SWITCHER: BAHAN AJAR KBM VS MODUL AJAR KURIKULUM MERDEKA */}
                 <View style={styles.modernViewSwitcherWrapClean}>
@@ -2128,296 +2145,239 @@ export default function MaterialScreen({ route, navigation }: any) {
                   </TouchableOpacity>
                 </View>
 
-                {/* 2. 4 KARTU MASTER KPI DENGAN REAKTIVITAS SUB-TAB (100% SELARAS WEB DASHBOARD) */}
-                <View style={styles.tuStatsContainer}>
+                {/* 2. 4 KARTU MASTER KPI GAYA BUKU NILAI & RAPOR SANTRI (100% DATA REAL) */}
+                <View style={styles.kpiFourColRow}>
                   {materialSubTab === 'modul_ajar' ? (
                     <>
-                      {/* Baris 1: Total Modul (Emerald) + Draft & Review (Amber) */}
-                      <View style={styles.tuStatGridRow}>
-                        {/* Card 1: Total Modul */}
-                        <TouchableOpacity
-                          activeOpacity={0.88}
-                          onPress={() => handleOpenKpiDrilldown('modul_total')}
-                          style={[styles.tuStatGridCard, styles.tuCardEmerald]}
-                        >
-                          <View style={styles.tuStatGridTopRow}>
-                            <View style={[styles.tuGridIconBox, styles.tuIconBoxEmerald]}>
-                              <MaterialCommunityIcons name="book-open-variant" size={18} color="#059669" />
+                      <TouchableOpacity
+                        activeOpacity={0.88}
+                        onPress={() => handleOpenKpiDrilldown('modul_total')}
+                        style={[styles.kpiBukuBox, { borderColor: '#A7F3D0' }]}
+                      >
+                        <LinearGradient colors={['#FFFFFF', '#F0FDF4']} style={styles.kpiBukuGradient}>
+                          <View style={styles.kpiBukuHeaderRow}>
+                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#047857' }]}>
+                              <MaterialCommunityIcons name="book-open-variant" size={14} color="#FFFFFF" />
                             </View>
-                            <View style={[styles.tuGridTag, styles.tuTagEmerald]}>
-                              <Text style={[styles.tuGridTagText, { color: '#047857' }]}>
-                                {computedModulStats.total_modul} Modul
-                              </Text>
-                            </View>
+                            <Text style={[styles.kpiBukuVal, { color: '#047857' }]}>{computedModulStats.total_modul}</Text>
                           </View>
-                          <Text style={[styles.tuGridCardValue, { color: '#064E3B' }]}>{computedModulStats.total_modul}</Text>
-                          <Text style={[styles.tuGridCardLabel, { color: '#047857' }]}>Total Modul</Text>
-                          <View style={styles.tuGridFooter}>
-                            <Text style={[styles.tuGridFooterText, { color: '#059669' }]}>Terdaftar di sistem sekolah</Text>
-                          </View>
-                        </TouchableOpacity>
+                          <Text style={[styles.kpiBukuLbl, { color: '#047857' }]} numberOfLines={1}>Total Modul</Text>
+                          <Text style={styles.kpiBukuSub} numberOfLines={1}>Terdaftar</Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
 
-                        {/* Card 2: Draft & Review */}
-                        <TouchableOpacity
-                          activeOpacity={0.88}
-                          onPress={() => handleOpenKpiDrilldown('modul_draft')}
-                          style={[styles.tuStatGridCard, styles.tuCardAmber]}
-                        >
-                          <View style={styles.tuStatGridTopRow}>
-                            <View style={[styles.tuGridIconBox, styles.tuIconBoxAmber]}>
-                              <MaterialCommunityIcons name="file-document-edit-outline" size={18} color="#D97706" />
+                      <TouchableOpacity
+                        activeOpacity={0.88}
+                        onPress={() => handleOpenKpiDrilldown('modul_draft')}
+                        style={[styles.kpiBukuBox, { borderColor: '#BFDBFE' }]}
+                      >
+                        <LinearGradient colors={['#FFFFFF', '#EFF6FF']} style={styles.kpiBukuGradient}>
+                          <View style={styles.kpiBukuHeaderRow}>
+                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#2563EB' }]}>
+                              <MaterialCommunityIcons name="file-document-edit-outline" size={14} color="#FFFFFF" />
                             </View>
-                            <View style={[styles.tuGridTag, styles.tuTagAmber]}>
-                              <Text style={[styles.tuGridTagText, { color: '#D97706' }]}>Penyusunan</Text>
-                            </View>
+                            <Text style={[styles.kpiBukuVal, { color: '#2563EB' }]}>{computedModulStats.draft_review}</Text>
                           </View>
-                          <Text style={[styles.tuGridCardValue, { color: '#78350F' }]}>{computedModulStats.draft_review}</Text>
-                          <Text style={[styles.tuGridCardLabel, { color: '#D97706' }]}>Draft & Review</Text>
-                          <View style={styles.tuGridFooter}>
-                            <Text style={[styles.tuGridFooterText, { color: '#B45309' }]}>Dalam penyusunan guru</Text>
-                          </View>
-                        </TouchableOpacity>
-                      </View>
+                          <Text style={[styles.kpiBukuLbl, { color: '#2563EB' }]} numberOfLines={1}>Draft</Text>
+                          <Text style={styles.kpiBukuSub} numberOfLines={1}>Reviu Guru</Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
 
-                      {/* Baris 2: Dipublikasikan (Blue) + TP Ter-cover (Purple) */}
-                      <View style={styles.tuStatGridRow}>
-                        {/* Card 3: Dipublikasikan */}
-                        <TouchableOpacity
-                          activeOpacity={0.88}
-                          onPress={() => handleOpenKpiDrilldown('modul_published')}
-                          style={[styles.tuStatGridCard, styles.tuCardBlue]}
-                        >
-                          <View style={styles.tuStatGridTopRow}>
-                            <View style={[styles.tuGridIconBox, styles.tuIconBoxBlue]}>
-                              <MaterialCommunityIcons name="check-circle-outline" size={18} color="#0284C7" />
+                      <TouchableOpacity
+                        activeOpacity={0.88}
+                        onPress={() => handleOpenKpiDrilldown('modul_published')}
+                        style={[styles.kpiBukuBox, { borderColor: '#DDD6FE' }]}
+                      >
+                        <LinearGradient colors={['#FFFFFF', '#F5F3FF']} style={styles.kpiBukuGradient}>
+                          <View style={styles.kpiBukuHeaderRow}>
+                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#7C3AED' }]}>
+                              <MaterialCommunityIcons name="check-circle-outline" size={14} color="#FFFFFF" />
                             </View>
-                            <View style={[styles.tuGridTag, styles.tuTagBlue]}>
-                              <Text style={[styles.tuGridTagText, { color: '#0284C7' }]}>Aktif KBM</Text>
-                            </View>
+                            <Text style={[styles.kpiBukuVal, { color: '#7C3AED' }]}>{computedModulStats.total_published}</Text>
                           </View>
-                          <Text style={[styles.tuGridCardValue, { color: '#0C4A6E' }]}>{computedModulStats.total_published}</Text>
-                          <Text style={[styles.tuGridCardLabel, { color: '#0284C7' }]}>Dipublikasikan</Text>
-                          <View style={styles.tuGridFooter}>
-                            <Text style={[styles.tuGridFooterText, { color: '#0369A1' }]}>Siap digunakan di KBM</Text>
-                          </View>
-                        </TouchableOpacity>
+                          <Text style={[styles.kpiBukuLbl, { color: '#7C3AED' }]} numberOfLines={1}>Publik</Text>
+                          <Text style={styles.kpiBukuSub} numberOfLines={1}>Aktif KBM</Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
 
-                        {/* Card 4: TP Ter-cover */}
-                        <TouchableOpacity
-                          activeOpacity={0.88}
-                          onPress={() => handleOpenKpiDrilldown('modul_tp')}
-                          style={[styles.tuStatGridCard, styles.tuCardPurple]}
-                        >
-                          <View style={styles.tuStatGridTopRow}>
-                            <View style={[styles.tuGridIconBox, styles.tuIconBoxPurple]}>
-                              <MaterialCommunityIcons name="layers-outline" size={18} color="#7C3AED" />
+                      <TouchableOpacity
+                        activeOpacity={0.88}
+                        onPress={() => handleOpenKpiDrilldown('modul_tp')}
+                        style={[styles.kpiBukuBox, { borderColor: '#FDE68A' }]}
+                      >
+                        <LinearGradient colors={['#FFFFFF', '#FFFBEB']} style={styles.kpiBukuGradient}>
+                          <View style={styles.kpiBukuHeaderRow}>
+                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#D97706' }]}>
+                              <MaterialCommunityIcons name="layers-outline" size={14} color="#FFFFFF" />
                             </View>
-                            <View style={[styles.tuGridTag, styles.tuTagPurple]}>
-                              <Text style={[styles.tuGridTagText, { color: '#7C3AED' }]}>Tercakup</Text>
-                            </View>
+                            <Text style={[styles.kpiBukuVal, { color: '#D97706' }]}>{computedModulStats.total_tp_tercover}</Text>
                           </View>
-                          <Text style={[styles.tuGridCardValue, { color: '#4C1D95' }]}>{computedModulStats.total_tp_tercover}</Text>
-                          <Text style={[styles.tuGridCardLabel, { color: '#7C3AED' }]}>TP Ter-cover</Text>
-                          <View style={styles.tuGridFooter}>
-                            <Text style={[styles.tuGridFooterText, { color: '#6D28D9' }]}>Terhubung ke silabus TP</Text>
-                          </View>
-                        </TouchableOpacity>
-                      </View>
+                          <Text style={[styles.kpiBukuLbl, { color: '#D97706' }]} numberOfLines={1}>Silabus TP</Text>
+                          <Text style={styles.kpiBukuSub} numberOfLines={1}>Terhubung</Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
                     </>
                   ) : (
                     <>
-                      {/* Baris 1: Total Materi (Emerald) + Dokumen & PDF (Blue) */}
-                      <View style={styles.tuStatGridRow}>
-                        {/* Card 1: Total Materi */}
-                        <TouchableOpacity
-                          activeOpacity={0.88}
-                          onPress={() => handleOpenKpiDrilldown('total')}
-                          style={[styles.tuStatGridCard, styles.tuCardEmerald]}
-                        >
-                          <View style={styles.tuStatGridTopRow}>
-                            <View style={[styles.tuGridIconBox, styles.tuIconBoxEmerald]}>
-                              <MaterialCommunityIcons name="book-open-page-variant-outline" size={18} color="#059669" />
+                      <TouchableOpacity
+                        activeOpacity={0.88}
+                        onPress={() => handleOpenKpiDrilldown('total')}
+                        style={[styles.kpiBukuBox, { borderColor: '#A7F3D0' }]}
+                      >
+                        <LinearGradient colors={['#FFFFFF', '#F0FDF4']} style={styles.kpiBukuGradient}>
+                          <View style={styles.kpiBukuHeaderRow}>
+                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#047857' }]}>
+                              <MaterialCommunityIcons name="book-open-page-variant" size={14} color="#FFFFFF" />
                             </View>
-                            <View style={[styles.tuGridTag, styles.tuTagEmerald]}>
-                              <Text style={[styles.tuGridTagText, { color: '#047857' }]}>
-                                {computedLmsStats.modulTerkait} Modul
-                              </Text>
-                            </View>
+                            <Text style={[styles.kpiBukuVal, { color: '#047857' }]}>{computedLmsStats.total}</Text>
                           </View>
-                          <Text style={[styles.tuGridCardValue, { color: '#064E3B' }]}>{computedLmsStats.total}</Text>
-                          <Text style={[styles.tuGridCardLabel, { color: '#047857' }]}>Total Materi</Text>
-                          <View style={styles.tuGridFooter}>
-                            <Text style={[styles.tuGridFooterText, { color: '#059669' }]}>Terdaftar di sistem sekolah</Text>
-                          </View>
-                        </TouchableOpacity>
+                          <Text style={[styles.kpiBukuLbl, { color: '#047857' }]} numberOfLines={1}>Total Materi</Text>
+                          <Text style={styles.kpiBukuSub} numberOfLines={1}>{computedLmsStats.modulTerkait} Modul</Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
 
-                        {/* Card 2: Dokumen & PDF */}
-                        <TouchableOpacity
-                          activeOpacity={0.88}
-                          onPress={() => handleOpenKpiDrilldown('dokumen')}
-                          style={[styles.tuStatGridCard, styles.tuCardBlue]}
-                        >
-                          <View style={styles.tuStatGridTopRow}>
-                            <View style={[styles.tuGridIconBox, styles.tuIconBoxBlue]}>
-                              <MaterialCommunityIcons name="file-pdf-box" size={18} color="#0284C7" />
+                      <TouchableOpacity
+                        activeOpacity={0.88}
+                        onPress={() => handleOpenKpiDrilldown('dokumen')}
+                        style={[styles.kpiBukuBox, { borderColor: '#BFDBFE' }]}
+                      >
+                        <LinearGradient colors={['#FFFFFF', '#EFF6FF']} style={styles.kpiBukuGradient}>
+                          <View style={styles.kpiBukuHeaderRow}>
+                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#2563EB' }]}>
+                              <MaterialCommunityIcons name="file-document" size={14} color="#FFFFFF" />
                             </View>
-                            <View style={[styles.tuGridTag, styles.tuTagBlue]}>
-                              <Text style={[styles.tuGridTagText, { color: '#0284C7' }]}>Unduhan</Text>
-                            </View>
+                            <Text style={[styles.kpiBukuVal, { color: '#2563EB' }]}>{computedLmsStats.dokumen}</Text>
                           </View>
-                          <Text style={[styles.tuGridCardValue, { color: '#0C4A6E' }]}>{computedLmsStats.dokumen}</Text>
-                          <Text style={[styles.tuGridCardLabel, { color: '#0284C7' }]}>Dokumen & PDF</Text>
-                          <View style={styles.tuGridFooter}>
-                            <Text style={[styles.tuGridFooterText, { color: '#0369A1' }]}>{computedLmsStats.docPct}% dari total</Text>
-                          </View>
-                        </TouchableOpacity>
-                      </View>
+                          <Text style={[styles.kpiBukuLbl, { color: '#2563EB' }]} numberOfLines={1}>Dokumen</Text>
+                          <Text style={styles.kpiBukuSub} numberOfLines={1}>{computedLmsStats.docPct}% total</Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
 
-                      {/* Baris 2: Video Belajar (Rose) + Materi Aktif (Amber) */}
-                      <View style={styles.tuStatGridRow}>
-                        {/* Card 3: Video Belajar */}
-                        <TouchableOpacity
-                          activeOpacity={0.88}
-                          onPress={() => handleOpenKpiDrilldown('video')}
-                          style={[styles.tuStatGridCard, styles.tuCardRose]}
-                        >
-                          <View style={styles.tuStatGridTopRow}>
-                            <View style={[styles.tuGridIconBox, styles.tuIconBoxRose]}>
-                              <MaterialCommunityIcons name="youtube" size={18} color="#E11D48" />
+                      <TouchableOpacity
+                        activeOpacity={0.88}
+                        onPress={() => handleOpenKpiDrilldown('video')}
+                        style={[styles.kpiBukuBox, { borderColor: '#DDD6FE' }]}
+                      >
+                        <LinearGradient colors={['#FFFFFF', '#F5F3FF']} style={styles.kpiBukuGradient}>
+                          <View style={styles.kpiBukuHeaderRow}>
+                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#7C3AED' }]}>
+                              <MaterialCommunityIcons name="play-circle" size={14} color="#FFFFFF" />
                             </View>
-                            <View style={[styles.tuGridTag, styles.tuTagRose]}>
-                              <Text style={[styles.tuGridTagText, { color: '#E11D48' }]}>Media</Text>
-                            </View>
+                            <Text style={[styles.kpiBukuVal, { color: '#7C3AED' }]}>{computedLmsStats.video}</Text>
                           </View>
-                          <Text style={[styles.tuGridCardValue, { color: '#881337' }]}>{computedLmsStats.video}</Text>
-                          <Text style={[styles.tuGridCardLabel, { color: '#E11D48' }]}>Video Belajar</Text>
-                          <View style={styles.tuGridFooter}>
-                            <Text style={[styles.tuGridFooterText, { color: '#BE123C' }]}>{computedLmsStats.videoPct}% dari total</Text>
-                          </View>
-                        </TouchableOpacity>
+                          <Text style={[styles.kpiBukuLbl, { color: '#7C3AED' }]} numberOfLines={1}>Video</Text>
+                          <Text style={styles.kpiBukuSub} numberOfLines={1}>{computedLmsStats.videoPct}% total</Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
 
-                        {/* Card 4: Materi Aktif */}
-                        <TouchableOpacity
-                          activeOpacity={0.88}
-                          onPress={() => handleOpenKpiDrilldown('aktif')}
-                          style={[styles.tuStatGridCard, styles.tuCardAmber]}
-                        >
-                          <View style={styles.tuStatGridTopRow}>
-                            <View style={[styles.tuGridIconBox, styles.tuIconBoxAmber]}>
-                              <MaterialCommunityIcons name="check-decagram" size={18} color="#D97706" />
+                      <TouchableOpacity
+                        activeOpacity={0.88}
+                        onPress={() => handleOpenKpiDrilldown('aktif')}
+                        style={[styles.kpiBukuBox, { borderColor: '#FDE68A' }]}
+                      >
+                        <LinearGradient colors={['#FFFFFF', '#FFFBEB']} style={styles.kpiBukuGradient}>
+                          <View style={styles.kpiBukuHeaderRow}>
+                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#D97706' }]}>
+                              <MaterialCommunityIcons name="check-circle" size={14} color="#FFFFFF" />
                             </View>
-                            <View style={[styles.tuGridTag, styles.tuTagAmber]}>
-                              <Text style={[styles.tuGridTagText, { color: '#D97706' }]}>Siap Akses</Text>
-                            </View>
+                            <Text style={[styles.kpiBukuVal, { color: '#D97706' }]}>{computedLmsStats.aktif}</Text>
                           </View>
-                          <Text style={[styles.tuGridCardValue, { color: '#78350F' }]}>{computedLmsStats.aktif}</Text>
-                          <Text style={[styles.tuGridCardLabel, { color: '#D97706' }]}>Materi Aktif</Text>
-                          <View style={styles.tuGridFooter}>
-                            <Text style={[styles.tuGridFooterText, { color: '#B45309' }]}>{computedLmsStats.aktifPct}% terbit</Text>
-                          </View>
-                        </TouchableOpacity>
-                      </View>
+                          <Text style={[styles.kpiBukuLbl, { color: '#D97706' }]} numberOfLines={1}>Materi Aktif</Text>
+                          <Text style={styles.kpiBukuSub} numberOfLines={1}>{computedLmsStats.aktifPct}% terbit</Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
                     </>
                   )}
                 </View>
 
-                {/* 3. ACTION TOOLBAR (SESUAI SUB-TAB) */}
+                {/* 3. ACTION TOOLBAR 4-TOMBOL PASTEL (SESUAI REFERENSI GAMBAR) */}
                 {materialSubTab === 'materials' ? (
-                  <View style={styles.tuActionBarCard}>
-                    {/* Baris 1: Tombol Tambah Utama + Tombol Refresh */}
-                    <View style={styles.tuActionRowPrimary}>
-                      {(!isSupervisor || isTeacher) && (
-                        <TouchableOpacity
-                          activeOpacity={0.85}
-                          onPress={openCreateMaterialModal}
-                          style={styles.tuBtnAddClean}
-                        >
-                          <MaterialCommunityIcons name="plus-circle" size={18} color="#FFFFFF" />
-                          <Text numberOfLines={1} style={styles.tuBtnAddTextClean}>
-                            + Tambah Bahan Ajar
-                          </Text>
-                        </TouchableOpacity>
-                      )}
-
+                  <View style={styles.actionFourColRow}>
+                    {(!isSupervisor || isTeacher) && (
                       <TouchableOpacity
                         activeOpacity={0.85}
-                        onPress={onRefresh}
-                        style={[
-                          styles.tuBtnRefreshClean,
-                          isSupervisor && !isTeacher && { flex: 1, width: '100%', height: 42, borderRadius: 12 },
-                        ]}
-                        accessibilityLabel="Segarkan Data"
+                        onPress={openCreateMaterialModal}
+                        style={[styles.actionTileBtn, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}
                       >
-                        <MaterialCommunityIcons name="refresh" size={19} color="#059669" />
-                        {isSupervisor && !isTeacher && (
-                          <Text style={{ marginLeft: 6, fontSize: 13, fontWeight: '700', color: '#059669' }}>
-                            Segarkan Data Supervisi
-                          </Text>
-                        )}
-                      </TouchableOpacity>
-                    </View>
-
-                    {/* Baris 2: Tombol Cetak + Tombol Kotak Sampah */}
-                    <View style={styles.tuActionRowSecondary}>
-                      <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={() => setPrintPaperModalVisible(true)}
-                        style={styles.tuBtnPrintClean}
-                      >
-                        <MaterialCommunityIcons name="printer-outline" size={16} color="#FFFFFF" />
-                        <Text numberOfLines={1} style={styles.tuBtnPrintTextClean}>Cetak Dokumen</Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={() => setShowTrashMode(!showTrashMode)}
-                        style={[
-                          styles.tuBtnTrashClean,
-                          showTrashMode && styles.tuBtnTrashActiveClean,
-                          !showTrashMode && computedLmsStats.trashCount > 0 && styles.tuBtnTrashHasItemsClean,
-                        ]}
-                      >
-                        <MaterialCommunityIcons
-                          name={showTrashMode ? 'folder-open-outline' : 'trash-can-outline'}
-                          size={16}
-                          color={showTrashMode ? '#FFFFFF' : (computedLmsStats.trashCount > 0 ? '#E11D48' : '#64748B')}
-                        />
-                        <Text
-                          numberOfLines={1}
-                          style={[
-                            styles.tuBtnTrashTextClean,
-                            showTrashMode && styles.tuBtnTrashTextActiveClean,
-                            !showTrashMode && computedLmsStats.trashCount > 0 && { color: '#E11D48' },
-                          ]}
-                        >
-                          {showTrashMode ? 'Keluar Sampah' : `Sampah (${computedLmsStats.trashCount})`}
+                        <MaterialCommunityIcons name="plus-circle" size={22} color="#059669" />
+                        <Text numberOfLines={2} style={[styles.actionTileText, { color: '#047857' }]}>
+                          Tambah{'\n'}Bahan Ajar
                         </Text>
                       </TouchableOpacity>
-                    </View>
+                    )}
+
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={onRefresh}
+                      style={[styles.actionTileBtn, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}
+                      accessibilityLabel="Segarkan Data"
+                    >
+                      <MaterialCommunityIcons name="refresh" size={22} color="#0284C7" />
+                      <Text numberOfLines={1} style={[styles.actionTileText, { color: '#0369A1' }]}>
+                        Refresh
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => setPrintPaperModalVisible(true)}
+                      style={[styles.actionTileBtn, { backgroundColor: '#F5F3FF', borderColor: '#DDD6FE' }]}
+                    >
+                      <MaterialCommunityIcons name="printer-outline" size={22} color="#7C3AED" />
+                      <Text numberOfLines={1} style={[styles.actionTileText, { color: '#6D28D9' }]}>
+                        Cetak
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => setShowTrashMode(!showTrashMode)}
+                      style={[
+                        styles.actionTileBtn,
+                        showTrashMode
+                          ? { backgroundColor: '#E11D48', borderColor: '#E11D48' }
+                          : { backgroundColor: '#FFF1F2', borderColor: '#FECDD3' },
+                      ]}
+                    >
+                      <MaterialCommunityIcons
+                        name={showTrashMode ? 'folder-open-outline' : 'trash-can-outline'}
+                        size={22}
+                        color={showTrashMode ? '#FFFFFF' : '#E11D48'}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.actionTileText,
+                          { color: showTrashMode ? '#FFFFFF' : '#BE123C' },
+                        ]}
+                      >
+                        {showTrashMode ? 'Keluar' : `Sampah${computedLmsStats.trashCount > 0 ? ` (${computedLmsStats.trashCount})` : ''}`}
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                 ) : (
-                  <View style={styles.tuActionBarCard}>
-                    <View style={styles.tuActionRowPrimary}>
-                      <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={onRefresh}
-                        style={styles.tuBtnRefreshModulClean}
-                      >
-                        <MaterialCommunityIcons name="refresh" size={17} color="#FFFFFF" />
-                        <Text numberOfLines={1} style={styles.tuBtnAddTextClean}>
-                          Segarkan Modul Ajar
-                        </Text>
-                      </TouchableOpacity>
+                  <View style={styles.actionFourColRow}>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={onRefresh}
+                      style={[styles.actionTileBtn, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}
+                    >
+                      <MaterialCommunityIcons name="refresh" size={22} color="#0284C7" />
+                      <Text numberOfLines={1} style={[styles.actionTileText, { color: '#0369A1' }]}>
+                        Refresh
+                      </Text>
+                    </TouchableOpacity>
 
-                      <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={() => setPrintPaperModalVisible(true)}
-                        style={styles.tuBtnPrintModulClean}
-                      >
-                        <MaterialCommunityIcons name="printer-outline" size={16} color="#FFFFFF" />
-                        <Text numberOfLines={1} style={styles.tuBtnPrintTextClean}>Cetak Rekap</Text>
-                      </TouchableOpacity>
-                    </View>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => setPrintPaperModalVisible(true)}
+                      style={[styles.actionTileBtn, { backgroundColor: '#F5F3FF', borderColor: '#DDD6FE' }]}
+                    >
+                      <MaterialCommunityIcons name="printer-outline" size={22} color="#7C3AED" />
+                      <Text numberOfLines={1} style={[styles.actionTileText, { color: '#6D28D9' }]}>
+                        Cetak Rekap
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                 )}
 
@@ -2679,202 +2639,143 @@ export default function MaterialScreen({ route, navigation }: any) {
                               isTrashed && styles.teacherItemCardTrashedClean,
                             ]}
                           >
-                            {/* Baris 1: Subject Badge (Mapel) & Status Badge (Publik / Draf / Terhapus) */}
-                            <View style={styles.teacherItemCardHeaderClean}>
+                            {/* Layout Kartu Horizontal Sesuai Referensi Gambar */}
+                            <TouchableOpacity
+                              activeOpacity={0.88}
+                              onPress={() => setSelectedDetailMaterial(item)}
+                              style={styles.matCardTopRow}
+                            >
+                              {/* Left: 52x52 Pastel File/Media Type Squircle */}
                               <View
                                 style={[
-                                  styles.teacherSubjectBadgeClean,
-                                  {
-                                    backgroundColor: subjStyle.bg,
-                                    borderColor: subjStyle.color + '35',
-                                  },
-                                ]}
-                              >
-                                <MaterialCommunityIcons
-                                  name={(subjStyle.icon as any) || 'book-open-variant'}
-                                  size={12}
-                                  color={subjStyle.color}
-                                  style={{ marginRight: 4 }}
-                                />
-                                <Text
-                                  numberOfLines={1}
-                                  style={[styles.teacherSubjectBadgeTextClean, { color: subjStyle.color }]}
-                                >
-                                  {subjectName}
-                                </Text>
-                              </View>
-
-                              {isTrashed ? (
-                                <View style={styles.trashBadgeClean}>
-                                  <MaterialCommunityIcons name="trash-can" size={12} color="#DC2626" />
-                                  <Text style={styles.trashBadgeTextClean}>Terhapus</Text>
-                                </View>
-                              ) : (
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                                  {/* Lencana Status Supervisi */}
-                                  {item.status_supervisi === 'diajukan' && (
-                                    <View style={[styles.teacherStatusBadgeClean, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}>
-                                      <MaterialCommunityIcons name="clock-outline" size={10} color="#B45309" style={{ marginRight: 2 }} />
-                                      <Text style={[styles.teacherStatusBadgeTextClean, { color: '#B45309', fontSize: 10 }]}>Menunggu Telaah</Text>
-                                    </View>
-                                  )}
-                                  {item.status_supervisi === 'perlu_revisi' && (
-                                    <View style={[styles.teacherStatusBadgeClean, { backgroundColor: '#FFE4E6', borderColor: '#F43F5E' }]}>
-                                      <MaterialCommunityIcons name="alert-circle-outline" size={10} color="#BE123C" style={{ marginRight: 2 }} />
-                                      <Text style={[styles.teacherStatusBadgeTextClean, { color: '#BE123C', fontSize: 10 }]}>Perlu Revisi</Text>
-                                    </View>
-                                  )}
-                                  {item.status_supervisi === 'disetujui' && (
-                                    <View style={[styles.teacherStatusBadgeClean, { backgroundColor: '#DCFCE7', borderColor: '#10B981' }]}>
-                                      <MaterialCommunityIcons name="check-circle-outline" size={10} color="#047857" style={{ marginRight: 2 }} />
-                                      <Text style={[styles.teacherStatusBadgeTextClean, { color: '#047857', fontSize: 10 }]}>Disetujui</Text>
-                                    </View>
-                                  )}
-
-                                  <View
-                                    style={[
-                                      styles.teacherStatusBadgeClean,
-                                      isPub ? styles.teacherStatusPubClean : styles.teacherStatusDraftClean,
-                                    ]}
-                                  >
-                                    <View
-                                      style={[
-                                        styles.statusDotClean,
-                                        isPub ? styles.statusDotPubClean : styles.statusDotDraftClean,
-                                      ]}
-                                    />
-                                    <Text
-                                      style={[
-                                        styles.teacherStatusBadgeTextClean,
-                                        isPub ? styles.teacherStatusTextPubClean : styles.teacherStatusTextDraftClean,
-                                      ]}
-                                    >
-                                      {isPub ? 'Publik' : 'Draf'}
-                                    </Text>
-                                  </View>
-                                </View>
-                              )}
-                            </View>
-
-                            {/* Baris 2: Sub-Badges (Rombel, Tipe Konten, Bobot Waktu) */}
-                            <View style={styles.teacherSubBadgesRowClean}>
-                              <View style={styles.teacherClassBadgeClean}>
-                                <MaterialCommunityIcons name="google-classroom" size={12} color="#475569" style={{ marginRight: 3 }} />
-                                <Text numberOfLines={1} style={styles.teacherClassBadgeTextClean}>
-                                  {className}
-                                </Text>
-                              </View>
-
-                              <View
-                                style={[
-                                  styles.tipeContentBadgeClean,
+                                  styles.matFileSquircle,
                                   mediaType === 'VIDEO'
-                                    ? styles.tipeBadgeVideoClean
+                                    ? { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }
                                     : mediaType === 'DOKUMEN' || mediaType === 'PDF'
-                                    ? styles.tipeBadgeDokumenClean
-                                    : styles.tipeBadgeTeksClean,
+                                    ? { backgroundColor: '#ECFDF5', borderColor: '#BBF7D0' }
+                                    : { backgroundColor: '#FEF3C7', borderColor: '#FDE68A' },
                                 ]}
                               >
                                 <MaterialCommunityIcons
                                   name={
                                     mediaType === 'VIDEO'
-                                      ? 'youtube'
+                                      ? 'play-circle'
                                       : mediaType === 'DOKUMEN' || mediaType === 'PDF'
                                       ? 'file-pdf-box'
                                       : 'file-document-outline'
                                   }
-                                  size={12}
+                                  size={28}
                                   color={
                                     mediaType === 'VIDEO'
-                                      ? '#E11D48'
+                                      ? '#2563EB'
                                       : mediaType === 'DOKUMEN' || mediaType === 'PDF'
-                                      ? '#0284C7'
-                                      : '#475569'
+                                      ? '#DC2626'
+                                      : '#D97706'
                                   }
-                                  style={{ marginRight: 3 }}
                                 />
-                                <Text
-                                  numberOfLines={1}
-                                  style={[
-                                    styles.tipeContentBadgeTextClean,
-                                    {
-                                      color:
-                                        mediaType === 'VIDEO'
-                                          ? '#E11D48'
-                                          : mediaType === 'DOKUMEN' || mediaType === 'PDF'
-                                          ? '#0284C7'
-                                          : '#475569',
-                                    },
-                                  ]}
-                                >
-                                  {mediaType}
-                                </Text>
                               </View>
 
-                              {item.bobot ? (
-                                <View style={styles.bobotBadgeClean}>
-                                  <MaterialCommunityIcons name="clock-outline" size={11} color="#047857" style={{ marginRight: 3 }} />
-                                  <Text style={styles.bobotBadgeTextClean}>
-                                    {item.bobot} mnt
+                              {/* Middle: Judul + Mapel • Kelas + Tanggal • Tipe + Oleh Pill */}
+                              <View style={{ flex: 1, minWidth: 0 }}>
+                                <View style={styles.matCardTitleStatusRow}>
+                                  <Text numberOfLines={2} style={styles.matCardTitle}>
+                                    {item.judul || item.title || 'Materi Pembelajaran'}
                                   </Text>
-                                </View>
-                              ) : null}
-                            </View>
 
-                            {/* Judul & Detail */}
-                            <TouchableOpacity
-                              activeOpacity={0.88}
-                              onPress={() => setSelectedDetailMaterial(item)}
-                            >
-                              <Text numberOfLines={2} style={styles.teacherItemTitleClean}>
-                                {item.judul || item.title || 'Materi Pembelajaran'}
-                              </Text>
-
-                              <View style={styles.itemMetaDescBoxClean}>
-                                {modulTitle ? (
-                                  <View style={styles.modulAjarRowFullClean}>
-                                    <View style={styles.modulAjarPillClean}>
-                                      <MaterialCommunityIcons name="layers-outline" size={11} color="#047857" style={{ marginRight: 3 }} />
-                                      <Text style={styles.modulAjarPillLabelClean}>MODUL</Text>
+                                  {isTrashed ? (
+                                    <View style={styles.trashBadgeClean}>
+                                      <MaterialCommunityIcons name="trash-can" size={11} color="#DC2626" />
+                                      <Text style={styles.trashBadgeTextClean}>Terhapus</Text>
                                     </View>
-                                    <Text numberOfLines={1} style={styles.modulAjarTitleTextClean}>
-                                      {modulTitle}
-                                    </Text>
-                                  </View>
-                                ) : null}
-
-                                {teacherAuthor ? (
-                                  <View style={styles.authorRowFullClean}>
-                                    <View style={styles.authorPillClean}>
-                                      <MaterialCommunityIcons name="account-tie-outline" size={11} color="#0284C7" style={{ marginRight: 3 }} />
-                                      <Text style={styles.authorPillLabelClean}>GURU</Text>
-                                    </View>
-                                    <Text numberOfLines={1} style={styles.authorTitleTextClean}>
-                                      {teacherAuthor}
-                                    </Text>
-                                  </View>
-                                ) : null}
-
-                                {(item.ringkasan || item.deskripsi || item.konten) ? (
-                                  <View style={styles.descQuoteWrapClean}>
-                                    <MaterialCommunityIcons name="format-quote-open" size={12} color="#94A3B8" style={{ marginRight: 4, marginTop: 1 }} />
-                                    <Text numberOfLines={2} style={styles.teacherItemDescClean}>
-                                      {item.ringkasan || item.deskripsi || item.konten}
-                                    </Text>
-                                  </View>
-                                ) : null}
-
-                                {/* Catatan Koreksi dari Supervisor */}
-                                {item.status_supervisi === 'perlu_revisi' && item.catatan_koreksi ? (
-                                  <View style={{ marginTop: 8, padding: 8, borderRadius: 10, backgroundColor: '#FFF1F2', borderWidth: 1, borderColor: '#FECDD3' }}>
-                                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 2 }}>
-                                      <MaterialCommunityIcons name="alert-circle" size={12} color="#E11D48" style={{ marginRight: 4 }} />
-                                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#BE123C' }}>
-                                        Koreksi {item.supervisor_role || 'Supervisor'}:
+                                  ) : (
+                                    <View
+                                      style={[
+                                        styles.matStatusPill,
+                                        mediaType === 'VIDEO' && isPub
+                                          ? { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }
+                                          : isPub
+                                          ? { backgroundColor: '#DCFCE7', borderColor: '#A7F3D0' }
+                                          : { backgroundColor: '#F1F5F9', borderColor: '#CBD5E1' },
+                                      ]}
+                                    >
+                                      <MaterialCommunityIcons
+                                        name={
+                                          mediaType === 'VIDEO' && isPub
+                                            ? 'play-circle'
+                                            : isPub
+                                            ? 'check-circle'
+                                            : 'clock-outline'
+                                        }
+                                        size={12}
+                                        color={
+                                          mediaType === 'VIDEO' && isPub
+                                            ? '#0284C7'
+                                            : isPub
+                                            ? '#059669'
+                                            : '#64748B'
+                                        }
+                                      />
+                                      <Text
+                                        style={[
+                                          styles.matStatusPillText,
+                                          {
+                                            color:
+                                              mediaType === 'VIDEO' && isPub
+                                                ? '#0369A1'
+                                                : isPub
+                                                ? '#047857'
+                                                : '#475569',
+                                          },
+                                        ]}
+                                      >
+                                        {mediaType === 'VIDEO' && isPub ? 'Video' : isPub ? 'Aktif' : 'Draft'}
                                       </Text>
                                     </View>
-                                    <Text numberOfLines={2} style={{ fontSize: 11, color: '#9F1239', lineHeight: 15 }}>
-                                      {item.catatan_koreksi}
+                                  )}
+                                </View>
+
+                                <View style={styles.matMetaLine}>
+                                  <MaterialCommunityIcons name="school-outline" size={12} color="#64748B" />
+                                  <Text numberOfLines={1} style={styles.matMetaText}>
+                                    {subjectName} • {className}
+                                  </Text>
+                                </View>
+
+                                <View style={styles.matMetaLine}>
+                                  <MaterialCommunityIcons name="calendar-blank-outline" size={12} color="#64748B" />
+                                  <Text numberOfLines={1} style={styles.matMetaText}>
+                                    {dateStr} • {mediaType}{item.bobot ? ` • ${item.bobot} mnt` : ''}
+                                  </Text>
+                                </View>
+
+                                <View style={styles.matAuthorRow}>
+                                  {teacherAuthor ? (
+                                    <View style={styles.matAuthorPill}>
+                                      <Text numberOfLines={1} style={styles.matAuthorPillText}>
+                                        Oleh : {teacherAuthor}
+                                      </Text>
+                                    </View>
+                                  ) : null}
+
+                                  {modulTitle ? (
+                                    <View style={[styles.matAuthorPill, { backgroundColor: '#EFF6FF' }]}>
+                                      <Text numberOfLines={1} style={[styles.matAuthorPillText, { color: '#1D4ED8' }]}>
+                                        {modulTitle}
+                                      </Text>
+                                    </View>
+                                  ) : null}
+
+                                  {item.status_supervisi === 'perlu_revisi' && (
+                                    <View style={[styles.matAuthorPill, { backgroundColor: '#FFE4E6' }]}>
+                                      <Text style={[styles.matAuthorPillText, { color: '#BE123C' }]}>Perlu Revisi</Text>
+                                    </View>
+                                  )}
+                                </View>
+
+                                {item.status_supervisi === 'perlu_revisi' && item.catatan_koreksi ? (
+                                  <View style={{ marginTop: 6, padding: 8, borderRadius: 10, backgroundColor: '#FFF1F2', borderWidth: 1, borderColor: '#FECDD3' }}>
+                                    <Text numberOfLines={2} style={{ fontSize: 11, color: '#9F1239' }}>
+                                      Koreksi {item.supervisor_role || 'Supervisor'}: {item.catatan_koreksi}
                                     </Text>
                                   </View>
                                 ) : null}
@@ -3386,8 +3287,10 @@ export default function MaterialScreen({ route, navigation }: any) {
                   </View>
                 )}
               </>
-            ) : (
-              <>
+          </View>
+        </View>
+        ) : ([
+          <View key="material-hero-kpi" style={styles.cleanScrollInner}>
                 {/* 1. STUDENT PROFILE SECTION (TERBUKA, INDAH, DENGAN TOMBOL GANTI SISWA AKTIF) */}
                 <View style={styles.studentProfileRow}>
                   {/* Circular Avatar dengan mint ring (Klik untuk lihat KTS Siswa Terpilih) */}
@@ -3468,92 +3371,21 @@ export default function MaterialScreen({ route, navigation }: any) {
                   </View>
                 </View>
 
-                {/* 1.2. BANNER TAHUN AJARAN AKTIF & SISTEM PENDIDIKAN (FULLDAY / BOARDING) */}
-                <View style={styles.academicYearBanner}>
-                  <LinearGradient
-                    colors={isBoarding ? ['#EEF2FF', '#F5F3FF', '#F8FAFC'] : ['#ECFDF5', '#F0FDF4', '#F8FAFC']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.academicYearGradient}
-                  >
-                    {/* Top Accent Strip */}
-                    <View
-                      style={[
-                        styles.academicYearAccentStrip,
-                        { backgroundColor: isBoarding ? '#6366F1' : '#059669' },
-                      ]}
-                    />
-
-                    {/* Row 1: Badge Tahun Ajaran & Status Aktif */}
-                    <View style={styles.academicYearHeaderRow}>
-                      <View
-                        style={[
-                          styles.academicYearBadge,
-                          isBoarding && { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE' },
-                        ]}
-                      >
-                        <MaterialCommunityIcons
-                          name="calendar-check"
-                          size={13.5}
-                          color={isBoarding ? '#4F46E5' : '#047857'}
-                        />
-                        <Text
-                          style={[
-                            styles.academicYearBadgeText,
-                            isBoarding && { color: '#4338CA' },
-                          ]}
-                        >
-                          Tahun Ajaran {academicYearText} · {semesterText}
-                        </Text>
-                      </View>
-
-                      <View style={styles.activePillBadge}>
-                        <View style={styles.activeGreenDot} />
-                        <Text style={styles.activePillBadgeText}>Aktif</Text>
-                      </View>
-                    </View>
-
-                    {/* Row 2: Informasi Sistem Pendidikan (Fullday / Boarding) */}
-                    <View style={styles.systemInfoRow}>
-                      <View style={styles.systemIconBadge}>
-                        <MaterialCommunityIcons
-                          name={isBoarding ? 'home-group' : 'clock-time-four-outline'}
-                          size={15}
-                          color={isBoarding ? '#6366F1' : '#047857'}
-                        />
-                      </View>
-                      <View style={styles.systemInfoTextCol}>
-                        <Text style={styles.systemInfoTitle}>
-                          {isBoarding ? 'Pondok Pesantren (Boarding)' : 'Fullday School Terpadu'}
-                        </Text>
-                        <Text style={styles.systemInfoSubtitle}>
-                          {isBoarding
-                            ? 'Integrasi kurikulum kemenag, salafiyah & tahfizh Al-Qur\'an'
-                            : 'Pembelajaran komprehensif, karakter & materi ajar terpadu'}
-                        </Text>
-                      </View>
-                    </View>
-                  </LinearGradient>
-                </View>
-
-                {/* 2. RINGKASAN MATERI PEMBELAJARAN (4 KARTU KPI INTERAKTIF) */}
+                {/* 1.2. RINGKASAN MATERI PEMBELAJARAN (4 KARTU KPI INTERAKTIF) */}
                 <View style={styles.emeraldSummaryContainer}>
                   <LinearGradient
-                    colors={['#ECFDF5', '#F0FDF4']}
+                    colors={['#059669', '#0D9488', '#047857']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={styles.summaryHeaderContainerBanner}
                   >
                     <View style={styles.summaryTitleRow}>
-                      <LinearGradient
-                        colors={['#059669', '#047857']}
-                        style={styles.sectionIconBadgeModern}
-                      >
-                        <MaterialCommunityIcons name="book-open-page-variant" size={18} color="#FFFFFF" />
-                      </LinearGradient>
+                      <View style={styles.summaryHeaderIconBoxGlass}>
+                        <MaterialCommunityIcons name="book-open-page-variant" size={20} color="#FFFFFF" />
+                      </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.sectionTitleBold}>Ringkasan Materi Belajar</Text>
-                        <Text style={styles.summarySubtitleText}>
+                        <Text style={styles.sectionTitleBoldWhite}>Ringkasan Materi Belajar</Text>
+                        <Text numberOfLines={2} style={styles.summarySubtitleTextWhite}>
                           {materials.length > 0
                             ? `${materials.length} materi terdata untuk ${activeStudentName || 'Ananda'}`
                             : 'Kumpulan materi ajar, modul & panduan belajar santri'}
@@ -3565,7 +3397,7 @@ export default function MaterialScreen({ route, navigation }: any) {
                     </View>
                   </LinearGradient>
 
-                  {/* 4 KPI Cards (2 Baris x 2 Kolom) */}
+                  {/* 4 KPI Cards (2 Baris x 2 Kolom - Horizontal Icon + Text Layout) */}
                   <View style={styles.kpiContainer}>
                     <View style={styles.kpiRow}>
                       {/* CARD 1: TOTAL MATERI (EMERALD) */}
@@ -3578,12 +3410,14 @@ export default function MaterialScreen({ route, navigation }: any) {
                           selectedMediaTypeFilter === 'all' && styles.kpiCardActiveRing,
                         ]}
                       >
-                        <View style={styles.kpiTop}>
-                          <Text style={[styles.kpiLabel, { color: '#047857' }]}>Total Materi</Text>
-                          <MaterialCommunityIcons name="book-multiple-outline" size={16} color="#059669" />
+                        <View style={[styles.kpiIconBox, { backgroundColor: '#DCFCE7' }]}>
+                          <MaterialCommunityIcons name="book-multiple-outline" size={20} color="#059669" />
                         </View>
-                        <Text style={[styles.kpiValue, { color: '#065F46' }]}>{parentMaterialKpi.total}</Text>
-                        <Text style={[styles.kpiSub, { color: '#047857' }]}>Semua Pelajaran</Text>
+                        <View style={styles.kpiTextCol}>
+                          <Text numberOfLines={1} style={[styles.kpiLabel, { color: '#065F46' }]}>Total Materi</Text>
+                          <Text numberOfLines={1} style={[styles.kpiValue, { color: '#064E3B' }]}>{parentMaterialKpi.total}</Text>
+                          <Text numberOfLines={1} style={[styles.kpiSub, { color: '#047857' }]}>Semua Pelajaran</Text>
+                        </View>
                       </TouchableOpacity>
 
                       {/* CARD 2: DOKUMEN & MODUL (ROSE) */}
@@ -3596,12 +3430,14 @@ export default function MaterialScreen({ route, navigation }: any) {
                           selectedMediaTypeFilter === 'pdf' && styles.kpiCardActiveRing,
                         ]}
                       >
-                        <View style={styles.kpiTop}>
-                          <Text style={[styles.kpiLabel, { color: '#E11D48' }]}>Modul & PDF</Text>
-                          <MaterialCommunityIcons name="file-pdf-box" size={16} color="#E11D48" />
+                        <View style={[styles.kpiIconBox, { backgroundColor: '#FFE4E6' }]}>
+                          <MaterialCommunityIcons name="file-pdf-box" size={20} color="#E11D48" />
                         </View>
-                        <Text style={[styles.kpiValue, { color: '#9F1239' }]}>{parentMaterialKpi.pdf + parentMaterialKpi.modul}</Text>
-                        <Text style={[styles.kpiSub, { color: '#BE123C' }]}>Berkas Bacaan</Text>
+                        <View style={styles.kpiTextCol}>
+                          <Text numberOfLines={1} style={[styles.kpiLabel, { color: '#9F1239' }]}>Modul & PDF</Text>
+                          <Text numberOfLines={1} style={[styles.kpiValue, { color: '#881337' }]}>{parentMaterialKpi.pdf + parentMaterialKpi.modul}</Text>
+                          <Text numberOfLines={1} style={[styles.kpiSub, { color: '#BE123C' }]}>Berkas Bacaan</Text>
+                        </View>
                       </TouchableOpacity>
                     </View>
 
@@ -3616,12 +3452,14 @@ export default function MaterialScreen({ route, navigation }: any) {
                           selectedMediaTypeFilter === 'video' && styles.kpiCardActiveRing,
                         ]}
                       >
-                        <View style={styles.kpiTop}>
-                          <Text style={[styles.kpiLabel, { color: '#D97706' }]}>Video Belajar</Text>
-                          <MaterialCommunityIcons name="play-circle-outline" size={16} color="#D97706" />
+                        <View style={[styles.kpiIconBox, { backgroundColor: '#FEF3C7' }]}>
+                          <MaterialCommunityIcons name="play-circle" size={20} color="#D97706" />
                         </View>
-                        <Text style={[styles.kpiValue, { color: '#92400E' }]}>{parentMaterialKpi.video}</Text>
-                        <Text style={[styles.kpiSub, { color: '#B45309' }]}>Video Interaktif</Text>
+                        <View style={styles.kpiTextCol}>
+                          <Text numberOfLines={1} style={[styles.kpiLabel, { color: '#92400E' }]}>Video Belajar</Text>
+                          <Text numberOfLines={1} style={[styles.kpiValue, { color: '#78350F' }]}>{parentMaterialKpi.video}</Text>
+                          <Text numberOfLines={1} style={[styles.kpiSub, { color: '#B45309' }]}>Video Interaktif</Text>
+                        </View>
                       </TouchableOpacity>
 
                       {/* CARD 4: AUDIO & KAJIAN (PURPLE) */}
@@ -3634,26 +3472,35 @@ export default function MaterialScreen({ route, navigation }: any) {
                           selectedMediaTypeFilter === 'audio' && styles.kpiCardActiveRing,
                         ]}
                       >
-                        <View style={styles.kpiTop}>
-                          <Text style={[styles.kpiLabel, { color: '#7C3AED' }]}>Audio / Kajian</Text>
-                          <MaterialCommunityIcons name="headphones" size={16} color="#7C3AED" />
+                        <View style={[styles.kpiIconBox, { backgroundColor: '#EDE9FE' }]}>
+                          <MaterialCommunityIcons name="headphones" size={20} color="#7C3AED" />
                         </View>
-                        <Text style={[styles.kpiValue, { color: '#581C87' }]}>{parentMaterialKpi.audio}</Text>
-                        <Text style={[styles.kpiSub, { color: '#6B21A8' }]}>Podcast & Murottal</Text>
+                        <View style={styles.kpiTextCol}>
+                          <Text numberOfLines={1} style={[styles.kpiLabel, { color: '#5B21B6' }]}>Audio / Kajian</Text>
+                          <Text numberOfLines={1} style={[styles.kpiValue, { color: '#4C1D95' }]}>{parentMaterialKpi.audio}</Text>
+                          <Text numberOfLines={1} style={[styles.kpiSub, { color: '#6D28D9' }]}>Podcast & Murottal</Text>
+                        </View>
                       </TouchableOpacity>
                     </View>
                   </View>
                 </View>
-
-                {/* 3. CARD DAFTAR MATERI TERPADU (DENGAN FILTER & SCROLL CONTENT) */}
-                <View style={styles.materialDatatableContainer}>
-                  {/* Header Card Banner */}
-                  <LinearGradient
-                    colors={['#ECFDF5', '#F0FDF4']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.materialDatatableHeader}
-                  >
+          </View>,
+          <View key="material-sticky-header" style={styles.stickyMaterialHeaderShell}>
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.stickyMaterialBackdrop,
+                { opacity: stickyBackdropOpacity },
+              ]}
+            />
+            <View style={styles.stickyMaterialHeaderCard}>
+              {/* Header Card Banner */}
+              <LinearGradient
+                colors={['#ECFDF5', '#F0FDF4', '#FFFFFF']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.materialDatatableHeader}
+              >
                     <View style={[styles.sectionHeaderBetweenModern, { marginBottom: 0 }]}>
                       <View style={styles.sectionHeaderLeftModern}>
                         <LinearGradient
@@ -3789,14 +3636,23 @@ export default function MaterialScreen({ route, navigation }: any) {
                       )}
                     </ScrollView>
                   </View>
-
-                  {/* Konten Scrollable Kartu Materi */}
-                  {loading && !refreshing ? (
+            </View>
+          </View>,
+          <View key="material-cards-list" style={styles.stickyMaterialListWrapper}>
+                  {loading && !refreshing && materials.length === 0 ? (
                     <View style={styles.loadingBoxModern}>
                       <ActivityIndicator size="large" color="#059669" />
                       <Text style={styles.loadingTextModern}>Memuat materi pembelajaran...</Text>
                     </View>
-                  ) : sortedMaterials.length === 0 ? (
+                  ) : (
+                    <>
+                      {loading && !refreshing && (
+                        <View style={styles.stickyFilterLoadingBanner}>
+                          <ActivityIndicator size="small" color="#059669" />
+                          <Text style={styles.stickyFilterLoadingText}>Memperbarui daftar materi...</Text>
+                        </View>
+                      )}
+                      {sortedMaterials.length === 0 ? (
                     <View style={[styles.emptyCardModern, { margin: 12 }]}>
                       <View style={styles.emptyIconCircle}>
                         <MaterialCommunityIcons name="book-open-outline" size={38} color="#94A3B8" />
@@ -3822,12 +3678,7 @@ export default function MaterialScreen({ route, navigation }: any) {
                       )}
                     </View>
                   ) : (
-                    <ScrollView
-                      nestedScrollEnabled={true}
-                      showsVerticalScrollIndicator={true}
-                      style={styles.materialCardsScrollContainer}
-                      contentContainerStyle={styles.materialCardsScrollContent}
-                    >
+                    <View style={styles.stickyMaterialCardsStack}>
                       {sortedMaterials.map((item, idx) => {
                         const subjectName = item.subject?.name || item.subject?.nama_mapel || 'Pelajaran';
                         const subjectStyle = getSubjectStyle(subjectName, item.media);
@@ -3895,6 +3746,24 @@ export default function MaterialScreen({ route, navigation }: any) {
 
                               {/* Judul & Cuplikan Deskripsi */}
                               <View style={styles.materialCardBody}>
+                                {(item.topik || item.urutan) ? (
+                                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+                                    {item.urutan ? (
+                                      <View style={{ backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderWidth: 1, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}>
+                                        <Text style={{ fontSize: 10, fontWeight: '800', color: '#047857' }}>
+                                          Pekan {String(item.urutan).padStart(2, '0')}
+                                        </Text>
+                                      </View>
+                                    ) : null}
+                                    {item.topik ? (
+                                      <View style={{ backgroundColor: '#F0FDFA', borderColor: '#99F6E4', borderWidth: 1, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}>
+                                        <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '700', color: '#0F766E' }}>
+                                          {item.topik}
+                                        </Text>
+                                      </View>
+                                    ) : null}
+                                  </View>
+                                ) : null}
                                 <Text numberOfLines={2} style={styles.materialTitleText}>
                                   {title}
                                 </Text>
@@ -3949,13 +3818,12 @@ export default function MaterialScreen({ route, navigation }: any) {
                           </View>
                         );
                       })}
-                    </ScrollView>
+                    </View>
                   )}
-                </View>
-              </>
-            )}
+                    </>
+                  )}
           </View>
-        </View>
+        ])}
       </Animated.ScrollView>
 
       {/* DETAIL MATERI MODAL */}
@@ -3973,24 +3841,16 @@ export default function MaterialScreen({ route, navigation }: any) {
             onPress={() => setSelectedMaterial(null)}
           />
           <View style={[styles.modalContent, { paddingBottom: Math.max(bottomInset, Platform.OS === 'android' ? 48 : 20) + 16, maxHeight: '85%' }]}>
-            <View style={styles.modalDragHandle} />
-            <View style={styles.modalHeader}>
-              <View style={{ flex: 1, marginRight: 10 }}>
-                <View style={styles.subjectBadge}>
-                  <Text style={styles.subjectBadgeText}>
-                    {selectedMaterial?.subject?.name || selectedMaterial?.subject?.nama_mapel || 'Pelajaran'}
-                  </Text>
-                </View>
-                <Text style={styles.modalTitle}>
-                  {selectedMaterial?.judul || selectedMaterial?.title}
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setSelectedMaterial(null)}
-                style={styles.modalCloseBtn}
-              >
-                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-              </TouchableOpacity>
+            <View style={{ marginHorizontal: -18, marginTop: -18, marginBottom: 12, overflow: 'hidden', borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
+              <ColoredModalHeader
+                title={selectedMaterial?.judul || selectedMaterial?.title || 'Materi Pembelajaran'}
+                subtitle={selectedMaterial?.topik || undefined}
+                badgeText={selectedMaterial?.subject?.name || selectedMaterial?.subject?.nama_mapel || 'Pelajaran'}
+                icon="book-open-page-variant-outline"
+                tone="emerald"
+                onClose={() => setSelectedMaterial(null)}
+                showHandle={true}
+              />
             </View>
 
             <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
@@ -4082,28 +3942,33 @@ export default function MaterialScreen({ route, navigation }: any) {
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { paddingBottom: Math.max(bottomInset, 36) + 16, maxHeight: '90%' }]}>
-            <View style={styles.modalHeader}>
-              <View style={{ flex: 1, marginRight: 10 }}>
-                <View style={[styles.subjectBadge, {
-                  backgroundColor: activeAttachment?.tipe_file === 'pdf' ? '#FEE2E2' : activeAttachment?.tipe_file === 'video' ? '#FFEDD5' : '#F3E8FF',
-                  borderColor: activeAttachment?.tipe_file === 'pdf' ? '#FECACA' : activeAttachment?.tipe_file === 'video' ? '#FED7AA' : '#E9D5FF'
-                }]}>
-                  <Text style={[styles.subjectBadgeText, {
-                    color: activeAttachment?.tipe_file === 'pdf' ? '#DC2626' : activeAttachment?.tipe_file === 'video' ? '#EA580C' : '#9333EA'
-                  }]}>
-                    {activeAttachment?.tipe_file === 'pdf' ? 'DOKUMEN PDF LENGKAP' : activeAttachment?.tipe_file === 'video' ? 'VIDEO PEMBELAJARAN' : 'AUDIO KAJIAN & PODCAST'}
-                  </Text>
-                </View>
-                <Text numberOfLines={2} style={styles.modalTitle}>
-                  {activeAttachment?.nama_file || 'Lampiran Berkas'}
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setActiveAttachment(null)}
-                style={styles.modalCloseBtn}
-              >
-                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-              </TouchableOpacity>
+            <View style={{ marginHorizontal: -18, marginTop: -18, marginBottom: 12, overflow: 'hidden', borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
+              <ColoredModalHeader
+                title={activeAttachment?.nama_file || 'Lampiran Berkas'}
+                badgeText={
+                  activeAttachment?.tipe_file === 'pdf'
+                    ? 'DOKUMEN PDF LENGKAP'
+                    : activeAttachment?.tipe_file === 'video'
+                      ? 'VIDEO PEMBELAJARAN'
+                      : 'AUDIO KAJIAN & PODCAST'
+                }
+                icon={
+                  activeAttachment?.tipe_file === 'pdf'
+                    ? 'file-pdf-box'
+                    : activeAttachment?.tipe_file === 'video'
+                      ? 'play-circle-outline'
+                      : 'headphones'
+                }
+                tone={
+                  activeAttachment?.tipe_file === 'pdf'
+                    ? 'rose'
+                    : activeAttachment?.tipe_file === 'video'
+                      ? 'amber'
+                      : 'purple'
+                }
+                onClose={() => setActiveAttachment(null)}
+                showHandle={false}
+              />
             </View>
 
             <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
@@ -7514,10 +7379,10 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderWidth: 1.5,
+    borderColor: '#A7F3D0',
     paddingHorizontal: 12,
     height: 44,
   },
@@ -9203,6 +9068,99 @@ const styles = StyleSheet.create({
   },
 
   // ── TU KPI Stats Container (Wrapper Vertikal Semua Kartu KPI) ──
+  // ── Style Referensi Gambar (4-Col KPI & 4-Col Pastel Action Bar) ──
+  kpiBukuBox: {
+    flex: 1,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    overflow: 'hidden',
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  kpiBukuGradient: {
+    padding: 10,
+  },
+  kpiBukuHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  kpiBukuIconSquare: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kpiBukuVal: {
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  kpiBukuLbl: {
+    fontSize: 10.5,
+    fontWeight: '800',
+  },
+  kpiBukuSub: {
+    fontSize: 9.5,
+    fontWeight: '600',
+    color: '#64748B',
+    marginTop: 1,
+  },
+
+  kpiFourColRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 14,
+  },
+  kpiMiniCard: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    gap: 3,
+  },
+  kpiMiniValue: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    marginTop: 2,
+  },
+  kpiMiniLabel: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#ECFDF5',
+    textAlign: 'center',
+  },
+  actionFourColRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 14,
+  },
+  actionTileBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    gap: 4,
+    minHeight: 62,
+  },
+  actionTileText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    textAlign: 'center',
+    lineHeight: 13,
+  },
+
   tuStatsContainer: {
     marginBottom: 12,
     gap: 10,
@@ -9650,13 +9608,83 @@ const styles = StyleSheet.create({
   },
 
   // ── Bahan Ajar Item Card Clean ──
+  matCardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  matFileSquircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  matCardTitleStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 4,
+  },
+  matCardTitle: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0F172A',
+    lineHeight: 19,
+  },
+  matStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  matStatusPillText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+  },
+  matMetaLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 2,
+  },
+  matMetaText: {
+    fontSize: 11.5,
+    color: '#64748B',
+    fontWeight: '500',
+    flex: 1,
+  },
+  matAuthorRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 6,
+  },
+  matAuthorPill: {
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  matAuthorPillText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#047857',
+  },
+
   teacherItemCardClean: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderColor: '#A7F3D0',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
@@ -10363,35 +10391,45 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
-    padding: 14,
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    overflow: 'hidden',
     shadowColor: '#059669',
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
     marginBottom: 16,
   },
   summaryHeaderContainer: {
     marginBottom: 12,
   },
   summaryHeaderContainerBanner: {
-    backgroundColor: '#ECFDF5',
-    borderRadius: 14,
-    borderWidth: 1.2,
-    borderColor: '#A7F3D0',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  summaryHeaderIconBoxGlass: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   summaryCountPill: {
-    backgroundColor: '#D1FAE5',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: 'rgba(255, 255, 255, 0.6)',
+    shadowColor: '#064E3B',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 2,
   },
   summaryCountPillText: {
     fontSize: 10.5,
@@ -10421,30 +10459,58 @@ const styles = StyleSheet.create({
     color: '#064E3B',
     letterSpacing: -0.2,
   },
+  sectionTitleBoldWhite: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: -0.2,
+  },
   summarySubtitleText: {
     fontSize: 11,
     color: '#059669',
     fontWeight: '500',
     marginTop: 1,
   },
+  summarySubtitleTextWhite: {
+    fontSize: 11,
+    color: '#CCFBF1',
+    fontWeight: '600',
+    marginTop: 1.5,
+  },
   kpiContainer: {
-    marginBottom: 4,
-    gap: 8,
+    padding: 12,
+    gap: 10,
   },
   kpiRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
   kpiCard: {
     flex: 1,
-    borderRadius: 14,
-    padding: 10,
-    borderWidth: 1.2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 16,
+    paddingHorizontal: 11,
+    paddingVertical: 11,
+    borderWidth: 1.5,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: { width: 0, height: 1.5 },
     shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  kpiIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  kpiTextCol: {
+    flex: 1,
+    minWidth: 0,
   },
   kpiCardActiveRing: {
     borderWidth: 2,
@@ -10457,19 +10523,18 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   kpiLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.2,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: -0.1,
   },
   kpiValue: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '900',
+    marginVertical: 1,
   },
   kpiSub: {
-    fontSize: 9.5,
+    fontSize: 10,
     fontWeight: '600',
-    marginTop: 1,
   },
 
   // ── Filter Section Parent Clean ──
@@ -10482,8 +10547,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
     paddingHorizontal: 12,
     height: 44,
     shadowColor: '#059669',
@@ -10514,7 +10579,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#D1FAE5',
+    borderColor: '#B6F6D9',
     shadowColor: '#059669',
     shadowOpacity: 0.04,
     shadowRadius: 3,
@@ -10637,6 +10702,62 @@ const styles = StyleSheet.create({
     padding: 12,
     paddingBottom: 16,
     backgroundColor: '#F9FBF9',
+  },
+  stickyMaterialHeaderShell: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 10,
+    zIndex: 20,
+  },
+  stickyMaterialBackdrop: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: '#F0FDF4',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(182, 246, 217, 0.75)',
+  },
+  stickyMaterialHeaderCard: {
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    overflow: 'hidden',
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    elevation: 6,
+  },
+  stickyMaterialListWrapper: {
+    marginHorizontal: 16,
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    paddingBottom: 16,
+    minHeight: Math.max(SCREEN_HEIGHT * 0.72, 520),
+    backgroundColor: '#F9FBF9',
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: '#A7F3D0',
+  },
+  stickyFilterLoadingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    marginBottom: 8,
+    borderRadius: 12,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  stickyFilterLoadingText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#047857',
+  },
+  stickyMaterialCardsStack: {
+    gap: 12,
   },
   materialsContainerBlock: {
     marginBottom: 24,

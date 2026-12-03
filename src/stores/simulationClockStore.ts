@@ -122,6 +122,12 @@ export const useSimulationClockStore = create<SimulationClockState>((set, get) =
       return inFlightClockFetch;
     }
 
+    const { getActiveBaseUrl, isLocalApiUrl } = require('../services/api');
+    if (!isLocalApiUrl(getActiveBaseUrl())) {
+      set({ enabled: false, isLoading: false, hasSyncedOnce: true });
+      return;
+    }
+
     const { useAuthStore } = require('./authStore');
     const token = useAuthStore.getState().token;
     if (!token) {

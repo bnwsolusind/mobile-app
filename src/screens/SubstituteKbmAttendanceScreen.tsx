@@ -104,9 +104,10 @@ export default function SubstituteKbmAttendanceScreen({ navigation, route }: any
     let isMounted = true;
     void (async () => {
       try {
-        const [clsRes, schedRes] = await Promise.allSettled([
+        const [clsRes, schedRes, liveRes] = await Promise.allSettled([
           mobileApiService.getTeacherClasses?.() ?? Promise.resolve([]),
           mobileApiService.getActiveLessonSchedules?.() ?? Promise.resolve([]),
+          mobileApiService.getKbmLiveStatus?.() ?? Promise.resolve(null),
         ]);
 
         if (!isMounted) return;
@@ -120,19 +121,42 @@ export default function SubstituteKbmAttendanceScreen({ navigation, route }: any
           }
         }
 
-        if (schedRes.status === 'fulfilled') {
-          const raw = unwrapApiData<any[]>(schedRes.value) || [];
-          const list = Array.isArray(raw) ? raw : ((raw as any)?.data ?? []);
-          setSchedules(Array.isArray(list) ? list : []);
-          if (list.length > 0) {
-            setSelectedSchedule(list[0]);
-            const firstSched = list[0];
+        const livePayload = liveRes.status === 'fulfilled' ? unwrapApiData<any>(liveRes.value) : null;
+        const liveSessions = Array.isArray(livePayload?.sessions) ? livePayload.sessions : [];
+        const alertSchedules = liveSessions
+          .filter((s: any) => s.status === 'late_no_show' || s.is_late_no_show || s.status === 'excused' || s.kbm_status === 'substituted')
+          .map((s: any) => ({
+            id: s.schedule_id || s.id,
+            time_start: s.start_time,
+            time_end: s.end_time,
+            nama_guru: s.teacher_name,
+            nama_mapel: s.subject_name,
+            subject: { name: s.subject_name },
+            employee: { name: s.teacher_name },
+            kelas: { id: s.class_id, nama_kelas: s.class_name },
+            kbm_status: s.kbm_status,
+            live_status: s.status,
+            elapsed_minutes: s.elapsed_minutes,
+          }));
+
+        if (schedRes.status === 'fulfilled' || alertSchedules.length > 0) {
+          const raw = schedRes.status === 'fulfilled' ? (unwrapApiData<any[]>(schedRes.value) || []) : [];
+          const activeList = Array.isArray(raw) ? raw : ((raw as any)?.data ?? []);
+          const mergedList = alertSchedules.length > 0 ? alertSchedules : (Array.isArray(activeList) ? activeList : []);
+          setSchedules(mergedList);
+          if (mergedList.length > 0) {
+            setSelectedSchedule(mergedList[0]);
+            const firstSched = mergedList[0];
             const startT = firstSched.time_start?.slice(0, 5) || firstSched.jam_mulai?.slice(0, 5) || '';
             const endT = firstSched.time_end?.slice(0, 5) || firstSched.jam_selesai?.slice(0, 5) || '';
             const tRange = startT && endT ? `${startT} - ${endT} WIB` : (startT || endT || '');
             setSubstituteTeacherInfo({
               originalTeacherName: firstSched.teacher?.name || firstSched.employee?.name || firstSched.nama_guru || 'Ustadz Pengampu KBM',
-              teacherStatus: 'Tidak Hadir',
+              teacherStatus: firstSched.live_status === 'late_no_show'
+                ? 'Terlambat'
+                : firstSched.live_status === 'excused'
+                  ? 'Izin / Sakit'
+                  : 'Tidak Hadir',
               subjectName: firstSched.subject?.name || firstSched.nama_mapel || 'Mata Pelajaran KBM',
               timeRange: tRange,
             });

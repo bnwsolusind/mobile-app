@@ -146,6 +146,15 @@ export default function AbsensiScreen({ route, navigation }: any) {
   // ── Sticky header bersama (StudentStickyHeader, sama dengan Tugas/Jadwal/Materi/Nilai) ──
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? 24 : 0);
   const { scrollY, handleMainScroll } = useStickyScroll();
+  const stickyBackdropOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [260, 350],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [scrollY],
+  );
   const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
 
   const handleBack = () => {
@@ -1794,6 +1803,30 @@ export default function AbsensiScreen({ route, navigation }: any) {
   // ── 5E. Musyrif Management State (Batch Schedule, Fast-track Emergency, Review) ──
   const [musyrifStudents, setMusyrifStudents] = useState<any[]>([]);
   const [musyrifBatchModalVisible, setMusyrifBatchModalVisible] = useState<boolean>(false);
+  const [musyrifNewPermitModalVisible, setMusyrifNewPermitModalVisible] = useState<boolean>(false);
+  const [submittingNewPermit, setSubmittingNewPermit] = useState<boolean>(false);
+  const [musyrifPermitStudentSearch, setMusyrifPermitStudentSearch] = useState<string>('');
+  const [musyrifPermitPicSearch, setMusyrifPermitPicSearch] = useState<string>('');
+  const [musyrifPicPolicy, setMusyrifPicPolicy] = useState<{
+    mode: string;
+    can_select: boolean;
+    default_employee: any;
+    options: any[];
+  }>({ mode: 'self_locked', can_select: false, default_employee: null, options: [] });
+  const [musyrifNewPermitForm, setMusyrifNewPermitForm] = useState({
+    student_ids: [] as string[],
+    permit_type: 'kegiatan_luar',
+    destination: '',
+    departure_date: new Date().toISOString().slice(0, 10),
+    departure_time: '08:00',
+    return_date: new Date().toISOString().slice(0, 10),
+    return_time: '16:00',
+    pic_employee_id: '',
+    pic_name: '',
+    guardian_name: '',
+    guardian_phone: '',
+    notes: '',
+  });
   const [musyrifBatchForm, setMusyrifBatchForm] = useState({
     permit_type: 'pesiar_mingguan',
     scheduled_departure_at: '',
@@ -2362,6 +2395,118 @@ export default function AbsensiScreen({ route, navigation }: any) {
       });
     } finally {
       setSubmittingEmergency(false);
+    }
+  };
+
+  const openMusyrifNewPermitModal = async () => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    setMusyrifPermitStudentSearch('');
+    setMusyrifPermitPicSearch('');
+    setMusyrifNewPermitForm({
+      student_ids: [],
+      permit_type: 'kegiatan_luar',
+      destination: '',
+      departure_date: todayIso,
+      departure_time: '08:00',
+      return_date: todayIso,
+      return_time: '16:00',
+      pic_employee_id: '',
+      pic_name: '',
+      guardian_name: '',
+      guardian_phone: '',
+      notes: '',
+    });
+    setMusyrifNewPermitModalVisible(true);
+    try {
+      const picRes = await mobileApiService.getMusyrifPermitPicOptions();
+      if (picRes) {
+        const defaultEmp = picRes.default_employee || null;
+        setMusyrifPicPolicy({
+          mode: picRes.mode || 'self_locked',
+          can_select: Boolean(picRes.can_select),
+          default_employee: defaultEmp,
+          options: Array.isArray(picRes.data) ? picRes.data : [],
+        });
+        if (defaultEmp) {
+          setMusyrifNewPermitForm((prev) => ({
+            ...prev,
+            pic_employee_id: prev.pic_employee_id || String(defaultEmp.id || ''),
+            pic_name: prev.pic_name || String(defaultEmp.full_name || ''),
+          }));
+        }
+      }
+    } catch {
+      // ignore if offline; fallback to user name
+    }
+  };
+
+  const handleMusyrifCreatePermit = async () => {
+    if (!musyrifNewPermitForm.student_ids || musyrifNewPermitForm.student_ids.length === 0) {
+      setFeedbackModal({
+        visible: true,
+        type: 'warning',
+        title: 'Pilih Santri',
+        message: 'Pilih minimal 1 santri binaan terlebih dahulu.',
+      });
+      return;
+    }
+    const depDate = musyrifNewPermitForm.departure_date || new Date().toISOString().slice(0, 10);
+    const depTime = musyrifNewPermitForm.departure_time || '08:00';
+    const retDate = musyrifNewPermitForm.return_date || depDate;
+    const retTime = musyrifNewPermitForm.return_time || '16:00';
+    const depIso = new Date(`${depDate}T${depTime}:00`).toISOString();
+    const retIso = new Date(`${retDate}T${retTime}:00`).toISOString();
+    if (new Date(retIso) <= new Date(depIso)) {
+      setFeedbackModal({
+        visible: true,
+        type: 'warning',
+        title: 'Waktu Tidak Valid',
+        message: 'Tanggal & jam pulang harus lebih akhir dari tanggal & jam pergi.',
+      });
+      return;
+    }
+
+    const isKegiatanLuar = musyrifNewPermitForm.permit_type === 'kegiatan_luar';
+    const chosenPic = musyrifPicPolicy.options.find((o: any) => String(o.id) === String(musyrifNewPermitForm.pic_employee_id));
+    const resolvedPicName = musyrifPicPolicy.can_select
+      ? (chosenPic?.full_name || musyrifNewPermitForm.pic_name || musyrifPicPolicy.default_employee?.full_name || '')
+      : (musyrifPicPolicy.default_employee?.full_name || musyrifNewPermitForm.pic_name || '');
+
+    setSubmittingNewPermit(true);
+    try {
+      const res = await mobileApiService.createMusyrifPermit({
+        student_id: musyrifNewPermitForm.student_ids[0],
+        student_ids: musyrifNewPermitForm.student_ids,
+        permit_type: musyrifNewPermitForm.permit_type,
+        destination: musyrifNewPermitForm.destination.trim() || undefined,
+        scheduled_departure_at: depIso,
+        scheduled_return_at: retIso,
+        pic_employee_id: musyrifPicPolicy.can_select
+          ? (musyrifNewPermitForm.pic_employee_id || undefined)
+          : (musyrifPicPolicy.default_employee?.id || undefined),
+        pic_name: resolvedPicName || undefined,
+        guardian_name: musyrifNewPermitForm.guardian_name.trim() || (isKegiatanLuar ? resolvedPicName : undefined),
+        guardian_phone: musyrifNewPermitForm.guardian_phone.trim() || (isKegiatanLuar ? '-' : undefined),
+        notes: musyrifNewPermitForm.notes.trim() || undefined,
+      });
+
+      setMusyrifNewPermitModalVisible(false);
+      setFeedbackModal({
+        visible: true,
+        type: 'success',
+        title: 'Berhasil Diterbitkan',
+        message: res?.message || 'Surat izin / kegiatan di luar santri berhasil disimpan.',
+      });
+      await loadAttendanceData();
+    } catch (err: any) {
+      setFeedbackModal({
+        visible: true,
+        type: 'error',
+        title: 'Gagal Menyimpan',
+        message: getApiErrorMessage(err, 'Gagal menerbitkan surat izin / kegiatan di luar.'),
+      });
+    } finally {
+      setSubmittingNewPermit(false);
     }
   };
 
@@ -3043,6 +3188,9 @@ export default function AbsensiScreen({ route, navigation }: any) {
             styles.cleanMainScrollContent,
             { paddingBottom: Math.max(bottomInset + 72, 94) }
           ]}
+          stickyHeaderIndices={!isStaff ? [1] : undefined}
+          onScroll={handleMainScroll}
+          scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#18A165']} progressViewOffset={topInset + 10} />}
         >
@@ -3054,18 +3202,41 @@ export default function AbsensiScreen({ route, navigation }: any) {
              ══════════════════════════════════════════════════════════════ */}
           {!isStaff && (headerStudent || children.length > 0) && (
             <View style={styles.studentProfileRow}>
-              {/* 60x60 Avatar with Mint Ring (Klik untuk lihat KTS Siswa Terpilih) */}
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => setSelectedIdCardStudent(headerStudent)}
-                style={styles.studentAvatarRing}
-              >
-                <Image
-                  source={studentAvatarSource}
-                  style={styles.studentAvatarImg}
-                  resizeMode="cover"
-                />
-              </TouchableOpacity>
+              {/* 60x60 Avatar with Mint Ring + Switcher Icon */}
+              <View style={{ position: 'relative' }}>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => setSelectedIdCardStudent(headerStudent)}
+                  style={styles.studentAvatarRing}
+                >
+                  <Image
+                    source={studentAvatarSource}
+                    style={styles.studentAvatarImg}
+                    resizeMode="cover"
+                  />
+                </TouchableOpacity>
+                {children && children.length > 1 && (
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setShowChildSelectorModal(true)}
+                    style={{
+                      position: 'absolute',
+                      right: -2,
+                      bottom: -2,
+                      width: 22,
+                      height: 22,
+                      borderRadius: 11,
+                      backgroundColor: '#059669',
+                      borderWidth: 2,
+                      borderColor: '#FFFFFF',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <MaterialCommunityIcons name="swap-horizontal" size={13} color="#FFFFFF" />
+                  </TouchableOpacity>
+                )}
+              </View>
 
               {/* 3-tier identity & action */}
               <View style={styles.studentProfileInfoCol}>
@@ -3089,28 +3260,16 @@ export default function AbsensiScreen({ route, navigation }: any) {
                   </View>
                 ) : null}
 
-                {/* Baris 3: Kelas Siswa */}
-                {studentClass ? (
-                  <View style={styles.studentMetaRow}>
-                    <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
-                    <Text numberOfLines={1} style={styles.studentProfileClassText}>
-                      {studentClass.toLowerCase().startsWith('kelas') ? studentClass : `Kelas ${studentClass}`}
-                    </Text>
-                  </View>
-                ) : null}
-
-                {/* Baris Aksi: Tombol Ganti Siswa + Lencana Status Kehadiran */}
-                <View style={styles.studentActionBadgeRow}>
-                  {children && children.length > 1 && (
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setShowChildSelectorModal(true)}
-                      style={styles.parentGantiAnakBtn}
-                    >
-                      <Text style={styles.parentGantiAnakBtnText}>Ganti Siswa</Text>
-                      <MaterialCommunityIcons name="chevron-down" size={14} color="#FFFFFF" />
-                    </TouchableOpacity>
-                  )}
+                {/* Baris 3: Kelas Siswa + Lencana Status Kehadiran */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                  {studentClass ? (
+                    <View style={styles.studentMetaRow}>
+                      <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
+                      <Text numberOfLines={1} style={styles.studentProfileClassText}>
+                        {studentClass.toLowerCase().startsWith('kelas') ? studentClass : `Kelas ${studentClass}`}
+                      </Text>
+                    </View>
+                  ) : null}
 
                   <View
                     style={[
@@ -3239,37 +3398,54 @@ export default function AbsensiScreen({ route, navigation }: any) {
                   </View>
                 </View>
               </View>
-
-              {/* Filter Pills Row (Semua, Hadir, Izin, Sakit, Terlambat, Alpa) */}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 12, gap: 8 }}>
-                {[
-                  { key: 'all', label: 'Semua', count: studentStats.total, color: '#0F172A' },
-                  { key: 'hadir', label: 'Hadir', count: studentStats.hadir, color: '#059669' },
-                  { key: 'izin', label: 'Izin', count: studentStats.izin, color: '#2563EB' },
-                  { key: 'sakit', label: 'Sakit', count: studentStats.sakit, color: '#7C3AED' },
-                  { key: 'terlambat', label: 'Terlambat', count: studentStats.terlambat, color: '#D97706' },
-                  { key: 'alpa', label: 'Alpa', count: studentStats.alpa, color: '#E11D48' },
-                ].map((f) => {
-                  const isActive = studentStatusFilter === f.key;
-                  return (
-                    <TouchableOpacity
-                      key={f.key}
-                      activeOpacity={0.8}
-                      onPress={() => setStudentStatusFilter(f.key as any)}
-                      style={[
-                        styles.kpiFilterPill,
-                        isActive && { backgroundColor: f.color, borderColor: f.color },
-                      ]}
-                    >
-                      <Text style={[styles.kpiFilterPillText, isActive && { color: '#FFFFFF' }]}>
-                        {f.label} ({f.count})
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
             </View>
           )}
+            </View>
+          </View>
+
+          {/* Sticky Filter Pills Row (Semua, Hadir, Izin, Sakit, Terlambat, Alpa) */}
+          {!isStaff && (
+            <View style={styles.stickyAbsensiHeaderShell}>
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.stickyAbsensiBackdrop,
+                  { opacity: stickyBackdropOpacity },
+                ]}
+              />
+              <View style={styles.stickyAbsensiHeaderCard}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 6, paddingVertical: 4, gap: 8 }}>
+                  {[
+                    { key: 'all', label: 'Semua', count: studentStats.total, color: '#0F172A' },
+                    { key: 'hadir', label: 'Hadir', count: studentStats.hadir, color: '#059669' },
+                    { key: 'izin', label: 'Izin', count: studentStats.izin, color: '#2563EB' },
+                    { key: 'sakit', label: 'Sakit', count: studentStats.sakit, color: '#7C3AED' },
+                    { key: 'terlambat', label: 'Terlambat', count: studentStats.terlambat, color: '#D97706' },
+                    { key: 'alpa', label: 'Alpa', count: studentStats.alpa, color: '#E11D48' },
+                  ].map((f) => {
+                    const isActive = studentStatusFilter === f.key;
+                    return (
+                      <TouchableOpacity
+                        key={f.key}
+                        activeOpacity={0.8}
+                        onPress={() => setStudentStatusFilter(f.key as any)}
+                        style={[
+                          styles.kpiFilterPill,
+                          isActive && { backgroundColor: f.color, borderColor: f.color },
+                        ]}
+                      >
+                        <Text style={[styles.kpiFilterPillText, isActive && { color: '#FFFFFF' }]}>
+                          {f.label} ({f.count})
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            </View>
+          )}
+
+          <View style={[styles.stickyAbsensiContentWrapper, isStaff && { paddingHorizontal: 14 }]}>
 
 
 
@@ -3291,8 +3467,31 @@ export default function AbsensiScreen({ route, navigation }: any) {
                   </View>
                 </View>
 
-                {/* 2 Action Buttons for Musyrif */}
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                {/* 3 Action Buttons for Musyrif */}
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => { void openMusyrifNewPermitModal(); }}
+                    style={{
+                      flexGrow: 1,
+                      minWidth: '46%',
+                      backgroundColor: '#0D9488',
+                      paddingVertical: 10,
+                      paddingHorizontal: 12,
+                      borderRadius: 12,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      elevation: 2,
+                    }}
+                  >
+                    <MaterialCommunityIcons name="plus-circle-outline" size={16} color="#FFFFFF" />
+                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
+                      Terbitkan Izin / Kegiatan
+                    </Text>
+                  </TouchableOpacity>
+
                   <TouchableOpacity
                     activeOpacity={0.85}
                     onPress={() => setMusyrifBatchModalVisible(true)}
@@ -4848,7 +5047,6 @@ export default function AbsensiScreen({ route, navigation }: any) {
                 })}
               </View>
             )}
-          </View>
           </View>
           </View>
         </Animated.ScrollView>
@@ -7987,6 +8185,311 @@ export default function AbsensiScreen({ route, navigation }: any) {
         </KeyboardAvoidingView>
       </Modal>
 
+      {/* ── MODAL TERBITKAN IZIN / KEGIATAN LUAR (MULTI-SANTRI) ── */}
+      <Modal
+        visible={musyrifNewPermitModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMusyrifNewPermitModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.dropOffModalOverlay}
+        >
+          <View style={styles.dropOffModalCard}>
+            <View style={[styles.dropOffModalTopBar, { backgroundColor: '#0D9488' }]} />
+
+            <View style={styles.dropOffModalHeader}>
+              <View style={[styles.dropOffHeaderIconWrap, { backgroundColor: '#CCFBF1' }]}>
+                <MaterialCommunityIcons name="calendar-check" size={24} color="#0D9488" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.dropOffModalTitle}>
+                  Terbitkan Izin / Kegiatan Luar
+                </Text>
+                <Text style={styles.dropOffModalSubtitle}>
+                  Pilih 1 atau lebih santri, penanggung jawab, serta jam pergi &amp; pulang
+                </Text>
+              </View>
+            </View>
+
+            <ScrollView style={{ maxHeight: 430 }} showsVerticalScrollIndicator={false}>
+              {/* 1. Multi-Pilih Santri */}
+              <Text style={styles.dropOffInputLabel}>
+                Pilih Santri ({musyrifNewPermitForm.student_ids.length} dipilih) *
+              </Text>
+              <TextInput
+                style={styles.dropOffTextInput}
+                placeholder="Cari nama atau NIS santri..."
+                placeholderTextColor="#94A3B8"
+                value={musyrifPermitStudentSearch}
+                onChangeText={setMusyrifPermitStudentSearch}
+              />
+              {musyrifNewPermitForm.student_ids.length > 0 && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6, marginBottom: 6 }}>
+                  {musyrifNewPermitForm.student_ids.map((sid) => {
+                    const st = musyrifStudents.find((x: any) => String(x.id) === String(sid));
+                    return (
+                      <TouchableOpacity
+                        key={`sel-st-${sid}`}
+                        onPress={() =>
+                          setMusyrifNewPermitForm((prev) => ({
+                            ...prev,
+                            student_ids: prev.student_ids.filter((id) => id !== sid),
+                          }))
+                        }
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 4,
+                          backgroundColor: '#D1FAE5',
+                          borderColor: '#6EE7B7',
+                          borderWidth: 1,
+                          borderRadius: 10,
+                          paddingHorizontal: 8,
+                          paddingVertical: 4,
+                        }}
+                      >
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#065F46' }}>
+                          {st?.full_name || st?.name || 'Santri'}
+                        </Text>
+                        <MaterialCommunityIcons name="close-circle" size={14} color="#059669" />
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4, marginBottom: 10 }}>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {musyrifStudents
+                    .filter((s: any) => {
+                      const q = musyrifPermitStudentSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return String(s.full_name || s.name || '').toLowerCase().includes(q)
+                        || String(s.nis || '').toLowerCase().includes(q);
+                    })
+                    .slice(0, 25)
+                    .map((s: any) => {
+                      const sid = String(s.id);
+                      const isSel = musyrifNewPermitForm.student_ids.includes(sid);
+                      return (
+                        <TouchableOpacity
+                          key={`opt-st-${sid}`}
+                          onPress={() =>
+                            setMusyrifNewPermitForm((prev) => ({
+                              ...prev,
+                              student_ids: isSel
+                                ? prev.student_ids.filter((id) => id !== sid)
+                                : [...prev.student_ids, sid],
+                            }))
+                          }
+                          style={{
+                            paddingHorizontal: 10,
+                            paddingVertical: 6,
+                            borderRadius: 10,
+                            borderWidth: 1.5,
+                            borderColor: isSel ? '#059669' : '#B6F6D9',
+                            backgroundColor: isSel ? '#059669' : '#FFFFFF',
+                          }}
+                        >
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: isSel ? '#FFFFFF' : '#065F46' }}>
+                            {isSel ? '✓ ' : '+ '}{s.full_name || s.name}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                </View>
+              </ScrollView>
+
+              {/* 2. Jenis Perizinan */}
+              <Text style={styles.dropOffInputLabel}>Jenis Perizinan / Kegiatan *</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {[
+                    { value: 'kegiatan_luar', label: 'Kegiatan di Luar' },
+                    { value: 'pesiar_mingguan', label: 'Pesiar Mingguan' },
+                    { value: 'libur_semester', label: 'Libur Semester' },
+                    { value: 'izin_khusus', label: 'Izin Khusus' },
+                    { value: 'sakit_berobat', label: 'Sakit / Rujuk' },
+                  ].map((opt) => {
+                    const active = musyrifNewPermitForm.permit_type === opt.value;
+                    return (
+                      <TouchableOpacity
+                        key={opt.value}
+                        onPress={() => setMusyrifNewPermitForm((prev) => ({ ...prev, permit_type: opt.value }))}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: 10,
+                          borderWidth: 1.5,
+                          borderColor: active ? '#0D9488' : '#CBD5E1',
+                          backgroundColor: active ? '#0D9488' : '#FFFFFF',
+                        }}
+                      >
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: active ? '#FFFFFF' : '#334155' }}>
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+
+              {/* 3. Nama / Lokasi Kegiatan */}
+              <Text style={styles.dropOffInputLabel}>
+                {musyrifNewPermitForm.permit_type === 'kegiatan_luar' ? 'Nama / Lokasi Kegiatan *' : 'Alamat Tujuan *'}
+              </Text>
+              <TextInput
+                style={styles.dropOffTextInput}
+                placeholder={
+                  musyrifNewPermitForm.permit_type === 'kegiatan_luar'
+                    ? 'Contoh: Khutbah Jumat Masjid Raya / Lomba'
+                    : 'Contoh: Rumah Orang Tua'
+                }
+                placeholderTextColor="#94A3B8"
+                value={musyrifNewPermitForm.destination}
+                onChangeText={(t) => setMusyrifNewPermitForm((prev) => ({ ...prev, destination: t }))}
+              />
+
+              {/* 4. Penanggung Jawab (Sesuai Role) */}
+              <Text style={[styles.dropOffInputLabel, { marginTop: 8 }]}>
+                Penanggung Jawab ({musyrifPicPolicy.mode === 'all_units' ? 'Semua Unit' : musyrifPicPolicy.mode === 'unit_only' ? 'Unit Ini' : 'Terkunci Akun Anda'})
+              </Text>
+              {musyrifPicPolicy.can_select ? (
+                <>
+                  <TextInput
+                    style={styles.dropOffTextInput}
+                    placeholder="Cari nama guru / musyrif penanggung jawab..."
+                    placeholderTextColor="#94A3B8"
+                    value={musyrifPermitPicSearch}
+                    onChangeText={setMusyrifPermitPicSearch}
+                  />
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, marginBottom: 10 }}>
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      {musyrifPicPolicy.options
+                        .filter((e: any) => {
+                          const q = musyrifPermitPicSearch.trim().toLowerCase();
+                          if (!q) return true;
+                          return String(e.full_name || '').toLowerCase().includes(q)
+                            || String(e.unit_name || '').toLowerCase().includes(q);
+                        })
+                        .slice(0, 20)
+                        .map((emp: any) => {
+                          const isSel = String(musyrifNewPermitForm.pic_employee_id) === String(emp.id);
+                          return (
+                            <TouchableOpacity
+                              key={`pic-${emp.id}`}
+                              onPress={() =>
+                                setMusyrifNewPermitForm((prev) => ({
+                                  ...prev,
+                                  pic_employee_id: String(emp.id),
+                                  pic_name: emp.full_name || '',
+                                }))
+                              }
+                              style={{
+                                paddingHorizontal: 10,
+                                paddingVertical: 6,
+                                borderRadius: 10,
+                                borderWidth: 1.5,
+                                borderColor: isSel ? '#059669' : '#B6F6D9',
+                                backgroundColor: isSel ? '#059669' : '#FFFFFF',
+                              }}
+                            >
+                              <Text style={{ fontSize: 11, fontWeight: '700', color: isSel ? '#FFFFFF' : '#065F46' }}>
+                                {emp.full_name}{emp.unit_name ? ` (${emp.unit_name})` : ''}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                    </View>
+                  </ScrollView>
+                </>
+              ) : (
+                <View style={[styles.dropOffTextInput, { backgroundColor: '#F1F5F9', justifyContent: 'center' }]}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155' }}>
+                    {musyrifPicPolicy.default_employee?.full_name || musyrifNewPermitForm.pic_name || 'Musyrif / Guru'}
+                  </Text>
+                </View>
+              )}
+
+              {/* 5. Tanggal & Jam Pergi / Pulang */}
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.dropOffInputLabel}>Tgl Pergi (YYYY-MM-DD)</Text>
+                  <TextInput
+                    style={styles.dropOffTextInput}
+                    value={musyrifNewPermitForm.departure_date}
+                    onChangeText={(t) => setMusyrifNewPermitForm((prev) => ({ ...prev, departure_date: t }))}
+                    placeholder="2026-11-29"
+                  />
+                </View>
+                <View style={{ flex: 0.8 }}>
+                  <Text style={styles.dropOffInputLabel}>Jam Pergi (HH:MM)</Text>
+                  <TextInput
+                    style={styles.dropOffTextInput}
+                    value={musyrifNewPermitForm.departure_time}
+                    onChangeText={(t) => setMusyrifNewPermitForm((prev) => ({ ...prev, departure_time: t }))}
+                    placeholder="08:00"
+                  />
+                </View>
+              </View>
+
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.dropOffInputLabel}>Tgl Pulang (YYYY-MM-DD)</Text>
+                  <TextInput
+                    style={styles.dropOffTextInput}
+                    value={musyrifNewPermitForm.return_date}
+                    onChangeText={(t) => setMusyrifNewPermitForm((prev) => ({ ...prev, return_date: t }))}
+                    placeholder="2026-11-29"
+                  />
+                </View>
+                <View style={{ flex: 0.8 }}>
+                  <Text style={styles.dropOffInputLabel}>Jam Pulang (HH:MM)</Text>
+                  <TextInput
+                    style={styles.dropOffTextInput}
+                    value={musyrifNewPermitForm.return_time}
+                    onChangeText={(t) => setMusyrifNewPermitForm((prev) => ({ ...prev, return_time: t }))}
+                    placeholder="16:00"
+                  />
+                </View>
+              </View>
+
+              <Text style={[styles.dropOffInputLabel, { marginTop: 8 }]}>Catatan Tambahan (Opsional)</Text>
+              <TextInput
+                style={[styles.dropOffTextInput, { minHeight: 54, textAlignVertical: 'top' }]}
+                multiline
+                placeholder="Catatan kegiatan / izin..."
+                placeholderTextColor="#94A3B8"
+                value={musyrifNewPermitForm.notes}
+                onChangeText={(t) => setMusyrifNewPermitForm((prev) => ({ ...prev, notes: t }))}
+              />
+            </ScrollView>
+
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => setMusyrifNewPermitModalVisible(false)}
+                disabled={submittingNewPermit}
+                style={[styles.dropOffCancelBtn, { flex: 1 }]}
+              >
+                <Text style={styles.dropOffCancelBtnText}>Batal</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => { void handleMusyrifCreatePermit(); }}
+                disabled={submittingNewPermit}
+                style={[styles.dropOffSubmitBtn, { flex: 1.4, backgroundColor: '#0D9488' }]}
+              >
+                <Text style={styles.dropOffSubmitBtnText}>
+                  {submittingNewPermit ? 'Menyimpan...' : 'Simpan & Terbitkan'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
       {/* ── MODAL JADWAL MASSAL KEPULANGAN ASRAMA (MUSYRIF) ── */}
       <Modal
         visible={musyrifBatchModalVisible}
@@ -8543,11 +9046,41 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
   },
+  stickyAbsensiHeaderShell: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 10,
+    zIndex: 20,
+  },
+  stickyAbsensiBackdrop: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: '#F0FDF4',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(182, 246, 217, 0.75)',
+  },
+  stickyAbsensiHeaderCard: {
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    padding: 6,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  stickyAbsensiContentWrapper: {
+    paddingHorizontal: 16,
+    minHeight: 480,
+    paddingTop: 4,
+  },
   bankSoalGroupCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
     overflow: 'hidden',
     shadowColor: '#059669',
     shadowOffset: { width: 0, height: 3 },

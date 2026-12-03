@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   Modal,
   View,
@@ -9,12 +9,14 @@ import {
   Image,
   Dimensions,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import AppFeedbackModal, { FeedbackType } from '../AppFeedbackModal';
 import { useNotificationBadgeStore } from '../../stores/notificationBadgeStore';
 import { getDynamicAcademicYear, getDynamicAcademicSemester } from '../../utils/academicYear';
+import { mobileApiService, unwrapApiData } from '../../services/mobileApiService';
 
 const getStudentParentName = (student: any): string => {
   if (!student) return 'Orang Tua / Wali Siswa';
@@ -72,10 +74,10 @@ export const TeacherMutabaahPrintModal: React.FC<TeacherMutabaahPrintModalProps>
   selectedDate = new Date().toISOString().split('T')[0],
   onClose,
 }) => {
-  if (!visible || !student) return null;
-
   const [printRange, setPrintRange] = useState<'pekanan' | 'bulanan' | 'semester'>('pekanan');
   const [downloadSuccessNotice, setDownloadSuccessNotice] = useState<string | null>(null);
+  const [weeklyValuesByDate, setWeeklyValuesByDate] = useState<Record<string, Record<string, string>>>({});
+  const [loadingWeekly, setLoadingWeekly] = useState<boolean>(false);
   const [feedbackModal, setFeedbackModal] = useState<{
     visible: boolean;
     type?: FeedbackType;
@@ -83,11 +85,11 @@ export const TeacherMutabaahPrintModal: React.FC<TeacherMutabaahPrintModalProps>
     message?: string;
   } | null>(null);
 
-  const studentName = student.name || student.nama_lengkap || 'Santri';
-  const studentNis = student.nis || student.nisn || '-';
+  const studentName = student?.name || student?.nama_lengkap || 'Santri';
+  const studentNis = student?.nis || student?.nisn || '-';
   const parentName = getStudentParentName(student);
-  const className = assignment?.rombel_name || assignment?.kelas_name || student.class_name || 'Rombel';
-  const unitName = assignment?.unit_name || student.unit_name || 'Unit Pendidikan';
+  const className = assignment?.rombel_name || assignment?.kelas_name || student?.class_name || 'Rombel';
+  const unitName = assignment?.unit_name || student?.unit_name || 'Unit Pendidikan';
   const teacherName = assignment?.employee?.nama_lengkap || assignment?.teacher_name || 'Ustadz / Wali Kelas';
 
   // Metadata dinamis (Zero Hardcoding)
@@ -138,95 +140,208 @@ export const TeacherMutabaahPrintModal: React.FC<TeacherMutabaahPrintModalProps>
     });
   }, [selectedDate]);
 
-  // Amalan items
+  // Amalan items (100% dinamis dari template aktif unit/kelas, tanpa hardcode)
   const items = useMemo(() => {
-    return template?.items || [
-      { id: '1', name: 'Shalat Subuh Berjamaah', category: 'Shalat Wajib', scope: 'home' },
-      { id: '2', name: 'Shalat Dhuha', category: 'Sunnah', scope: 'school' },
-      { id: '3', name: 'Shalat Dzuhur Berjamaah', category: 'Shalat Wajib', scope: 'school' },
-      { id: '4', name: 'Shalat Ashar Berjamaah', category: 'Shalat Wajib', scope: 'school' },
-      { id: '5', name: 'Shalat Maghrib Berjamaah', category: 'Shalat Wajib', scope: 'home' },
-      { id: '6', name: 'Shalat Isya Berjamaah', category: 'Shalat Wajib', scope: 'home' },
-      { id: '7', name: 'Tilawah Al-Qur\'an', category: 'Al-Qur\'an', scope: 'school' },
-      { id: '8', name: 'Dzikir Pagi & Petang', category: 'Adab & Doa', scope: 'school' },
-      { id: '9', name: 'Berbakti kepada Orang Tua', category: 'Akhlak', scope: 'home' },
-    ];
-  }, [template]);
+    if (Array.isArray(template?.items) && template.items.length > 0) {
+      return template.items;
+    }
+    if (Array.isArray(student?.items) && student.items.length > 0) {
+      return student.items;
+    }
+    return [];
+  }, [template, student]);
+
+  // Ambil data 7 hari (Senin-Ahad) saat modal dibuka agar preview cetak pekanan terisi lengkap
+  useEffect(() => {
+    let active = true;
+    const studentId = student?.id || student?.student_id;
+    const assignmentId = assignment?.id;
+
+    if (!visible || !studentId || !assignmentId) {
+      setWeeklyValuesByDate({});
+      setLoadingWeekly(false);
+      return;
+    }
+
+    const loadWeeklyData = async () => {
+      setLoadingWeekly(true);
+      try {
+        const results = await Promise.all(
+          weekDays.map(async (wd) => {
+            try {
+              const res = await mobileApiService.getMutabaahDailyStudentDetail(String(studentId), {
+                date: wd.dateStr,
+                supervisor_assignment_id: String(assignmentId),
+              });
+              const data = unwrapApiData<any>(res) || (res as any)?.data || res;
+              const dayMap: Record<string, string> = {};
+
+              if (data?.values && typeof data.values === 'object') {
+                Object.entries(data.values).forEach(([itemId, val]: [string, any]) => {
+                  const statusStr =
+                    val?.status_value?.value ||
+                    val?.status_value ||
+                    val?.value ||
+                    (typeof val === 'string' ? val : '');
+                  if (statusStr) {
+                    dayMap[String(itemId)] = String(statusStr);
+                  }
+                });
+              }
+
+              const detailsArr = data?.header?.details || data?.details || [];
+              if (Array.isArray(detailsArr)) {
+                detailsArr.forEach((d: any) => {
+                  const k = String(d.template_item_id || d.item_id || '');
+                  const statusStr = d?.status_value?.value || d?.status_value || d?.value || '';
+                  if (k && statusStr && !dayMap[k]) {
+                    dayMap[k] = String(statusStr);
+                  }
+                });
+              }
+
+              return { dateStr: wd.dateStr, dayMap };
+            } catch {
+              return { dateStr: wd.dateStr, dayMap: {} };
+            }
+          })
+        );
+
+        if (!active) return;
+        const merged: Record<string, Record<string, string>> = {};
+        results.forEach(({ dateStr, dayMap }) => {
+          merged[dateStr] = dayMap;
+        });
+        setWeeklyValuesByDate(merged);
+      } finally {
+        if (active) setLoadingWeekly(false);
+      }
+    };
+
+    void loadWeeklyData();
+    return () => {
+      active = false;
+    };
+  }, [visible, student?.id, student?.student_id, assignment?.id, weekDays]);
 
   // Helper Cek Status Nilai Cell Per Hari (Default KOSONG / BELUM ('—'), JANGAN langsung 'B')
   const getCellStatus = useCallback((itemId: string, dateStr: string) => {
+    const mapStatusToBadge = (val: string) => {
+      if (val === 'good') return { code: 'B', style: styles.checkCodeB };
+      if (val === 'less') return { code: 'K', style: styles.checkCodeK };
+      if (val === 'not_done') return { code: 'X', style: styles.checkCodeX };
+      if (val === 'na') return { code: '—', style: styles.checkCodeNa };
+      return null;
+    };
+
+    // 1. Cek hasil fetch 7 hari (Senin - Ahad)
+    const fetchedVal = weeklyValuesByDate[dateStr]?.[String(itemId)];
+    if (fetchedVal) {
+      const badge = mapStatusToBadge(fetchedVal);
+      if (badge) return badge;
+    }
+
+    // 2. Fallback: cek student.details (jika ada tanggal cocok atau sama dengan selectedDate)
     const details = student?.details || student?.raw?.details || [];
     const itemData = details.find(
       (d: any) =>
         (String(d.template_item_id) === String(itemId) || String(d.item_id) === String(itemId)) &&
-        (d.date === dateStr || d.activity_date === dateStr)
+        (d.date === dateStr || d.activity_date === dateStr || (!d.date && !d.activity_date && dateStr === selectedDate))
     );
     if (itemData) {
       const val = itemData.status_value?.value || itemData.status_value || itemData.value;
-      if (val === 'good') return { code: 'B', style: styles.checkCodeB };
-      if (val === 'less') return { code: 'K', style: styles.checkCodeK };
-      if (val === 'not_done') return { code: 'X', style: styles.checkCodeX };
-      if (val === 'na') return { code: '—', style: styles.checkCodeNa };
+      const badge = mapStatusToBadge(String(val || ''));
+      if (badge) return badge;
     }
-    // Jika tanggal adalah selectedDate dan ada di student.values
+
+    // 3. Fallback: jika tanggal adalah selectedDate dan ada di student.values (unwrap object atau string)
     if (dateStr === selectedDate && student?.values) {
-      const val = student.values[itemId];
-      if (val === 'good') return { code: 'B', style: styles.checkCodeB };
-      if (val === 'less') return { code: 'K', style: styles.checkCodeK };
-      if (val === 'not_done') return { code: 'X', style: styles.checkCodeX };
-      if (val === 'na') return { code: '—', style: styles.checkCodeNa };
+      const rawVal = student.values[itemId];
+      const val =
+        rawVal?.status_value?.value ||
+        rawVal?.status_value ||
+        rawVal?.value ||
+        (typeof rawVal === 'string' ? rawVal : '');
+      const badge = mapStatusToBadge(String(val || ''));
+      if (badge) return badge;
     }
+
     // Default sebelum diisi: KOSONG / BELUM ('—')
     return { code: '—', style: styles.checkCodeEmpty };
-  }, [student, selectedDate]);
+  }, [weeklyValuesByDate, student, selectedDate]);
 
   // Perhitungan Nilai & Dimensi Dinamis (Zero Hardcode)
   const studentScore = useMemo(() => {
-    if (student?.score !== undefined) return Number(student.score);
-    if (student?.mutabaah_score !== undefined) return Number(student.mutabaah_score);
+    if (student?.score !== undefined && Number(student.score) > 0) return Number(student.score);
+    if (student?.mutabaah_score !== undefined && Number(student.mutabaah_score) > 0) return Number(student.mutabaah_score);
     if (student?.progress !== undefined && Number(student.progress) > 0) return Number(student.progress);
+
+    const allFetchedVals = Object.values(weeklyValuesByDate).flatMap((dayMap) => Object.values(dayMap)).filter((v) => v && v !== 'na');
+    if (allFetchedVals.length > 0) {
+      const goodCount = allFetchedVals.filter((v) => v === 'good').length;
+      return Math.round((goodCount / allFetchedVals.length) * 100);
+    }
+
     const details = student?.details || student?.raw?.details || [];
     if (details.length > 0) {
       const goodCount = details.filter((d: any) => (d.status_value?.value || d.status_value || d.value) === 'good').length;
       return Math.round((goodCount / details.length) * 100);
     }
     return 0;
-  }, [student]);
+  }, [student, weeklyValuesByDate]);
 
   const semesterDimensions = useMemo(() => {
-    const base = studentScore;
-    const hasScore = base > 0;
-    return [
-      {
-        no: 1,
-        cat: 'Shalat Wajib',
-        desc: '5 Waktu berjamaah tepat waktu',
-        score: hasScore ? Math.min(100, base + 2) : '—',
-        predikat: hasScore ? (base + 2 >= 90 ? 'Mumtaz (A)' : 'Jayyid Jiddan (B+)') : 'Belum Terisi',
-      },
-      {
-        no: 2,
-        cat: 'Sunnah & Dhuha',
-        desc: 'Shalat sunnah rawatib & dhuha aktif',
-        score: hasScore ? Math.max(50, base - 4) : '—',
-        predikat: hasScore ? (base - 4 >= 90 ? 'Mumtaz (A)' : base - 4 >= 80 ? 'Jayyid Jiddan (B+)' : 'Jayyid (B)') : 'Belum Terisi',
-      },
-      {
-        no: 3,
-        cat: 'Al-Qur\'an',
-        desc: 'Tilawah harian & murajaah hafalan',
-        score: hasScore ? Math.min(100, base + 3) : '—',
-        predikat: hasScore ? (base + 3 >= 90 ? 'Mumtaz (A)' : 'Jayyid Jiddan (B+)') : 'Belum Terisi',
-      },
-      {
-        no: 4,
-        cat: 'Adab & Akhlak',
-        desc: 'Sopan santun kepada guru & orang tua',
-        score: hasScore ? Math.min(100, base + 1) : '—',
-        predikat: hasScore ? (base + 1 >= 90 ? 'Mumtaz (A)' : 'Jayyid Jiddan (B+)') : 'Belum Terisi',
-      },
-    ];
-  }, [studentScore]);
+    const details = student?.details || student?.raw?.details || [];
+    const grouped: Record<string, { names: string[]; total: number; good: number }> = {};
+
+    items.forEach((it: any) => {
+      const cat = it.category || "Mutaba'ah Yaumiyyah";
+      if (!grouped[cat]) {
+        grouped[cat] = { names: [], total: 0, good: 0 };
+      }
+      if (it.name && grouped[cat].names.length < 3) {
+        grouped[cat].names.push(it.name);
+      }
+      const matched = details.filter(
+        (d: any) => String(d.template_item_id) === String(it.id) || String(d.agenda_item_id) === String(it.agenda_item_id)
+      );
+      matched.forEach((d: any) => {
+        const val = d.status_value?.value || d.status_value || d.value;
+        if (val && val !== 'na') {
+          grouped[cat].total += 1;
+          if (val === 'good') grouped[cat].good += 1;
+        }
+      });
+    });
+
+    const entries = Object.entries(grouped);
+    if (entries.length === 0) {
+      return [];
+    }
+
+    return entries.map(([cat, info], idx) => {
+      const hasData = info.total > 0;
+      const pct = hasData ? Math.round((info.good / info.total) * 100) : (studentScore > 0 ? studentScore : 0);
+      const predikat =
+        !hasData && studentScore === 0
+          ? 'Belum Terisi'
+          : pct >= 90
+          ? 'Mumtaz (A)'
+          : pct >= 80
+          ? 'Jayyid Jiddan (B+)'
+          : pct >= 70
+          ? 'Jayyid (B)'
+          : 'Perlu Pembinaan';
+
+      return {
+        no: idx + 1,
+        cat,
+        desc: info.names.length > 0 ? info.names.join(', ') : cat,
+        score: hasData || studentScore > 0 ? pct : '—',
+        predikat,
+      };
+    });
+  }, [items, student, studentScore]);
 
   const selectedDateObj = useMemo(() => new Date(selectedDate), [selectedDate]);
   const monthName = monthsIndo[selectedDateObj.getMonth()];
@@ -270,6 +385,8 @@ export const TeacherMutabaahPrintModal: React.FC<TeacherMutabaahPrintModalProps>
       message: `Lembar Evaluasi Mutaba'ah (${printRange.toUpperCase()}) ananda ${studentName} siap dikirim ke antrean cetak printer (Format A4 Standar).`,
     });
   };
+
+  if (!visible || !student) return null;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -435,6 +552,14 @@ export const TeacherMutabaahPrintModal: React.FC<TeacherMutabaahPrintModalProps>
                 {/* 2. TABEL MATRIKS PEKANAN */}
                 {printRange === 'pekanan' && (
                   <View style={styles.sectionWrap}>
+                    {loadingWeekly && (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                        <ActivityIndicator size="small" color="#059669" />
+                        <Text style={{ fontSize: 10, color: '#059669', fontWeight: '700' }}>
+                          Memuat rekap 7 hari...
+                        </Text>
+                      </View>
+                    )}
                     <View style={styles.table}>
                       <View style={styles.tableHeaderRow}>
                         <Text style={[styles.th, { width: 28, textAlign: 'center' }]}>No</Text>

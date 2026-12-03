@@ -5,6 +5,7 @@ import {
   Animated,
   Dimensions,
   Image,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -418,6 +419,15 @@ export default function TahfizhScreen({ route, navigation }: any) {
   // ── Sticky header bersama (StudentStickyHeader, sama dengan Tugas/Jadwal/Materi/Nilai) ──
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? 24 : 0);
   const { scrollY, handleMainScroll } = useStickyScroll();
+  const stickyBackdropOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [260, 350],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [scrollY],
+  );
   const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
 
   // Animasi fade + slide-up card siswa di body (identik dengan ScheduleScreen)
@@ -596,6 +606,39 @@ export default function TahfizhScreen({ route, navigation }: any) {
   const [detailAyahs, setDetailAyahs] = useState<any[]>([]);
   const [isDetailAyahsLoading, setIsDetailAyahsLoading] = useState<boolean>(false);
   const [detailAyahsError, setDetailAyahsError] = useState<string>('');
+  const [signingLog, setSigningLog] = useState<any>(null);
+  const [signNotesParent, setSignNotesParent] = useState<string>('');
+  const [signSubmitting, setSignSubmitting] = useState<boolean>(false);
+
+  const handleSubmitTahfizhSign = async () => {
+    if (!signingLog?.id || signSubmitting) return;
+    setSignSubmitting(true);
+    try {
+      const currentStudentId = selectedChildId || (studentInfo?.id ? String(studentInfo.id) : undefined);
+      await mobileApiService.signTahfizh(String(signingLog.id), {
+        student_id: currentStudentId,
+        notes_parent: signNotesParent.trim() || undefined,
+      });
+      setSigningLog(null);
+      setSignNotesParent('');
+      setFeedbackModal({
+        visible: true,
+        type: 'success',
+        title: 'Berhasil Ditandatangani',
+        message: 'Tanda tangan dan tanggapan Anda telah dikirim ke Guru Pembina Tahfizh.',
+      });
+      loadTahfizhData();
+    } catch (err: any) {
+      setFeedbackModal({
+        visible: true,
+        type: 'error',
+        title: 'Gagal Menyimpan',
+        message: err?.response?.data?.message || 'Tidak dapat menyimpan tanda tangan orang tua.',
+      });
+    } finally {
+      setSignSubmitting(false);
+    }
+  };
   const [feedbackModal, setFeedbackModal] = useState<{
     visible: boolean;
     type?: FeedbackType;
@@ -643,9 +686,13 @@ export default function TahfizhScreen({ route, navigation }: any) {
 
   // States for Parent Murajaah Input & Quran Mushaf Modal
   const [isInputModalVisible, setIsInputModalVisible] = useState(false);
+  const inputModalScrollRef = useRef<ScrollView>(null);
+  const [activeMurajaahSourceLog, setActiveMurajaahSourceLog] = useState<any>(null);
   const [quranSurahs, setQuranSurahs] = useState<any[]>([]);
   const [isSurahListLoading, setIsSurahListLoading] = useState(false);
   const [selectedSurah, setSelectedSurah] = useState<any>(null);
+  const [selectedEndSurah, setSelectedEndSurah] = useState<any>(null);
+  const [tahfizhCalendarContext, setTahfizhCalendarContext] = useState<any>(null);
   const [surahAyatList, setSurahAyatList] = useState<any[]>([]);
   const [isAyatLoading, setIsAyatLoading] = useState(false);
   const [showMushafViewer, setShowMushafViewer] = useState(false);
@@ -831,8 +878,32 @@ export default function TahfizhScreen({ route, navigation }: any) {
     };
   }, [selectedLogDetail, quranSurahs]);
 
+  const memorizedSurahOptions = useMemo(() => {
+    const map = new Map<number, { nomor: number; nama_latin: string; minAyat: number; maxAyat: number }>();
+    const chronological = [...(logs || [])].sort((a, b) =>
+      String(a?.record_date || a?.date || '').localeCompare(String(b?.record_date || b?.date || ''))
+    );
+    chronological.forEach((item) => {
+      const parsed = parseLogSurahAndVerses(item, quranSurahs);
+      const num = Number(parsed?.surahNum || item?.hafalan_surah_number || item?.surah_number || 0);
+      if (!num || num < 1 || num > 114) return;
+      const start = Number(parsed?.aStart || item?.hafalan_ayah_start || 1);
+      const end = Number(parsed?.aEnd || item?.hafalan_ayah_end || start);
+      const name = parsed?.surahName || item?.hafalan_surah_name || item?.surah_name || `Surah ${num}`;
+      const existing = map.get(num);
+      if (!existing) {
+        map.set(num, { nomor: num, nama_latin: name, minAyat: start, maxAyat: end });
+      } else {
+        existing.minAyat = Math.min(existing.minAyat, start);
+        existing.maxAyat = Math.max(existing.maxAyat, end);
+      }
+    });
+    return Array.from(map.values());
+  }, [logs, quranSurahs]);
+
   const openInputMurajaahModal = (prefillLog?: any, isLocked: boolean = true) => {
-    setIsMurajaahLockedByTeacher(true);
+    setActiveMurajaahSourceLog(prefillLog || null);
+    setIsMurajaahLockedByTeacher(Boolean(isLocked));
     const now = new Date();
     setInputDate(prefillLog?.record_date || prefillLog?.date || now.toISOString().split('T')[0]);
 
@@ -890,7 +961,18 @@ export default function TahfizhScreen({ route, navigation }: any) {
     } else {
       setIsSelectingDifferentSurah(true);
       setShowMushafViewer(false);
-      setSelectedSurah(null);
+      const firstMem = memorizedSurahOptions[0];
+      const lastMem = memorizedSurahOptions[memorizedSurahOptions.length - 1];
+      const startSurah = (firstMem && quranSurahs.find((s) => Number(s.nomor) === firstMem.nomor))
+        || (firstMem ? { nomor: firstMem.nomor, nama_latin: firstMem.nama_latin, nama: '', jumlah_ayat: firstMem.maxAyat } : quranSurahs[0] || null);
+      const endSurah = (lastMem && quranSurahs.find((s) => Number(s.nomor) === lastMem.nomor)) || startSurah;
+      setSelectedSurah(startSurah);
+      setSelectedEndSurah(endSurah);
+      setInputAyatStart(String(firstMem?.minAyat || 1));
+      setInputAyatEnd(String(lastMem?.maxAyat || endSurah?.jumlah_ayat || 10));
+      if (startSurah?.nomor) {
+        void loadSurahVerses(Number(startSurah.nomor));
+      }
       setInputAyatStart('1');
       setInputAyatEnd('10');
     }
@@ -960,6 +1042,9 @@ export default function TahfizhScreen({ route, navigation }: any) {
     const aStart = parseInt(inputAyatStart, 10);
     const aEnd = parseInt(inputAyatEnd, 10);
 
+    const endSurahObj = !isMurajaahLockedByTeacher && selectedEndSurah ? selectedEndSurah : selectedSurah;
+    const isCrossSurah = Boolean(endSurahObj && Number(endSurahObj.nomor) !== Number(selectedSurah.nomor));
+
     if (isNaN(aStart) || aStart < 1) {
       setFeedbackModal({
         visible: true,
@@ -969,21 +1054,21 @@ export default function TahfizhScreen({ route, navigation }: any) {
       });
       return;
     }
-    if (isNaN(aEnd) || aEnd < aStart) {
+    if (isNaN(aEnd) || (!isCrossSurah && aEnd < aStart) || (isCrossSurah && aEnd < 1)) {
       setFeedbackModal({
         visible: true,
         type: 'warning',
         title: 'Ayat Tidak Valid',
-        message: 'Nomor ayat akhir harus lebih besar atau sama dengan ayat mulai.',
+        message: isCrossSurah ? 'Nomor ayat akhir minimal 1.' : 'Nomor ayat akhir harus lebih besar atau sama dengan ayat mulai.',
       });
       return;
     }
-    if (selectedSurah.jumlah_ayat && aEnd > selectedSurah.jumlah_ayat) {
+    if (endSurahObj?.jumlah_ayat && aEnd > endSurahObj.jumlah_ayat) {
       setFeedbackModal({
         visible: true,
         type: 'warning',
         title: 'Melebihi Jumlah Ayat',
-        message: `Surah ${selectedSurah.nama_latin || selectedSurah.nama || surahNum} hanya memiliki ${selectedSurah.jumlah_ayat} ayat.`,
+        message: `Surah ${endSurahObj.nama_latin || endSurahObj.nama || endSurahObj.nomor} hanya memiliki ${endSurahObj.jumlah_ayat} ayat.`,
       });
       return;
     }
@@ -1001,25 +1086,31 @@ export default function TahfizhScreen({ route, navigation }: any) {
 
     try {
       setIsSubmittingMurajaah(true);
+      const sourceId = activeMurajaahSourceLog?.id ? String(activeMurajaahSourceLog.id) : undefined;
       const payload = {
         student_id: currentStudentId,
         surah_number: selectedSurah.nomor,
+        end_surah_number: endSurahObj?.nomor ? Number(endSurahObj.nomor) : Number(selectedSurah.nomor),
         ayat_start: aStart,
         ayat_end: aEnd,
         record_date: inputDate,
         record_time: inputTime,
         murajaah_lembar: parseFloat(inputLembar) || 1.0,
         notes_parent: inputNotes.trim() || undefined,
+        report_mode: (sourceId ? 'teacher_task' : 'home_range') as 'teacher_task' | 'home_range',
+        source_log_id: sourceId,
       };
 
       const res = await mobileApiService.submitPortalMurajaah(payload);
+      if (res?.data) {
+        setActiveMurajaahSourceLog(res.data);
+      }
       setFeedbackModal({
         visible: true,
         type: 'success',
         title: 'Alhamdulillah! 🌟',
         message: res?.message || 'Laporan setoran murajaah mandiri di rumah telah berhasil disimpan dan diteruskan ke Guru/Ustadz Tahfizh untuk verifikasi.',
         onConfirm: () => {
-          setIsInputModalVisible(false);
           void loadTahfizhData();
         },
       });
@@ -1131,6 +1222,7 @@ export default function TahfizhScreen({ route, navigation }: any) {
       setTargetData(freshTarget);
       setPendingHomeMurajaah(freshPending);
       setStudentInfo(freshStudent);
+      setTahfizhCalendarContext(res?.calendar_context || data?.calendar_context || null);
 
       let gjList: any[] = [];
       let cGrade: number | null = null;
@@ -2237,26 +2329,50 @@ export default function TahfizhScreen({ route, navigation }: any) {
         </TouchableOpacity>
       </View>
 
-      <ScrollView
+      <Animated.ScrollView
         style={styles.screen}
         contentContainerStyle={[styles.cleanMainScrollContent, { paddingBottom: Math.max(bottomInset + 72, 94) }]}
+        stickyHeaderIndices={[1]}
+        onScroll={handleMainScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#18A165']} />}
       >
         <View style={styles.cleanScrollInner}>
           {/* 1. STUDENT PROFILE SECTION (TERBUKA, INDAH, DENGAN TOMBOL GANTI SISWA AKTIF) */}
           <View style={styles.studentProfileRow}>
-            {/* Circular Avatar dengan mint ring */}
+            {/* Circular Avatar dengan mint ring + icon switcher */}
             <TouchableOpacity
               activeOpacity={children && children.length > 1 ? 0.75 : 1}
               onPress={children && children.length > 1 ? () => setShowChildSelectorModal(true) : undefined}
-              style={styles.studentAvatarRing}
+              style={{ position: 'relative' }}
             >
-              <Image
-                source={studentAvatarSource}
-                style={styles.studentAvatarImg}
-                resizeMode="cover"
-              />
+              <View style={styles.studentAvatarRing}>
+                <Image
+                  source={studentAvatarSource}
+                  style={styles.studentAvatarImg}
+                  resizeMode="cover"
+                />
+              </View>
+              {children && children.length > 1 && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    right: -2,
+                    bottom: -2,
+                    width: 22,
+                    height: 22,
+                    borderRadius: 11,
+                    backgroundColor: '#059669',
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <MaterialCommunityIcons name="swap-horizontal" size={13} color="#FFFFFF" />
+                </View>
+              )}
             </TouchableOpacity>
 
             {/* Profile Info */}
@@ -2281,28 +2397,16 @@ export default function TahfizhScreen({ route, navigation }: any) {
                 </View>
               ) : null}
 
-              {/* Baris 3: Kelas Siswa tepat di bawah Unit Pendidikan */}
-              {studentClass ? (
-                <View style={styles.studentMetaRow}>
-                  <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
-                  <Text numberOfLines={1} style={styles.studentProfileClassText}>
-                    {studentClass}
-                  </Text>
-                </View>
-              ) : null}
-
-              {/* Baris Aksi: Tombol Ganti Siswa + Lencana Status Kehadiran di Sebelahnya */}
-              <View style={styles.studentActionBadgeRow}>
-                {children && children.length > 1 && (
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setShowChildSelectorModal(true)}
-                    style={styles.parentGantiAnakBtn}
-                  >
-                    <Text style={styles.parentGantiAnakBtnText}>Ganti Siswa</Text>
-                    <MaterialCommunityIcons name="chevron-down" size={15} color="#FFFFFF" />
-                  </TouchableOpacity>
-                )}
+              {/* Baris 3: Kelas Siswa + Lencana Status Kehadiran di Sebelahnya */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                {studentClass ? (
+                  <View style={styles.studentMetaRow}>
+                    <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
+                    <Text numberOfLines={1} style={styles.studentProfileClassText}>
+                      {studentClass}
+                    </Text>
+                  </View>
+                ) : null}
 
                 <View
                   style={[
@@ -2390,11 +2494,20 @@ export default function TahfizhScreen({ route, navigation }: any) {
                 </View>
               </View>
             </View>
+          </View>
+          </View>
 
-            {/* SECTION 3: RIWAYAT & LAPORAN TAHFIZH SESUAI TINGKAT KELAS ANANDA */}
-            <View style={styles.containerBlock}>
-              {/* MAIN SEGMENTED SWITCHER: RIWAYAT SETORAN VS DAFTAR TARGET */}
-              <View style={styles.segmentedTabWrapper}>
+            {/* SECTION 3: STICKY SEGMENTED SWITCHER (RIWAYAT SETORAN VS DAFTAR TARGET) */}
+            <View style={styles.stickyTahfizhHeaderShell}>
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.stickyTahfizhBackdrop,
+                  { opacity: stickyBackdropOpacity },
+                ]}
+              />
+              <View style={styles.stickyTahfizhHeaderCard}>
+              <View style={[styles.segmentedTabWrapper, { marginBottom: 0 }]}>
                 <TouchableOpacity
                   activeOpacity={0.85}
                   onPress={() => setMainTab('history')}
@@ -2447,7 +2560,10 @@ export default function TahfizhScreen({ route, navigation }: any) {
                   </View>
                 </TouchableOpacity>
               </View>
+              </View>
+            </View>
 
+            <View style={styles.stickyTahfizhContentWrapper}>
               {mainTab === 'target' ? (
                 /* TAB 2: DAFTAR TARGET KURIKULUM TAHFIZH (GROUP CARD) */
                 <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardPurple]}>
@@ -3226,6 +3342,18 @@ export default function TahfizhScreen({ route, navigation }: any) {
                         </View>
                       )}
 
+                      {(tahfizhCalendarContext?.is_full_home || tahfizhCalendarContext?.is_holiday) &&
+                        (memorizedSurahOptions.length > 0 || quranSurahs.length > 0) && (
+                        <TouchableOpacity
+                          activeOpacity={0.85}
+                          style={[styles.activeMurajaahTaskBtn, { marginBottom: 12, backgroundColor: '#0D9488' }]}
+                          onPress={() => openInputMurajaahModal(null, false)}
+                        >
+                          <MaterialCommunityIcons name="book-open-variant" size={16} color="#FFFFFF" />
+                          <Text style={styles.activeMurajaahTaskBtnText}>Lapor Murajaah Mandiri (Di Rumah)</Text>
+                        </TouchableOpacity>
+                      )}
+
                       {/* CARD 5: DAFTAR CATATAN & RIWAYAT SETORAN (GROUP CARD EMERALD) */}
                       <View style={[styles.tahfizhGroupCard, styles.tahfizhGroupCardEmerald]}>
                         {/* Header Card Emerald */}
@@ -3566,8 +3694,18 @@ export default function TahfizhScreen({ route, navigation }: any) {
                                         let statusLabel = 'Lancar';
                                         const rawStatus = (item.status || item.nilai || item.predikat || '').toLowerCase();
 
+                                        const rawMurajaahStatus = String(item.murajaah_status || '').toLowerCase();
                                         if (isMurajaah) {
-                                          if (rawStatus.includes('pending') || rawStatus.includes('menunggu') || rawStatus === 'submitted') {
+                                          if (rawMurajaahStatus === 'approved' || rawStatus === 'approved' || rawStatus === 'verified') {
+                                            statusBadgeStyle = styles.statusBadgeGreen;
+                                            statusTextStyle = styles.statusTextGreen;
+                                            statusLabel = 'Terverifikasi';
+                                          } else if (
+                                            rawStatus.includes('pending') ||
+                                            rawStatus.includes('menunggu') ||
+                                            rawStatus === 'submitted' ||
+                                            rawMurajaahStatus === 'submitted_by_parent'
+                                          ) {
                                             statusBadgeStyle = styles.statusBadgeBlue;
                                             statusTextStyle = styles.statusTextBlue;
                                             statusLabel = 'Verifikasi';
@@ -3634,10 +3772,21 @@ export default function TahfizhScreen({ route, navigation }: any) {
                                               </Text>
                                             </View>
 
-                                            <View style={[styles.setoranStatusPill, statusBadgeStyle, { marginRight: 6 }]}>
-                                              <Text style={[styles.setoranStatusText, statusTextStyle]}>
-                                                {statusLabel}
-                                              </Text>
+                                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 6 }}>
+                                              {(item?.metadata?.origin === 'parent_home_report' ||
+                                                item?.metadata?.report_mode === 'home_range' ||
+                                                Boolean(item?.metadata?.submitted_by_parent)) && (
+                                                <View style={[styles.setoranStatusPill, { backgroundColor: '#CCFBF1', borderColor: '#5EEAD4', borderWidth: 1 }]}>
+                                                  <Text style={[styles.setoranStatusText, { color: '#0F766E' }]}>
+                                                    Evaluasi di Rumah
+                                                  </Text>
+                                                </View>
+                                              )}
+                                              <View style={[styles.setoranStatusPill, statusBadgeStyle]}>
+                                                <Text style={[styles.setoranStatusText, statusTextStyle]}>
+                                                  {statusLabel}
+                                                </Text>
+                                              </View>
                                             </View>
 
                                             <MaterialCommunityIcons name="chevron-right" size={16} color="#94A3B8" />
@@ -3692,8 +3841,19 @@ export default function TahfizhScreen({ route, navigation }: any) {
                               let statusLabel = 'Lancar';
                               const rawStatus = (item.status || item.nilai || item.predikat || '').toLowerCase();
 
+                              const rawMurajaahStatus = String(item.murajaah_status || '').toLowerCase();
                               if (isMurajaah) {
-                                if (rawStatus.includes('pending') || rawStatus.includes('menunggu') || rawStatus.includes('tunggu') || rawStatus === 'submitted') {
+                                if (rawMurajaahStatus === 'approved' || rawStatus === 'approved' || rawStatus === 'verified') {
+                                  statusBadgeStyle = styles.statusBadgeGreen;
+                                  statusTextStyle = styles.statusTextGreen;
+                                  statusLabel = 'Verifikasi Berhasil';
+                                } else if (
+                                  rawStatus.includes('pending') ||
+                                  rawStatus.includes('menunggu') ||
+                                  rawStatus.includes('tunggu') ||
+                                  rawStatus === 'submitted' ||
+                                  rawMurajaahStatus === 'submitted_by_parent'
+                                ) {
                                   statusBadgeStyle = styles.statusBadgeBlue;
                                   statusTextStyle = styles.statusTextBlue;
                                   statusLabel = 'Menunggu Verifikasi';
@@ -3762,7 +3922,16 @@ export default function TahfizhScreen({ route, navigation }: any) {
                                   </View>
 
                                   {/* Right: Status Pill Badge */}
-                                  <View style={styles.setoranRightCol}>
+                                  <View style={[styles.setoranRightCol, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+                                    {(item?.metadata?.origin === 'parent_home_report' ||
+                                      item?.metadata?.report_mode === 'home_range' ||
+                                      Boolean(item?.metadata?.submitted_by_parent)) && (
+                                      <View style={[styles.setoranStatusPill, { backgroundColor: '#CCFBF1', borderColor: '#5EEAD4', borderWidth: 1 }]}>
+                                        <Text style={[styles.setoranStatusText, { color: '#0F766E' }]}>
+                                          Evaluasi di Rumah
+                                        </Text>
+                                      </View>
+                                    )}
                                     <View style={[styles.setoranStatusPill, statusBadgeStyle]}>
                                       <Text style={[styles.setoranStatusText, statusTextStyle]}>
                                         {statusLabel === 'Menunggu Verifikasi' ? 'Verifikasi' : statusLabel}
@@ -3782,10 +3951,8 @@ export default function TahfizhScreen({ route, navigation }: any) {
                   )}
                 </>
               )}
-            </View>
-          </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* MODAL KARTU SISWA / QR / MENU / LAPORAN (dibuka dari header & card bodi) */}
       <StudentIdCardModal
@@ -3862,7 +4029,11 @@ export default function TahfizhScreen({ route, navigation }: any) {
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: SCREEN_HEIGHT * 0.72 }}>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              style={{ maxHeight: SCREEN_HEIGHT * 0.72, flexShrink: 1 }}
+            >
               {selectedLogDetail ? (
                 <View style={{ gap: 12, paddingVertical: 6 }}>
                   {/* Surah & Ayat Box */}
@@ -4125,19 +4296,94 @@ export default function TahfizhScreen({ route, navigation }: any) {
                   ) : null}
                 </View>
               ) : null}
+
+              {/* Status Tanda Tangan Orang Tua */}
+              {selectedLogDetail ? (
+                <View
+                  style={{
+                    marginTop: 12,
+                    borderRadius: 14,
+                    borderWidth: 1.5,
+                    borderColor: selectedLogDetail.signature_parent ? '#A7F3D0' : '#FDE68A',
+                    backgroundColor: selectedLogDetail.signature_parent ? '#ECFDF5' : '#FFFBEB',
+                    padding: 12,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <MaterialCommunityIcons
+                        name={selectedLogDetail.signature_parent ? 'check-decagram' : 'draw-pen'}
+                        size={18}
+                        color={selectedLogDetail.signature_parent ? '#059669' : '#D97706'}
+                      />
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>
+                        Tanda Tangan Orang Tua
+                      </Text>
+                    </View>
+                    <View
+                      style={{
+                        borderRadius: 999,
+                        paddingHorizontal: 8,
+                        paddingVertical: 3,
+                        backgroundColor: selectedLogDetail.signature_parent ? '#059669' : '#FEF3C7',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 10,
+                          fontWeight: '800',
+                          color: selectedLogDetail.signature_parent ? '#FFFFFF' : '#92400E',
+                        }}
+                      >
+                        {selectedLogDetail.signature_parent ? 'Ditandatangani' : 'Belum TTD'}
+                      </Text>
+                    </View>
+                  </View>
+                  {selectedLogDetail.signature_parent ? (
+                    <Text style={{ marginTop: 6, fontSize: 11, fontWeight: '700', color: '#065F46' }}>
+                      Oleh: {selectedLogDetail.signature_parent}
+                    </Text>
+                  ) : null}
+                  {selectedLogDetail.notes_parent ? (
+                    <Text style={{ marginTop: 4, fontSize: 11, fontStyle: 'italic', color: '#334155' }}>
+                      "{selectedLogDetail.notes_parent}"
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
             </ScrollView>
 
-            {/* Tombol Aksi: Jika telah lancar, tombol murajaah dihilangkan. Tombol murajaah hanya muncul untuk yang pengulangan saja */}
-            {isSetoranNeedsMurajaah(selectedLogDetail) ? (
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+            {/* Tombol Aksi */}
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
+              <TouchableOpacity
+                activeOpacity={0.88}
+                onPress={() => setSelectedLogDetail(null)}
+                style={[styles.modalActionBtn, { flex: 1, backgroundColor: '#F1F5F9', marginTop: 0 }]}
+              >
+                <Text style={[styles.modalActionBtnText, { color: '#64748B' }]}>Tutup</Text>
+              </TouchableOpacity>
+
+              {isParent && selectedLogDetail?.id && !selectedLogDetail?.signature_parent ? (
                 <TouchableOpacity
                   activeOpacity={0.88}
-                  onPress={() => setSelectedLogDetail(null)}
-                  style={[styles.modalActionBtn, { flex: 1, backgroundColor: '#F1F5F9', marginTop: 0 }]}
+                  onPress={() => {
+                    const targetLog = selectedLogDetail;
+                    setSelectedLogDetail(null);
+                    setTimeout(() => {
+                      setSignNotesParent(targetLog?.notes_parent || '');
+                      setSigningLog(targetLog);
+                    }, 200);
+                  }}
+                  style={[styles.modalActionBtn, { flex: 1.3, backgroundColor: '#0284C7', marginTop: 0 }]}
                 >
-                  <Text style={[styles.modalActionBtnText, { color: '#64748B' }]}>Tutup</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    <MaterialCommunityIcons name="draw-pen" size={16} color="#FFFFFF" />
+                    <Text style={styles.modalActionBtnText}>Tandatangani</Text>
+                  </View>
                 </TouchableOpacity>
+              ) : null}
 
+              {isSetoranNeedsMurajaah(selectedLogDetail) ? (
                 <TouchableOpacity
                   activeOpacity={0.88}
                   onPress={() => {
@@ -4147,27 +4393,102 @@ export default function TahfizhScreen({ route, navigation }: any) {
                       openInputMurajaahModal(itemToMurajaah);
                     }, 200);
                   }}
-                  style={[styles.modalActionBtn, { flex: 1.6, marginTop: 0 }]}
+                  style={[styles.modalActionBtn, { flex: 1.4, marginTop: 0 }]}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <MaterialCommunityIcons name="repeat" size={16} color="#FFFFFF" />
                     <Text style={styles.modalActionBtnText}>Ulangi (Murajaah)</Text>
                   </View>
                 </TouchableOpacity>
-              </View>
-            ) : (
-              <View style={{ marginTop: 16 }}>
-                <TouchableOpacity
-                  activeOpacity={0.88}
-                  onPress={() => setSelectedLogDetail(null)}
-                  style={[styles.modalActionBtn, { backgroundColor: '#059669', marginTop: 0 }]}
-                >
-                  <Text style={[styles.modalActionBtnText, { color: '#FFFFFF' }]}>Tutup</Text>
-                </TouchableOpacity>
-              </View>
-            )}
+              ) : null}
+            </View>
           </View>
         </View>
+      </Modal>
+
+      {/* MODAL TANDA TANGAN & TANGGAPAN ORANG TUA TAHFIZH */}
+      <Modal
+        visible={Boolean(signingLog)}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => { if (!signSubmitting) setSigningLog(null); }}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalBackdrop}
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => { if (!signSubmitting) setSigningLog(null); }} />
+          <View style={[styles.modalCard, { maxHeight: '85%', padding: 18, paddingBottom: Math.max(modalBottomInset, 18) }]}>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              bounces={false}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={{ fontSize: 15, fontWeight: '900', color: '#0F172A' }}>
+                    Tanggapi & Tandatangani Tahfizh
+                  </Text>
+                  <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                    {signingLog?.hafalan_surah_name || signingLog?.tilawah_text || 'Laporan Setoran'}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => { if (!signSubmitting) setSigningLog(null); }}
+                  style={{ padding: 6, borderRadius: 10, backgroundColor: '#F1F5F9' }}
+                >
+                  <MaterialCommunityIcons name="close" size={18} color="#475569" />
+                </TouchableOpacity>
+              </View>
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 6 }}>
+                Catatan / Tanggapan Orang Tua (Opsional)
+              </Text>
+              <TextInput
+                value={signNotesParent}
+                onChangeText={setSignNotesParent}
+                editable={!signSubmitting}
+                multiline
+                numberOfLines={3}
+                placeholder="Contoh: Alhamdulillah sudah diulang bersama di rumah."
+                placeholderTextColor="#94A3B8"
+                style={{
+                  borderWidth: 1.5,
+                  borderColor: '#B6F6D9',
+                  borderRadius: 12,
+                  padding: 12,
+                  minHeight: 84,
+                  textAlignVertical: 'top',
+                  fontSize: 13,
+                  color: '#0F172A',
+                  backgroundColor: '#FFFFFF',
+                }}
+              />
+
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  disabled={signSubmitting}
+                  onPress={() => setSigningLog(null)}
+                  style={[styles.modalActionBtn, { flex: 1, backgroundColor: '#F1F5F9', marginTop: 0 }]}
+                >
+                  <Text style={[styles.modalActionBtnText, { color: '#64748B' }]}>Batal</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  disabled={signSubmitting}
+                  onPress={handleSubmitTahfizhSign}
+                  style={[styles.modalActionBtn, { flex: 1.5, backgroundColor: '#059669', marginTop: 0, opacity: signSubmitting ? 0.6 : 1 }]}
+                >
+                  <Text style={styles.modalActionBtnText}>
+                    {signSubmitting ? 'Menyimpan...' : 'Setujui & Tandatangani'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* ========================================================================= */}
@@ -4180,7 +4501,10 @@ export default function TahfizhScreen({ route, navigation }: any) {
         onRequestClose={() => setIsInputModalVisible(false)}
         statusBarTranslucent
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalBackdrop}
+        >
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsInputModalVisible(false)} />
           <View style={[styles.modalCard, { paddingBottom: modalBottomInset, maxHeight: SCREEN_HEIGHT * 0.9 }]}>
             <View style={styles.modalDragHandle} />
@@ -4203,7 +4527,12 @@ export default function TahfizhScreen({ route, navigation }: any) {
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: SCREEN_HEIGHT * 0.72 }}>
+            <ScrollView
+              ref={inputModalScrollRef}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              style={{ maxHeight: SCREEN_HEIGHT * 0.72, flexShrink: 1 }}
+            >
               <View style={{ gap: 14, paddingVertical: 6 }}>
 
                 {/* Catatan dari Guru / Ustadz */}
@@ -4442,6 +4771,82 @@ export default function TahfizhScreen({ route, navigation }: any) {
                 )}
 
                 {/* 3. Input Rentang Ayat */}
+                {!isMurajaahLockedByTeacher && memorizedSurahOptions.length > 0 && (
+                  <View style={styles.inputGroupBlock}>
+                    <Text style={styles.inputGroupLabel}>PILIH SURAH AWAL &amp; AKHIR (RIWAYAT ANANDA)</Text>
+                    <Text style={styles.subFieldLabel}>Surah Awal</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
+                      <View style={{ flexDirection: 'row', gap: 6 }}>
+                        {memorizedSurahOptions.map((m) => {
+                          const isSelected = Number(selectedSurah?.nomor) === m.nomor;
+                          return (
+                            <TouchableOpacity
+                              key={`m-start-${m.nomor}`}
+                              onPress={() => {
+                                const found = quranSurahs.find((s) => Number(s.nomor) === m.nomor) || {
+                                  nomor: m.nomor,
+                                  nama_latin: m.nama_latin,
+                                  jumlah_ayat: m.maxAyat,
+                                };
+                                setSelectedSurah(found);
+                                setInputAyatStart(String(m.minAyat || 1));
+                                void loadSurahVerses(m.nomor);
+                              }}
+                              style={{
+                                paddingHorizontal: 10,
+                                paddingVertical: 6,
+                                borderRadius: 10,
+                                borderWidth: 1.5,
+                                borderColor: isSelected ? '#059669' : '#B6F6D9',
+                                backgroundColor: isSelected ? '#059669' : '#FFFFFF',
+                              }}
+                            >
+                              <Text style={{ fontSize: 11, fontWeight: '700', color: isSelected ? '#FFFFFF' : '#065F46' }}>
+                                {m.nomor}. {m.nama_latin}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </ScrollView>
+                    <Text style={styles.subFieldLabel}>Surah Akhir</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                      <View style={{ flexDirection: 'row', gap: 6 }}>
+                        {memorizedSurahOptions.map((m) => {
+                          const activeEndNum = Number((selectedEndSurah || selectedSurah)?.nomor);
+                          const isSelected = activeEndNum === m.nomor;
+                          return (
+                            <TouchableOpacity
+                              key={`m-end-${m.nomor}`}
+                              onPress={() => {
+                                const found = quranSurahs.find((s) => Number(s.nomor) === m.nomor) || {
+                                  nomor: m.nomor,
+                                  nama_latin: m.nama_latin,
+                                  jumlah_ayat: m.maxAyat,
+                                };
+                                setSelectedEndSurah(found);
+                                setInputAyatEnd(String(m.maxAyat || found.jumlah_ayat || 1));
+                              }}
+                              style={{
+                                paddingHorizontal: 10,
+                                paddingVertical: 6,
+                                borderRadius: 10,
+                                borderWidth: 1.5,
+                                borderColor: isSelected ? '#0D9488' : '#B6F6D9',
+                                backgroundColor: isSelected ? '#0D9488' : '#FFFFFF',
+                              }}
+                            >
+                              <Text style={{ fontSize: 11, fontWeight: '700', color: isSelected ? '#FFFFFF' : '#0F766E' }}>
+                                {m.nomor}. {m.nama_latin}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </ScrollView>
+                  </View>
+                )}
+
                 <View style={styles.inputGroupBlock}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
                     <Text style={styles.inputGroupLabel}>RENTANG AYAT YANG DIULANG *</Text>
@@ -4450,10 +4855,11 @@ export default function TahfizhScreen({ route, navigation }: any) {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.subFieldLabel}>Ayat Mulai</Text>
                       <TextInput
-                        style={[styles.numberInput, styles.numberInputLocked]}
+                        style={[styles.numberInput, isMurajaahLockedByTeacher && styles.numberInputLocked]}
                         keyboardType="numeric"
-                        editable={false}
+                        editable={!isMurajaahLockedByTeacher}
                         value={inputAyatStart}
+                        onChangeText={setInputAyatStart}
                         placeholder="1"
                       />
                     </View>
@@ -4461,20 +4867,22 @@ export default function TahfizhScreen({ route, navigation }: any) {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.subFieldLabel}>Ayat Selesai</Text>
                       <TextInput
-                        style={[styles.numberInput, styles.numberInputLocked]}
+                        style={[styles.numberInput, isMurajaahLockedByTeacher && styles.numberInputLocked]}
                         keyboardType="numeric"
-                        editable={false}
+                        editable={!isMurajaahLockedByTeacher}
                         value={inputAyatEnd}
+                        onChangeText={setInputAyatEnd}
                         placeholder="10"
                       />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.subFieldLabel}>Jml Lembar</Text>
                       <TextInput
-                        style={[styles.numberInput, styles.numberInputLocked]}
+                        style={[styles.numberInput, isMurajaahLockedByTeacher && styles.numberInputLocked]}
                         keyboardType="numeric"
-                        editable={false}
+                        editable={!isMurajaahLockedByTeacher}
                         value={inputLembar}
+                        onChangeText={setInputLembar}
                         placeholder="1.0"
                       />
                     </View>
@@ -4524,6 +4932,11 @@ export default function TahfizhScreen({ route, navigation }: any) {
                     placeholderTextColor="#94A3B8"
                     value={inputNotes}
                     onChangeText={setInputNotes}
+                    onFocus={() => {
+                      setTimeout(() => {
+                        inputModalScrollRef.current?.scrollToEnd({ animated: true });
+                      }, 180);
+                    }}
                   />
                 </View>
 
@@ -4540,35 +4953,80 @@ export default function TahfizhScreen({ route, navigation }: any) {
 
             {/* Tombol Simpan & Kirim */}
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => setIsInputModalVisible(false)}
-                style={[styles.modalActionBtn, { flex: 1, backgroundColor: '#F1F5F9', marginTop: 0 }]}
-              >
-                <Text style={[styles.modalActionBtnText, { color: '#64748B' }]}>Batal</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.88}
-                onPress={handleSubmitMurajaah}
-                disabled={isSubmittingMurajaah}
-                style={[styles.modalActionBtn, { flex: 2, marginTop: 0 }]}
-              >
-                {isSubmittingMurajaah ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                    <Text style={styles.modalActionBtnText}>Menyimpan...</Text>
-                  </View>
-                ) : (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <MaterialCommunityIcons name="check-circle" size={17} color="#FFFFFF" />
-                    <Text style={styles.modalActionBtnText}>Simpan & Ajukan Verifikasi</Text>
-                  </View>
-                )}
-              </TouchableOpacity>
+              {(() => {
+                const mSt = String(activeMurajaahSourceLog?.murajaah_status || '').toLowerCase();
+                const st = String(activeMurajaahSourceLog?.status || '').toLowerCase();
+                const isVerifiedByGuru =
+                  mSt === 'approved' ||
+                  ((st === 'approved' || st === 'verified') && Boolean(activeMurajaahSourceLog?.metadata?.submitted_by_parent));
+                const isAlreadySent = st === 'pending_approval' || mSt === 'submitted_by_parent';
+
+                if (isVerifiedByGuru) {
+                  return (
+                    <View
+                      style={[
+                        styles.modalActionBtn,
+                        { flex: 1, backgroundColor: '#059669', marginTop: 0, opacity: 0.9 },
+                      ]}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <MaterialCommunityIcons name="check-decagram" size={17} color="#FFFFFF" />
+                        <Text style={styles.modalActionBtnText}>Verifikasi Berhasil</Text>
+                      </View>
+                    </View>
+                  );
+                }
+
+                if (isAlreadySent) {
+                  return (
+                    <View
+                      style={[
+                        styles.modalActionBtn,
+                        { flex: 1, backgroundColor: '#0284C7', marginTop: 0, opacity: 0.9 },
+                      ]}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <MaterialCommunityIcons name="clock-check-outline" size={17} color="#FFFFFF" />
+                        <Text style={styles.modalActionBtnText}>Verifikasi Telah Dikirim</Text>
+                      </View>
+                    </View>
+                  );
+                }
+
+                return (
+                  <>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setIsInputModalVisible(false)}
+                      style={[styles.modalActionBtn, { flex: 1, backgroundColor: '#F1F5F9', marginTop: 0 }]}
+                    >
+                      <Text style={[styles.modalActionBtnText, { color: '#64748B' }]}>Batal</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      activeOpacity={0.88}
+                      onPress={handleSubmitMurajaah}
+                      disabled={isSubmittingMurajaah}
+                      style={[styles.modalActionBtn, { flex: 2, marginTop: 0 }]}
+                    >
+                      {isSubmittingMurajaah ? (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <ActivityIndicator size="small" color="#FFFFFF" />
+                          <Text style={styles.modalActionBtnText}>Menyimpan...</Text>
+                        </View>
+                      ) : (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <MaterialCommunityIcons name="check-circle" size={17} color="#FFFFFF" />
+                          <Text style={styles.modalActionBtnText}>Simpan & Ajukan Verifikasi</Text>
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                  </>
+                );
+              })()}
             </View>
 
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Modal Filter Rentang Tanggal (Date Range Picker) */}
@@ -5450,6 +5908,36 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
   },
+  stickyTahfizhHeaderShell: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 10,
+    zIndex: 20,
+  },
+  stickyTahfizhBackdrop: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: '#F0FDF4',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(182, 246, 217, 0.75)',
+  },
+  stickyTahfizhHeaderCard: {
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    padding: 6,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  stickyTahfizhContentWrapper: {
+    paddingHorizontal: 16,
+    minHeight: 520,
+    paddingTop: 4,
+  },
   containerBlock: {
     marginBottom: 16,
   },
@@ -5466,7 +5954,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   tahfizhGroupCardEmerald: {
-    borderColor: '#A7F3D0',
+    borderColor: '#B6F6D9',
     shadowColor: '#059669',
   },
   tahfizhGroupCardBlue: {

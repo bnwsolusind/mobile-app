@@ -533,7 +533,7 @@ export default function ProfilScreen({ navigation }: any) {
     return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : 'Unit Pendidikan Terpadu';
   }, [user, employee]);
 
-  const niyOrNip = employee?.niy || employee?.nik || scope?.employee_id || '-';
+  const niyOrNip = employee?.niy || (user as any)?.niy || employee?.nip || (user as any)?.nip || '-';
   const jabatanName = (isParent ? 'Orang Tua / Wali Santri' : employee?.position?.name) || roleLabel(roles);
   const profileImageUrl = getProfileImageUrl(user);
   const currentChild = children.find((c) => String(c.id) === String(selectedChildId)) || children[0];

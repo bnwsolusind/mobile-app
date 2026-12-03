@@ -54,8 +54,6 @@ export const WeeklyEvaluationReportPaperModal: React.FC<WeeklyEvaluationReportPa
   homeroomTeacher,
   onClose,
 }) => {
-  if (!visible) return null;
-
   const [downloadSuccessNotice, setDownloadSuccessNotice] = useState<string | null>(null);
   const [feedbackModal, setFeedbackModal] = useState<{
     visible: boolean;
@@ -63,6 +61,9 @@ export const WeeklyEvaluationReportPaperModal: React.FC<WeeklyEvaluationReportPa
     title: string;
     message?: string;
   } | null>(null);
+  const { config } = useMobileConfigStore();
+
+  if (!visible) return null;
 
   const studentName =
     student?.nama_lengkap ||
@@ -123,7 +124,6 @@ export const WeeklyEvaluationReportPaperModal: React.FC<WeeklyEvaluationReportPa
     (tahfizhData?.lastSurah && tahfizhData.lastSurah !== '-' ? 1 : 0) +
     (academicAttendance.length || 0);
 
-  const { config } = useMobileConfigStore();
   const unitMeta = student?.education_unit?.metadata || student?.educationUnit?.metadata || {};
   const foundationName = (config?.branding as any)?.organization_name || (config?.branding as any)?.yayasan_name || 'YAYASAN DAREL IMAN PADANG';
   const unitName =
@@ -246,10 +246,10 @@ export const WeeklyEvaluationReportPaperModal: React.FC<WeeklyEvaluationReportPa
             <View style={styles.titleBox}>
               <Text style={styles.topBarTitle} numberOfLines={1}>
                 {activeReportType === 'tahfizh'
-                  ? 'Cetak Laporan Pekanan Tahfizh'
+                  ? 'Pratinjau Laporan Pekanan Tahfizh'
                   : activeReportType === 'mutabaah'
-                    ? 'Cetak Laporan Pekanan Mutabaah'
-                    : 'Cetak Laporan Perkembangan Pekanan'}
+                    ? 'Pratinjau Laporan Pekanan Mutabaah'
+                    : 'Pratinjau Laporan Pekanan'}
               </Text>
               <Text style={styles.topBarSub} numberOfLines={1}>
                 Pratinjau Resmi (A4) · {studentName}

@@ -129,6 +129,15 @@ export default function BankSoalScreen({ route }: any) {
   const isTeacherOnly = false;
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? 24 : 0);
   const { scrollY, handleMainScroll } = useStickyScroll();
+  const stickyBackdropOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [240, 330],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [scrollY],
+  );
   const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
 
   // ── Loop carousel (identik pola ScheduleScreen) ──
@@ -707,6 +716,7 @@ export default function BankSoalScreen({ route }: any) {
         <Animated.ScrollView
           style={styles.screen}
           contentContainerStyle={[styles.cleanMainScrollContent, { paddingBottom: Math.max(bottomInset + 72, 94) }]}
+          stickyHeaderIndices={[1]}
           showsVerticalScrollIndicator={false}
           onScroll={handleMainScroll}
           scrollEventThrottle={16}
@@ -830,17 +840,17 @@ export default function BankSoalScreen({ route }: any) {
                 </View>
               )}
 
-              {/* ── HERO KPI GROUP CARD (TAILGRIDS SCREEN STYLE) ── */}
+              {/* ── HERO KPI GROUP CARD (TAILGRIDS / HEROUI EMERALD STYLE) ── */}
               <View style={[styles.bankSoalGroupCard, { marginTop: 6 }]}>
                 <LinearGradient
-                  colors={['#059669', '#047857']}
+                  colors={['#059669', '#0D9488', '#047857']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.bankSoalGroupHeaderGradient}
                 >
                   <View style={styles.bankSoalGroupHeaderLeft}>
-                    <View style={styles.bankSoalGroupHeaderIconBoxWhite}>
-                      <MaterialCommunityIcons name="database-outline" size={18} color="#047857" />
+                    <View style={styles.bankSoalGroupHeaderIconBoxGlass}>
+                      <MaterialCommunityIcons name="database-outline" size={19} color="#FFFFFF" />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text numberOfLines={1} style={styles.bankSoalGroupTitleWhite}>
@@ -966,28 +976,39 @@ export default function BankSoalScreen({ route }: any) {
                 </View>
               </View>
 
-              {/* Search Bar (TailGrids Emerald Style) */}
-              <View style={styles.searchContainerModern}>
-                <MaterialCommunityIcons name="magnify" size={20} color="#059669" style={styles.searchIcon} />
-                <TextInput
-                  style={styles.searchInputModern}
-                  placeholder="Cari mata pelajaran atau butir soal..."
-                  placeholderTextColor="#94A3B8"
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  returnKeyType="search"
-                />
-                {searchQuery.length > 0 && (
-                  <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                    <MaterialCommunityIcons name="close-circle" size={18} color="#94A3B8" />
-                  </TouchableOpacity>
-                )}
-              </View>
+              {/* ── UNIFIED SEARCH & FILTER PANEL (HEROUI MINT OUTLINE) ── */}
+            </View>
+          </View>
 
-              {/* ── FILTER SECTION (STATUS PENGERJAAN, MAPEL, TANGGAL) ── */}
-              <View style={styles.filterSectionContainer}>
-                {/* Baris 1: Filter Cepat Status Pengerjaan */}
-                {/* Baris 1: Filter Cepat Status Pengerjaan (Pill Horizontal Scrollable) */}
+              {/* ── Sticky Search & Filter Panel (HeroUI Standard) ── */}
+              <View style={styles.stickyBankSoalHeaderShell}>
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.stickyBankSoalBackdrop,
+                    { opacity: stickyBackdropOpacity },
+                  ]}
+                />
+              <View style={[styles.filterPanelCard, { marginBottom: 0 }]}>
+                {/* Search Bar */}
+                <View style={styles.searchContainerModern}>
+                  <MaterialCommunityIcons name="magnify" size={20} color="#059669" style={styles.searchIcon} />
+                  <TextInput
+                    style={styles.searchInputModern}
+                    placeholder="Cari mata pelajaran atau butir soal..."
+                    placeholderTextColor="#94A3B8"
+                    value={searchQuery}
+                    onChangeText={setSearchQuery}
+                    returnKeyType="search"
+                  />
+                  {searchQuery.length > 0 && (
+                    <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <MaterialCommunityIcons name="close-circle" size={18} color="#94A3B8" />
+                    </TouchableOpacity>
+                  )}
+                </View>
+
+                {/* Baris 1: Segmented Tabs Status Pengerjaan */}
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -995,23 +1016,23 @@ export default function BankSoalScreen({ route }: any) {
                   style={styles.statusFilterScroll}
                 >
                   <TouchableOpacity
-                    activeOpacity={0.8}
+                    activeOpacity={0.85}
                     onPress={() => setSelectedStatusFilter('all')}
                     style={[
                       styles.statusFilterChip,
-                      selectedStatusFilter === 'all' && styles.statusFilterChipActive,
+                      selectedStatusFilter === 'all' && styles.statusFilterChipSolidActive,
                     ]}
                   >
                     <MaterialCommunityIcons
                       name="layers-outline"
                       size={14}
-                      color={selectedStatusFilter === 'all' ? '#047857' : '#64748B'}
+                      color={selectedStatusFilter === 'all' ? '#FFFFFF' : '#059669'}
                       style={{ marginRight: 5 }}
                     />
                     <Text
                       style={[
                         styles.statusFilterChipText,
-                        selectedStatusFilter === 'all' && styles.statusFilterChipTextActive,
+                        selectedStatusFilter === 'all' && styles.statusFilterChipSolidTextActive,
                       ]}
                     >
                       Semua ({stats.totalQuestions})
@@ -1019,23 +1040,23 @@ export default function BankSoalScreen({ route }: any) {
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    activeOpacity={0.8}
+                    activeOpacity={0.85}
                     onPress={() => setSelectedStatusFilter('uncompleted')}
                     style={[
                       styles.statusFilterChip,
-                      selectedStatusFilter === 'uncompleted' && styles.statusFilterChipAmberActive,
+                      selectedStatusFilter === 'uncompleted' && styles.statusFilterChipSolidAmberActive,
                     ]}
                   >
                     <MaterialCommunityIcons
                       name="clock-alert-outline"
                       size={14}
-                      color={selectedStatusFilter === 'uncompleted' ? '#B45309' : '#D97706'}
+                      color={selectedStatusFilter === 'uncompleted' ? '#FFFFFF' : '#D97706'}
                       style={{ marginRight: 5 }}
                     />
                     <Text
                       style={[
                         styles.statusFilterChipText,
-                        selectedStatusFilter === 'uncompleted' && styles.statusFilterChipAmberTextActive,
+                        selectedStatusFilter === 'uncompleted' && styles.statusFilterChipSolidTextActive,
                       ]}
                     >
                       Belum Dikerjakan ({stats.uncompletedCount})
@@ -1043,23 +1064,23 @@ export default function BankSoalScreen({ route }: any) {
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    activeOpacity={0.8}
+                    activeOpacity={0.85}
                     onPress={() => setSelectedStatusFilter('completed')}
                     style={[
                       styles.statusFilterChip,
-                      selectedStatusFilter === 'completed' && styles.statusFilterChipEmeraldActive,
+                      selectedStatusFilter === 'completed' && styles.statusFilterChipSolidActive,
                     ]}
                   >
                     <MaterialCommunityIcons
                       name="checkbox-marked-circle-outline"
                       size={14}
-                      color={selectedStatusFilter === 'completed' ? '#047857' : '#059669'}
+                      color={selectedStatusFilter === 'completed' ? '#FFFFFF' : '#059669'}
                       style={{ marginRight: 5 }}
                     />
                     <Text
                       style={[
                         styles.statusFilterChipText,
-                        selectedStatusFilter === 'completed' && styles.statusFilterChipEmeraldTextActive,
+                        selectedStatusFilter === 'completed' && styles.statusFilterChipSolidTextActive,
                       ]}
                     >
                       Selesai ({stats.completedCount})
@@ -1200,16 +1221,21 @@ export default function BankSoalScreen({ route }: any) {
                   </View>
                 )}
               </View>
+              </View>
 
+            <View style={styles.stickyBankSoalContentWrapper}>
             {/* Section Header */}
             <View style={styles.listHeaderRow}>
-              <View style={styles.listTitleCol}>
-                <Text style={styles.listTitle}>Daftar Mata Pelajaran</Text>
-                <Text style={styles.listSubtitle}>
-                  {hasActiveFilters
-                    ? `Menampilkan ${filteredSubjectGroups.length} mapel tersaring`
-                    : 'Pilih mata pelajaran untuk mulai latihan'}
-                </Text>
+              <View style={styles.listTitleWithAccent}>
+                <View style={styles.listTitleAccentBar} />
+                <View style={styles.listTitleCol}>
+                  <Text style={styles.listTitle}>Daftar Mata Pelajaran</Text>
+                  <Text style={styles.listSubtitle}>
+                    {hasActiveFilters
+                      ? `Menampilkan ${filteredSubjectGroups.length} mapel tersaring`
+                      : 'Pilih mata pelajaran untuk mulai latihan'}
+                  </Text>
+                </View>
               </View>
               <View style={styles.countBadge}>
                 <Text style={styles.countBadgeText}>{filteredSubjectGroups.length} Mapel</Text>
@@ -1258,16 +1284,20 @@ export default function BankSoalScreen({ route }: any) {
               filteredSubjectGroups.map((group) => {
                 const theme = getSubjectTheme(group.name);
                 const uncompletedInGroup = group.questions.filter((q) => !isQuestionCompleted(q)).length;
+                const completedInGroup = Math.max(0, group.questionsCount - uncompletedInGroup);
+                const groupProgressPct = group.questionsCount > 0
+                  ? Math.round((completedInGroup / group.questionsCount) * 100)
+                  : 0;
                 const isGroupAllDone = uncompletedInGroup === 0 && group.questionsCount > 0;
 
                 return (
                   <TouchableOpacity
                     key={group.id}
-                    style={[styles.subjectCard, { borderColor: theme.border }]}
+                    style={[styles.subjectCard, { borderColor: '#B6F6D9' }]}
                     activeOpacity={0.88}
                     onPress={() => setSelectedSubjectModal(group)}
                   >
-                    <View style={[styles.subjectIconBox, { backgroundColor: theme.bg }]}>
+                    <View style={[styles.subjectIconBox, { backgroundColor: theme.bg, borderWidth: 1, borderColor: theme.border }]}>
                       <MaterialCommunityIcons name={theme.icon as any} size={26} color={theme.color} />
                     </View>
 
@@ -1310,18 +1340,33 @@ export default function BankSoalScreen({ route }: any) {
                           </View>
                         )}
                       </View>
+
+                      {/* Per-Subject Progress Bar */}
+                      <View style={styles.subjectProgressRow}>
+                        <View style={styles.subjectProgressTrack}>
+                          <View
+                            style={[
+                              styles.subjectProgressFill,
+                              {
+                                width: `${groupProgressPct}%`,
+                                backgroundColor: isGroupAllDone ? '#059669' : theme.color,
+                              },
+                            ]}
+                          />
+                        </View>
+                        <Text style={styles.subjectProgressPct}>{groupProgressPct}%</Text>
+                      </View>
                     </View>
 
                     <View style={styles.subjectArrowWrap}>
-                      <View style={[styles.subjectActionSquircle, { backgroundColor: theme.bg }]}>
-                        <MaterialCommunityIcons name="chevron-right" size={20} color={theme.color} />
+                      <View style={[styles.subjectActionSquircle, { backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' }]}>
+                        <MaterialCommunityIcons name="chevron-right" size={20} color="#059669" />
                       </View>
                     </View>
                   </TouchableOpacity>
                 );
               })
             )}
-            </View>
           </View>
         </Animated.ScrollView>
       </View>
@@ -2263,6 +2308,17 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 2,
   },
+  bankSoalGroupHeaderIconBoxGlass: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
   bankSoalGroupTitleWhite: {
     fontSize: 14,
     fontWeight: '800',
@@ -2413,21 +2469,47 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 999,
   },
+  stickyBankSoalHeaderShell: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 10,
+    zIndex: 20,
+  },
+  stickyBankSoalBackdrop: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: '#F0FDF4',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(182, 246, 217, 0.75)',
+  },
+  stickyBankSoalContentWrapper: {
+    paddingHorizontal: 16,
+    minHeight: 520,
+    paddingTop: 4,
+  },
+  filterPanelCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: '#B6F6D9',
+    padding: 12,
+    marginBottom: 16,
+    gap: 10,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
   searchContainerModern: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderColor: '#B6F6D9',
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 16,
-    shadowColor: '#047857',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
+    height: 42,
   },
   searchInputModern: {
     flex: 1,
@@ -2755,7 +2837,32 @@ const styles = StyleSheet.create({
   subjectBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
+  },
+  subjectProgressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+  },
+  subjectProgressTrack: {
+    flex: 1,
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: '#E2E8F0',
+    overflow: 'hidden',
+  },
+  subjectProgressFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  subjectProgressPct: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#059669',
+    minWidth: 28,
+    textAlign: 'right',
   },
   subjectCountBadge: {
     flexDirection: 'row',
@@ -2825,21 +2932,35 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
+  listTitleWithAccent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 8,
+  },
+  listTitleAccentBar: {
+    width: 4,
+    height: 28,
+    borderRadius: 4,
+    backgroundColor: '#059669',
+  },
   listTitle: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: '800',
     color: '#0F172A',
   },
   countBadge: {
-    backgroundColor: '#E2E8F0',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
   countBadgeText: {
     fontSize: 10.5,
-    fontWeight: '700',
-    color: '#475569',
+    fontWeight: '800',
+    color: '#047857',
   },
   loadingContainer: {
     paddingVertical: 40,
@@ -3311,6 +3432,18 @@ const styles = StyleSheet.create({
   statusFilterChipActive: {
     backgroundColor: '#ECFDF5',
     borderColor: '#059669',
+  },
+  statusFilterChipSolidActive: {
+    backgroundColor: '#059669',
+    borderColor: '#047857',
+  },
+  statusFilterChipSolidAmberActive: {
+    backgroundColor: '#D97706',
+    borderColor: '#B45309',
+  },
+  statusFilterChipSolidTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '800',
   },
   statusFilterChipAmberActive: {
     backgroundColor: '#FFFBEB',

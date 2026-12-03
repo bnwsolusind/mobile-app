@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { HERO_COLORS, HERO_RADII, HERO_CARD_SHADOW } from '../../theme/heroTokens';
 import { getProfileImageUrl, DEFAULT_PARENT_AVATAR } from '../../utils/profile';
 import { resolveUnitName } from '../../utils/employeeUtils';
 import MusyrifDisciplineModal from './MusyrifDisciplineModal';
@@ -1458,16 +1459,12 @@ const styles = StyleSheet.create({
   analyticsCardContainer: {
     marginHorizontal: 16,
     marginBottom: 16,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    backgroundColor: HERO_COLORS.cardBg,
+    borderRadius: HERO_RADII.card,
     padding: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
+    borderWidth: 2,
+    borderColor: HERO_COLORS.mintBorder,
+    ...HERO_CARD_SHADOW,
   },
   analyticsHeaderRow: {
     flexDirection: 'row',

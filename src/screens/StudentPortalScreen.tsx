@@ -38,6 +38,32 @@ type RecordItem = {
 
 const unwrap = <T,>(response: any): T => response?.data?.data ?? response?.data ?? response;
 
+const formatTaskSummaryDesc = (rawDesc?: string | null, fallback?: string | null): string => {
+  const trimmed = String(rawDesc || '').trim();
+  const fb = String(fallback || '').trim();
+  if (!trimmed) return fb;
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed) && parsed.length > 0 && (parsed[0]?.tipe || parsed[0]?.pertanyaan)) {
+        const typeMap: Record<string, string> = {
+          pg: 'Pilihan Ganda',
+          esai: 'Esai',
+          essay: 'Esai',
+          benar_salah: 'Benar/Salah',
+          menjodohkan: 'Menjodohkan',
+        };
+        const types = Array.from(new Set(parsed.map((q: any) => typeMap[String(q?.tipe || '').toLowerCase()] || 'Soal')));
+        const soalSummary = `Berisi ${parsed.length} butir soal (${types.join(', ')})`;
+        return fb ? `${fb} • ${soalSummary}` : soalSummary;
+      }
+    } catch {
+      // Bukan JSON valid
+    }
+  }
+  return trimmed;
+};
+
 export default function StudentPortalScreen() {
   const user = useAuthStore((state) => state.user);
   const [profile, setProfile] = useState<any>();
@@ -369,7 +395,7 @@ export default function StudentPortalScreen() {
                   </Text>
                   {(item.deskripsi || item.description) && (
                     <Text style={styles.cardDescText} numberOfLines={2}>
-                      {item.deskripsi || item.description}
+                      {formatTaskSummaryDesc(item.deskripsi || item.description)}
                     </Text>
                   )}
 

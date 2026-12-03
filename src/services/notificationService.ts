@@ -1,8 +1,9 @@
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { Platform, Vibration } from 'react-native';
 import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
 import { useAuthStore } from '../stores/authStore';
 import { isTuRole } from '../utils/roles';
+import { mobileApiService } from './mobileApiService';
 
 // Configure notification behavior when app is in foreground
 Notifications.setNotificationHandler({
@@ -59,8 +60,8 @@ export const notificationService = {
   init: async () => {
     try {
       if (Platform.OS === 'android') {
-        // Channel 1: Chat Messages
-        await Notifications.setNotificationChannelAsync('chat_messages', {
+        // Channel 1: Chat Messages (fresh channel ID so Android OS registers default sound & MAX importance)
+        await Notifications.setNotificationChannelAsync('chat_messages_v2', {
           name: 'Pesan Guru & Obrolan',
           importance: Notifications.AndroidImportance.MAX,
           vibrationPattern: [0, 250, 250, 250],
@@ -97,6 +98,10 @@ export const notificationService = {
         finalStatus = status;
       }
 
+      if (finalStatus === 'granted') {
+        void notificationService.registerDevicePushToken();
+      }
+
       return finalStatus === 'granted';
     } catch (err) {
       console.log('Error initializing notifications:', err);
@@ -112,7 +117,7 @@ export const notificationService = {
       const scheduledList = await Notifications.getAllScheduledNotificationsAsync().catch(() => []);
       for (const n of scheduledList) {
         if (n.identifier && n.identifier.startsWith('sch_')) {
-          await Notifications.cancelScheduledNotificationAsync(n.identifier).catch(() => {});
+          await Notifications.cancelScheduledNotificationAsync(n.identifier).catch(() => { });
         }
       }
     } catch (err) {
@@ -187,7 +192,7 @@ export const notificationService = {
               color: '#059669',
             },
             trigger: { date: trigger10mDate } as any,
-          }).catch(() => {});
+          }).catch(() => { });
         }
 
         // ──────────────────────────────────────────────────────────
@@ -218,7 +223,7 @@ export const notificationService = {
               color: '#10B981',
             },
             trigger: { date: trigger5mDate } as any,
-          }).catch(() => {});
+          }).catch(() => { });
         }
       }
     } catch (err) {
@@ -241,13 +246,13 @@ export const notificationService = {
       inAppListeners.forEach((listener) => {
         try {
           listener(payload);
-        } catch {}
+        } catch { }
       });
 
       // Update badge store so bell icon dot turns red immediately
       try {
         useNotificationBadgeStore.getState().incrementUnread();
-      } catch {}
+      } catch { }
 
       // 2. Trigger native Android system notification
       await Notifications.scheduleNotificationAsync({
@@ -270,7 +275,7 @@ export const notificationService = {
           color: '#059669',
         },
         trigger: null, // Display immediately
-      }).catch(() => {});
+      }).catch(() => { });
     } catch (err) {
       console.log('Error notifying lesson reminder:', err);
     }
@@ -285,19 +290,22 @@ export const notificationService = {
       inAppListeners.forEach((listener) => {
         try {
           listener(payload);
-        } catch {}
+        } catch { }
       });
 
-      // Update badge store so bell icon dot turns red immediately
-      try {
-        useNotificationBadgeStore.getState().incrementUnread();
-      } catch {}
+      // 1b. Trigger tactile vibration on Android so incoming chat is felt immediately
+      if (Platform.OS === 'android') {
+        try {
+          Vibration.vibrate([0, 200, 100, 200]);
+        } catch { }
+      }
 
-      // 2. Trigger native Android system notification
+      // 2. Trigger native Android system notification with sound & chat_messages_v2 channel
       await Notifications.scheduleNotificationAsync({
         content: {
           title: payload.title,
           body: payload.body,
+          sound: true,
           data: {
             teacherId: payload.teacherId,
             studentId: payload.studentId,
@@ -307,7 +315,7 @@ export const notificationService = {
           priority: Notifications.AndroidNotificationPriority.MAX,
           color: '#0E5C44',
         },
-        trigger: null, // Display immediately
+        trigger: Platform.OS === 'android' ? ({ channelId: 'chat_messages_v2' } as any) : null,
       });
     } catch (err) {
       console.log('Error triggering notification:', err);
@@ -336,13 +344,13 @@ export const notificationService = {
             studentName: payload.studentName,
             type: 'general',
           });
-        } catch {}
+        } catch { }
       });
 
       // Update badge store so app bell dot lights up
       try {
         useNotificationBadgeStore.getState().incrementUnread();
-      } catch {}
+      } catch { }
 
       // 2. Trigger native Android/iOS system notification
       await Notifications.scheduleNotificationAsync({
@@ -360,7 +368,7 @@ export const notificationService = {
           color: '#059669',
         },
         trigger: null, // Display immediately!
-      }).catch(() => {});
+      }).catch(() => { });
     } catch (err) {
       console.log('Error triggering student activity notification:', err);
     }
@@ -380,10 +388,43 @@ export const notificationService = {
         const data = response?.notification?.request?.content?.data;
         if (data) callback(data);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       subscription.remove();
     };
+  },
+
+  /**
+   * Minta izin notifikasi dan daftarkan Expo Push Token ke backend agar remote push aktif
+   */
+  registerDevicePushToken: async () => {
+    try {
+      const authState = useAuthStore.getState();
+      if (!authState?.token || !authState?.user) {
+        return null;
+      }
+
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      let finalStatus = existingStatus;
+      if (existingStatus !== 'granted') {
+        const { status } = await Notifications.requestPermissionsAsync();
+        finalStatus = status;
+      }
+      if (finalStatus !== 'granted') {
+        return null;
+      }
+
+      const tokenRes = await Notifications.getExpoPushTokenAsync().catch(() => null);
+      const expoToken = tokenRes?.data;
+      if (!expoToken) {
+        return null;
+      }
+
+      await mobileApiService.registerPushToken(expoToken, Platform.OS).catch(() => { });
+      return expoToken;
+    } catch {
+      return null;
+    }
   },
 };

@@ -30,6 +30,8 @@ import {
 } from '../utils/profile';
 import { offlineCache } from '../utils/offlineCache';
 import { useActiveChildStore } from '../stores/activeChildStore';
+import { usePortalGateStore } from '../stores/portalGateStore';
+import ColoredModalHeader from '../components/ColoredModalHeader';
 import ChildSelectorModal from '../components/ChildSelectorModal';
 import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
 import { useNavigationHistoryStore } from '../stores/navigationHistoryStore';
@@ -48,7 +50,7 @@ import { getStudentAttendanceStatus } from '../utils/studentAttendanceHelper';
 
 const PARENT_HOME_BG = require('../../assets/parent_home_bg.jpg');
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const STUDENT_CARD_GAP = 12;
 const STUDENT_PEEK_WIDTH = 26;
 
@@ -405,6 +407,15 @@ export default function ScheduleScreen({ route, navigation }: any) {
 
   // 60 FPS Native Scroll Animation (identik AssignmentScreen / GradeScreen / MaterialScreen)
   const { scrollY, handleMainScroll } = useStickyScroll();
+  const stickyBackdropOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [210, 300],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [scrollY],
+  );
 
   const bodyCardOpacity = useMemo(() => {
     return scrollY.interpolate({
@@ -559,7 +570,10 @@ export default function ScheduleScreen({ route, navigation }: any) {
           const subjCode = isActivity
             ? 'Kegiatan'
             : (s.subject?.code || s.subject?.kode_mapel || '');
-          const teacherName = s.teacher?.name || user?.name || (isActivity ? 'Umum / Mandiri' : 'Saya');
+          const multiTeachers = Array.isArray(s.employees) && s.employees.length > 0
+            ? s.employees.map((e: any) => e.nama_lengkap).filter(Boolean).join(', ')
+            : '';
+          const teacherName = multiTeachers || s.teacher_name || s.teacher?.name || user?.name || (isActivity ? 'Umum / Mandiri' : 'Saya');
 
           return {
             id: s.id,
@@ -620,7 +634,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
     }
   }, [selectedChildId, selectedDate, user?.id, isTeacher, isParent]);
 
-  // 3. Load Exam Schedules (PTS, PAS, PAT & Ujian CBT Portal)
+  // 3. Load Exam Schedules (PTS, PAS, PAT & Ujian CBT Portal hanya jika cbt_enabled)
   const loadExamSchedules = useCallback(async () => {
     try {
       setLoadingExams(true);
@@ -629,20 +643,35 @@ export default function ScheduleScreen({ route, navigation }: any) {
       const activeChild = children.find((c) => String(c.id || c.student_id) === String(targetChildId)) || children[0];
       const kelasId = activeChild?.class_id || activeChild?.kelas_id || activeChild?.kelas?.id || (scheduleData?.student?.class_id ? String(scheduleData.student.class_id) : undefined);
 
+      const gateState = usePortalGateStore.getState();
+      const gateObj = gateState.getGate(targetChildId || (user as any)?.student?.id);
+      const rawCbtEnabled =
+        gateObj?.cbt_enabled ??
+        activeChild?.cbt_enabled ??
+        scheduleData?.student?.cbt_enabled ??
+        (user as any)?.student?.cbt_enabled;
+      const isCbtEnabled = rawCbtEnabled !== false;
+
       const [examRes, cbtRes] = await Promise.allSettled([
         mobileApiService.getExamSchedules({ kelas_id: kelasId }),
-        mobileApiService.getPortalCbtExams(targetChildId || undefined),
+        isCbtEnabled ? mobileApiService.getPortalCbtExams(targetChildId || undefined) : Promise.resolve(null),
       ]);
 
       let list: any[] = [];
       if (examRes.status === 'fulfilled') {
         const raw = unwrapApiData<any[]>(examRes.value) || (Array.isArray(examRes.value) ? examRes.value : (examRes.value as any)?.data || []);
         if (Array.isArray(raw) && raw.length > 0) {
-          list = raw;
+          list = isCbtEnabled
+            ? raw
+            : raw.filter((ex: any) => {
+                const catName = String(ex?.exam_category?.name || '').toLowerCase();
+                const subjCode = String(ex?.subject?.code || '').toLowerCase();
+                return !catName.includes('cbt') && subjCode !== 'cbt';
+              });
         }
       }
 
-      if (list.length === 0 && cbtRes.status === 'fulfilled') {
+      if (isCbtEnabled && list.length === 0 && cbtRes.status === 'fulfilled' && cbtRes.value) {
         const rawCbt = unwrapApiData<any>(cbtRes.value);
         const cbtList = Array.isArray(rawCbt?.exams)
           ? rawCbt.exams
@@ -684,7 +713,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
     } finally {
       setLoadingExams(false);
     }
-  }, [children, selectedChildId, scheduleData?.student?.class_id]);
+  }, [children, selectedChildId, scheduleData?.student?.class_id, scheduleData?.student?.cbt_enabled, user]);
 
   useEffect(() => {
     if (activeTab === 'exam') {
@@ -1101,7 +1130,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
     }
 
     const isToday = formatDateISO(selectedDate) === formatDateISO(new Date());
-    const isWeekend = !isBoarding && (selectedDate.getDay() === 0 || (selectedDate.getDay() === 6 && totalSessions === 0));
+    const isWeekend = !isBoarding && (selectedDate.getDay() === 0 || selectedDate.getDay() === 6) && totalSessions === 0;
 
     return {
       totalSessions,
@@ -1191,11 +1220,11 @@ export default function ScheduleScreen({ route, navigation }: any) {
 
   return (
     <View style={styles.rootContainer}>
-      {/* ── LATAR GAMBAR ILUSTRASI SEKOLAH (IDENTIK HALAMAN UTAMA, JERNIH & CRISP) ── */}
-      <View style={[styles.topFoliageWrapper, { height: 380 }]} pointerEvents="none">
+      {/* ── LATAR GAMBAR ILUSTRASI SEKOLAH (IDENTIK TAHFIZH & HALAMAN UTAMA) ── */}
+      <View style={[styles.topFoliageWrapper, { height: 480 }]} pointerEvents="none">
         <Image
           source={PARENT_HOME_BG}
-          style={styles.topFoliageBgImage}
+          style={[styles.topFoliageBgImage, { opacity: 0.45 }]}
           resizeMode="cover"
         />
         <LinearGradient
@@ -1237,9 +1266,12 @@ export default function ScheduleScreen({ route, navigation }: any) {
         </TouchableOpacity>
       </View>
 
-      <ScrollView
+      <Animated.ScrollView
         style={styles.screen}
         contentContainerStyle={[styles.cleanMainScrollContent, { paddingBottom: bottomInset + 30 }]}
+        stickyHeaderIndices={[1]}
+        scrollEventThrottle={16}
+        onScroll={handleMainScroll}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0D6B42']} />
@@ -1248,17 +1280,38 @@ export default function ScheduleScreen({ route, navigation }: any) {
         <View style={styles.cleanScrollInner}>
           {/* 1. STUDENT PROFILE SECTION (TERBUKA, INDAH, DENGAN TOMBOL GANTI SISWA AKTIF) */}
           <View style={styles.studentProfileRow}>
-            {/* Circular Avatar dengan mint ring */}
+            {/* Circular Avatar dengan mint ring + switcher icon */}
             <TouchableOpacity
               activeOpacity={safeChildren.length > 1 ? 0.75 : 1}
               onPress={safeChildren.length > 1 ? () => setShowChildSelectorModal(true) : undefined}
-              style={styles.studentAvatarRing}
+              style={{ position: 'relative' }}
             >
-              <Image
-                source={studentAvatarSource}
-                style={styles.studentAvatarImg}
-                resizeMode="cover"
-              />
+              <View style={styles.studentAvatarRing}>
+                <Image
+                  source={studentAvatarSource}
+                  style={styles.studentAvatarImg}
+                  resizeMode="cover"
+                />
+              </View>
+              {safeChildren.length > 1 && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    right: -2,
+                    bottom: -2,
+                    width: 22,
+                    height: 22,
+                    borderRadius: 11,
+                    backgroundColor: '#059669',
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <MaterialCommunityIcons name="swap-horizontal" size={13} color="#FFFFFF" />
+                </View>
+              )}
             </TouchableOpacity>
 
             {/* Profile Info */}
@@ -1283,28 +1336,16 @@ export default function ScheduleScreen({ route, navigation }: any) {
                 </View>
               ) : null}
 
-              {/* Baris 3: Kelas Siswa tepat di bawah Unit Pendidikan */}
-              {studentClass ? (
-                <View style={styles.studentMetaRow}>
-                  <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
-                  <Text numberOfLines={1} style={styles.studentProfileClassText}>
-                    {studentClass}
-                  </Text>
-                </View>
-              ) : null}
-
-              {/* Baris Aksi: Tombol Ganti Siswa + Lencana Status Kehadiran di Sebelahnya */}
-              <View style={styles.studentActionBadgeRow}>
-                {safeChildren.length > 1 && (
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setShowChildSelectorModal(true)}
-                    style={styles.parentGantiAnakBtn}
-                  >
-                    <Text style={styles.parentGantiAnakBtnText}>Ganti Siswa</Text>
-                    <MaterialCommunityIcons name="chevron-down" size={15} color="#FFFFFF" />
-                  </TouchableOpacity>
-                )}
+              {/* Baris 3: Kelas Siswa + Lencana Status Kehadiran di Sebelahnya */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                {studentClass ? (
+                  <View style={styles.studentMetaRow}>
+                    <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
+                    <Text numberOfLines={1} style={styles.studentProfileClassText}>
+                      {studentClass}
+                    </Text>
+                  </View>
+                ) : null}
 
                 <View
                   style={[
@@ -1326,257 +1367,155 @@ export default function ScheduleScreen({ route, navigation }: any) {
             </View>
           </View>
 
-          {/* 1.2. BANNER TAHUN AJARAN AKTIF & JADWAL OPERASIONAL ANANDA (FULLDAY / BOARDING) */}
-          <View style={styles.academicYearBanner}>
+          {/* 1.2. REKAP JAM BELAJAR (JP) & METRIK OPERASIONAL KBM (IDENTIK MATERIAL SCREEN HEROUI) */}
+          <View style={styles.scheduleHeroSummaryCard}>
             <LinearGradient
-              colors={isBoarding ? ['#EEF2FF', '#F5F3FF', '#F8FAFC'] : ['#ECFDF5', '#F0FDF4', '#F8FAFC']}
+              colors={['#059669', '#0D9488', '#047857']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={styles.academicYearGradient}
+              style={styles.scheduleHeroHeaderGradient}
             >
-              {/* Top Colored Accent Strip */}
-              <View
-                style={[
-                  styles.academicYearAccentStrip,
-                  { backgroundColor: isBoarding ? '#6366F1' : '#059669' },
-                ]}
-              />
-
-              {/* Row 1: Badge Tahun Ajaran & Status Aktif */}
-              <View style={styles.academicYearHeaderRow}>
-                <View
-                  style={[
-                    styles.academicYearBadge,
-                    isBoarding && { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE' },
-                  ]}
-                >
-                  <MaterialCommunityIcons
-                    name="calendar-check"
-                    size={13.5}
-                    color={isBoarding ? '#4F46E5' : '#047857'}
-                  />
-                  <Text
-                    style={[
-                      styles.academicYearBadgeText,
-                      isBoarding && { color: '#4338CA' },
-                    ]}
-                  >
-                    Tahun Ajaran {scheduleData?.academic_year || activeChild?.kelas?.tahun_ajaran?.name || defaultAcademicYear}
-                    {scheduleData?.semester_name ? ` · ${scheduleData.semester_name}` : ` · ${defaultSemesterName}`}
+              <View style={styles.scheduleGroupHeaderLeft}>
+                <View style={styles.scheduleHeroIconBoxGlass}>
+                  <MaterialCommunityIcons name="calendar-clock" size={20} color="#FFFFFF" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={1} style={styles.scheduleHeroTitleWhite}>
+                    Ringkasan Jadwal Belajar
                   </Text>
-                </View>
-
-                <View style={styles.activePillBadge}>
-                  <View style={styles.activeGreenDot} />
-                  <Text style={styles.activePillText}>Aktif</Text>
-                </View>
-              </View>
-
-              {/* Title & Subtitle Operasional */}
-              <Text style={styles.operationalScheduleTitle}>
-                Jadwal Operasional Ananda {studentFullName}
-              </Text>
-              <Text style={styles.operationalScheduleSub} numberOfLines={1}>
-                {studentUnit || 'Unit Pendidikan'} {studentClass ? ` · ${studentClass}` : ''}
-              </Text>
-
-              {/* Row 2: Lencana Program Sekolah (Fullday vs Boarding) */}
-              <View style={styles.programTypeBadgeWrapper}>
-                <View
-                  style={[
-                    styles.programTypeBadge,
-                    isBoarding ? styles.programTypeBadgeBoarding : styles.programTypeBadgeFullday,
-                  ]}
-                >
-                  <MaterialCommunityIcons
-                    name={isBoarding ? 'mosque' : 'weather-sunny'}
-                    size={14}
-                    color={isBoarding ? '#4338CA' : '#047857'}
-                  />
-                  <Text
-                    style={[
-                      styles.programTypeBadgeText,
-                      isBoarding ? styles.programTypeBadgeTextBoarding : styles.programTypeBadgeTextFullday,
-                    ]}
-                  >
-                    {programTypeLabel}
+                  <Text numberOfLines={1} style={styles.scheduleHeroSubWhite}>
+                    Metrik sesi KBM, waktu &amp; status hari ini
                   </Text>
                 </View>
               </View>
-
-              {/* Row 3: Meta Info Chips (Jam Operasional, Ruangan, Lingkup Kegiatan) */}
-              <View style={styles.operationalMetaRow}>
-                <View style={styles.operationalMetaItem}>
-                  <View style={[styles.metaIconSquircle, isBoarding && { backgroundColor: '#E0E7FF' }]}>
-                    <MaterialCommunityIcons
-                      name="clock-time-four-outline"
-                      size={12.5}
-                      color={isBoarding ? '#4F46E5' : '#059669'}
-                    />
-                  </View>
-                  <Text style={[styles.operationalMetaText, isBoarding && { color: '#3730A3' }]}>
-                    {programOperatingHours}
-                  </Text>
-                </View>
-
-                {studentClass ? (
-                  <View style={styles.operationalMetaItem}>
-                    <View style={[styles.metaIconSquircle, isBoarding && { backgroundColor: '#E0E7FF' }]}>
-                      <MaterialCommunityIcons
-                        name="door-open"
-                        size={12.5}
-                        color={isBoarding ? '#4F46E5' : '#059669'}
-                      />
-                    </View>
-                    <Text style={[styles.operationalMetaText, isBoarding && { color: '#3730A3' }]}>
-                      {studentClass}
-                    </Text>
-                  </View>
-                ) : null}
-
-                <View style={styles.operationalMetaItem}>
-                  <View style={[styles.metaIconSquircle, isBoarding && { backgroundColor: '#E0E7FF' }]}>
-                    <MaterialCommunityIcons
-                      name={isBoarding ? 'home-group' : 'school-outline'}
-                      size={12.5}
-                      color={isBoarding ? '#4F46E5' : '#059669'}
-                    />
-                  </View>
-                  <Text style={[styles.operationalMetaText, isBoarding && { color: '#3730A3' }]}>
-                    {isBoarding ? 'KBM & Halaqah Asrama' : 'KBM Terpadu'}
-                  </Text>
-                </View>
+              <View style={styles.scheduleHeroBadgeWhite}>
+                <Text style={styles.scheduleHeroBadgeText}>
+                  {scheduleKpi.isWeekend ? 'Libur' : `${scheduleKpi.totalSessions} Sesi`}
+                </Text>
               </View>
             </LinearGradient>
-          </View>
 
-          {/* 1.3. REKAP JAM BELAJAR (JP) & METRIK OPERASIONAL KBM (4 KARTU KPI) */}
-          <View style={styles.kpiContainerBlock}>
-            <View style={styles.kpiRow}>
-              {/* CARD 1: Sesi / JP (EMERALD) */}
-              <View style={[styles.kpiCard, styles.kpiCardEmerald]}>
-                <LinearGradient
-                  colors={['#ECFDF5', '#F0FDF4']}
-                  style={styles.kpiCardGradient}
-                >
-                  <View style={styles.kpiTop}>
-                    <Text style={[styles.kpiLabel, { color: '#047857' }]}>Rekap Jam Belajar (JP)</Text>
-                    <View style={[styles.kpiIconBadge, { backgroundColor: '#D1FAE5' }]}>
-                      <MaterialCommunityIcons name="book-clock-outline" size={15} color="#059669" />
-                    </View>
+            <View style={styles.scheduleHeroBody}>
+              <View style={styles.scheduleHeroKpiRow}>
+                {/* CARD 1: Sesi / JP (SOFT EMERALD) */}
+                <View style={[styles.scheduleHeroKpiCard, { backgroundColor: '#F0FDF4', borderColor: '#B6F6D9' }]}>
+                  <View style={[styles.scheduleHeroKpiIconBox, { backgroundColor: '#DCFCE7' }]}>
+                    <MaterialCommunityIcons name="book-clock-outline" size={20} color="#059669" />
                   </View>
-                  <Text style={[styles.kpiValue, { color: '#065F46' }]}>
-                    {scheduleKpi.totalSessions} JP / Sesi
-                  </Text>
-                  <Text style={[styles.kpiSub, { color: '#047857' }]}>
-                    {scheduleKpi.totalSessions > 0
-                      ? (isBoarding ? 'Sesi KBM & Halaqah' : 'Total Jam Pelajaran')
-                      : 'Tidak Ada Sesi'}
-                  </Text>
-                </LinearGradient>
+                  <View style={styles.scheduleHeroKpiTextCol}>
+                    <Text numberOfLines={1} style={[styles.scheduleHeroKpiLabel, { color: '#065F46' }]}>Rekap Jam (JP)</Text>
+                    <Text numberOfLines={1} style={[styles.scheduleHeroKpiValue, { color: '#064E3B' }]}>
+                      {scheduleKpi.totalSessions} JP
+                    </Text>
+                    <Text numberOfLines={1} style={[styles.scheduleHeroKpiSub, { color: '#047857' }]}>
+                      {scheduleKpi.totalSessions > 0
+                        ? (isBoarding ? 'KBM & Halaqah' : 'Jam Pelajaran')
+                        : 'Tidak Ada Sesi'}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* CARD 2: Waktu Belajar (SOFT SKY) */}
+                <View style={[styles.scheduleHeroKpiCard, { backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' }]}>
+                  <View style={[styles.scheduleHeroKpiIconBox, { backgroundColor: '#DBEAFE' }]}>
+                    <MaterialCommunityIcons name="clock-time-four-outline" size={20} color="#0284C7" />
+                  </View>
+                  <View style={styles.scheduleHeroKpiTextCol}>
+                    <Text numberOfLines={1} style={[styles.scheduleHeroKpiLabel, { color: '#0369A1' }]}>Waktu Belajar</Text>
+                    <Text numberOfLines={1} style={[styles.scheduleHeroKpiValue, { color: '#0C4A6E', fontSize: 14 }]}>
+                      {scheduleKpi.startTime} - {scheduleKpi.endTime}
+                    </Text>
+                    <Text numberOfLines={1} style={[styles.scheduleHeroKpiSub, { color: '#0284C7' }]}>
+                      {isBoarding ? 'WIB (Sesi Belajar)' : 'WIB Terjadwal'}
+                    </Text>
+                  </View>
+                </View>
               </View>
 
-              {/* CARD 2: Waktu Belajar (SKY BLUE) */}
-              <View style={[styles.kpiCard, styles.kpiCardSky]}>
-                <LinearGradient
-                  colors={['#EFF6FF', '#DBEAFE']}
-                  style={styles.kpiCardGradient}
-                >
-                  <View style={styles.kpiTop}>
-                    <Text style={[styles.kpiLabel, { color: '#1D4ED8' }]}>Waktu Belajar</Text>
-                    <View style={[styles.kpiIconBadge, { backgroundColor: '#DBEAFE' }]}>
-                      <MaterialCommunityIcons name="clock-time-four-outline" size={15} color="#2563EB" />
-                    </View>
+              <View style={styles.scheduleHeroKpiRow}>
+                {/* CARD 3: Mapel (SOFT PURPLE) */}
+                <View style={[styles.scheduleHeroKpiCard, { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' }]}>
+                  <View style={[styles.scheduleHeroKpiIconBox, { backgroundColor: '#EDE9FE' }]}>
+                    <MaterialCommunityIcons name="notebook-outline" size={20} color="#7C3AED" />
                   </View>
-                  <Text style={[styles.kpiValue, { color: '#1E40AF' }]}>
-                    {scheduleKpi.startTime} - {scheduleKpi.endTime}
-                  </Text>
-                  <Text style={[styles.kpiSub, { color: '#2563EB' }]}>
-                    {isBoarding ? 'WIB (Sesi Belajar)' : 'WIB Terjadwal'}
-                  </Text>
-                </LinearGradient>
-              </View>
-            </View>
-
-            <View style={[styles.kpiRow, { marginTop: 8 }]}>
-              {/* CARD 3: Mapel (PURPLE) */}
-              <View style={[styles.kpiCard, styles.kpiCardPurple]}>
-                <LinearGradient
-                  colors={['#FAF5FF', '#F3E8FF']}
-                  style={styles.kpiCardGradient}
-                >
-                  <View style={styles.kpiTop}>
-                    <Text style={[styles.kpiLabel, { color: '#6D28D9' }]}>Mata Pelajaran</Text>
-                    <View style={[styles.kpiIconBadge, { backgroundColor: '#EDE9FE' }]}>
-                      <MaterialCommunityIcons name="notebook-outline" size={15} color="#7C3AED" />
-                    </View>
+                  <View style={styles.scheduleHeroKpiTextCol}>
+                    <Text numberOfLines={1} style={[styles.scheduleHeroKpiLabel, { color: '#5B21B6' }]}>Mata Pelajaran</Text>
+                    <Text numberOfLines={1} style={[styles.scheduleHeroKpiValue, { color: '#4C1D95' }]}>
+                      {scheduleKpi.uniqueSubjects} Mapel
+                    </Text>
+                    <Text numberOfLines={1} style={[styles.scheduleHeroKpiSub, { color: '#6D28D9' }]}>Bidang Studi</Text>
                   </View>
-                  <Text style={[styles.kpiValue, { color: '#5B21B6' }]}>
-                    {scheduleKpi.uniqueSubjects} Mapel
-                  </Text>
-                  <Text style={[styles.kpiSub, { color: '#7C3AED' }]}>Bidang Studi Terjadwal</Text>
-                </LinearGradient>
-              </View>
+                </View>
 
-              {/* CARD 4: Status Operasional (AMBER / EMERALD) */}
-              <View
-                style={[
-                  styles.kpiCard,
-                  scheduleKpi.isWeekend ? styles.kpiCardAmber : styles.kpiCardEmerald,
-                ]}
-              >
-                <LinearGradient
-                  colors={scheduleKpi.isWeekend ? ['#FFFBEB', '#FEF9C3'] : ['#ECFDF5', '#F0FDF4']}
-                  style={styles.kpiCardGradient}
+                {/* CARD 4: Status Operasional (SOFT AMBER / TEAL) */}
+                <View
+                  style={[
+                    styles.scheduleHeroKpiCard,
+                    scheduleKpi.isWeekend
+                      ? { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }
+                      : { backgroundColor: '#F0FDFA', borderColor: '#99F6E4' },
+                  ]}
                 >
-                  <View style={styles.kpiTop}>
+                  <View
+                    style={[
+                      styles.scheduleHeroKpiIconBox,
+                      { backgroundColor: scheduleKpi.isWeekend ? '#FEF3C7' : '#CCFBF1' },
+                    ]}
+                  >
+                    <MaterialCommunityIcons
+                      name={scheduleKpi.isWeekend ? 'weather-sunny' : 'calendar-check-outline'}
+                      size={20}
+                      color={scheduleKpi.isWeekend ? '#D97706' : '#0D9488'}
+                    />
+                  </View>
+                  <View style={styles.scheduleHeroKpiTextCol}>
                     <Text
+                      numberOfLines={1}
                       style={[
-                        styles.kpiLabel,
-                        { color: scheduleKpi.isWeekend ? '#B45309' : '#047857' },
+                        styles.scheduleHeroKpiLabel,
+                        { color: scheduleKpi.isWeekend ? '#92400E' : '#115E59' },
                       ]}
                     >
                       Status Hari Ini
                     </Text>
-                    <View
+                    <Text
+                      numberOfLines={1}
                       style={[
-                        styles.kpiIconBadge,
-                        { backgroundColor: scheduleKpi.isWeekend ? '#FEF3C7' : '#D1FAE5' },
+                        styles.scheduleHeroKpiValue,
+                        { color: scheduleKpi.isWeekend ? '#78350F' : '#134E4A', fontSize: 15 },
                       ]}
                     >
-                      <MaterialCommunityIcons
-                        name={scheduleKpi.isWeekend ? 'weather-sunny' : 'calendar-check-outline'}
-                        size={15}
-                        color={scheduleKpi.isWeekend ? '#D97706' : '#059669'}
-                      />
-                    </View>
+                      {scheduleKpi.isWeekend ? 'Akhir Pekan' : 'KBM Aktif'}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.scheduleHeroKpiSub,
+                        { color: scheduleKpi.isWeekend ? '#B45309' : '#0F766E' },
+                      ]}
+                    >
+                      {scheduleKpi.isWeekend
+                        ? 'Libur Belajar'
+                        : `${scheduleKpi.totalSessions} Sesi Berjalan`}
+                    </Text>
                   </View>
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.kpiValue,
-                      { color: scheduleKpi.isWeekend ? '#92400E' : '#065F46' },
-                    ]}
-                  >
-                    {scheduleKpi.isWeekend ? 'Akhir Pekan' : 'KBM Aktif'}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.kpiSub,
-                      { color: scheduleKpi.isWeekend ? '#B45309' : '#047857' },
-                    ]}
-                  >
-                    {scheduleKpi.isWeekend
-                      ? 'Libur Pembelajaran'
-                      : `${scheduleKpi.totalSessions} Sesi Berjalan`}
-                  </Text>
-                </LinearGradient>
+                </View>
               </View>
             </View>
           </View>
+        </View>
 
-          {/* 1.4. TAB SWITCHER: JADWAL HARIAN VS SEMUA JADWAL VS UJIAN (100% VISIBLE & HIGH CONTRAST) */}
-          <View style={styles.tabSwitcherContainer}>
+        {/* 1.4. STICKY HEADER: TAB SWITCHER KONSISTEN DI SEMUA TAB */}
+        <View style={styles.stickyScheduleHeaderShell}>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.stickyScheduleBackdrop,
+              { opacity: stickyBackdropOpacity },
+            ]}
+          />
+          <View style={styles.stickyScheduleHeaderCard}>
+            <View style={[styles.tabSwitcherContainer, { marginHorizontal: 10, marginVertical: 10 }]}>
             {/* TAB 1: JADWAL HARIAN */}
             <TouchableOpacity
               activeOpacity={0.85}
@@ -1662,65 +1601,94 @@ export default function ScheduleScreen({ route, navigation }: any) {
             </TouchableOpacity>
           </View>
 
-          {activeTab === 'kbm' ? (
-            <>
-              {/* 2. DAY STRIP (Sen, Sel, Rab, Kam, Jum - TEPAT DI BAWAH PROFIL SISWA) */}
-              <View style={styles.cleanDayStripWrapper}>
-                <ScrollView
-                  ref={dayScrollRef}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.cleanDayStripScroll}
-                >
-                  {weekDays.map((item) => {
-                    const isSel = item.isSelected;
-                    const isHoliday = item.isHoliday || item.isWeekend;
-                    return (
-                      <TouchableOpacity
-                        key={item.iso}
-                        activeOpacity={0.8}
-                        onPress={() => setSelectedDate(item.dateObj)}
-                        style={[
-                          styles.cleanDayPillBtn,
-                          isHoliday
-                            ? (isSel ? styles.cleanDayPillBtnHolidayActive : styles.cleanDayPillBtnHoliday)
-                            : (isSel ? styles.cleanDayPillBtnActive : styles.cleanDayPillBtnInactive),
-                        ]}
-                      >
-                        <View style={styles.cleanDayPillHeader}>
-                          <Text
-                            style={[
-                              styles.cleanDayPillName,
-                              isHoliday && styles.cleanDayPillNameHoliday,
-                              isSel && (isHoliday ? styles.cleanDayPillNameHolidayActive : styles.cleanDayPillNameActive),
-                            ]}
-                          >
-                            {item.dayName}
-                          </Text>
-                          {isHoliday && !isSel && (
-                            <View style={styles.holidayMiniDot} />
-                          )}
-                        </View>
+          {activeTab === 'kbm' && (
+            <View style={[styles.cleanDayStripWrapper, { marginTop: 0, marginBottom: 10, paddingHorizontal: 10 }]}>
+              <ScrollView
+                ref={dayScrollRef}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={[
+                  styles.cleanDayStripScroll,
+                  { paddingHorizontal: 0, flexGrow: 1, justifyContent: 'space-between', gap: 6 },
+                ]}
+              >
+                {weekDays.map((item) => {
+                  const isSel = item.isSelected;
+                  const isHoliday = item.isHoliday || item.isWeekend;
+                  return (
+                    <TouchableOpacity
+                      key={item.iso}
+                      activeOpacity={0.8}
+                      onPress={() => setSelectedDate(item.dateObj)}
+                      style={[
+                        styles.cleanDayPillBtn,
+                        { flex: 1, width: undefined, minWidth: 42, paddingHorizontal: 3 },
+                        isHoliday
+                          ? (isSel ? styles.cleanDayPillBtnHolidayActive : styles.cleanDayPillBtnHoliday)
+                          : (isSel ? styles.cleanDayPillBtnActive : styles.cleanDayPillBtnInactive),
+                      ]}
+                    >
+                      <View style={styles.cleanDayPillHeader}>
                         <Text
                           style={[
-                            styles.cleanDayPillDate,
-                            isHoliday && styles.cleanDayPillDateHoliday,
-                            isSel && (isHoliday ? styles.cleanDayPillDateHolidayActive : styles.cleanDayPillDateActive),
+                            styles.cleanDayPillName,
+                            isHoliday && styles.cleanDayPillNameHoliday,
+                            isSel && (isHoliday ? styles.cleanDayPillNameHolidayActive : styles.cleanDayPillNameActive),
                           ]}
                         >
-                          {item.dateStr}
+                          {item.dayName}
                         </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
+                        {isHoliday && !isSel && (
+                          <View style={styles.holidayMiniDot} />
+                        )}
+                      </View>
+                      <Text
+                        style={[
+                          styles.cleanDayPillDate,
+                          isHoliday && styles.cleanDayPillDateHoliday,
+                          isSel && (isHoliday ? styles.cleanDayPillDateHolidayActive : styles.cleanDayPillDateActive),
+                        ]}
+                      >
+                        {item.dateStr}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
+          </View>
+        </View>
+
+        <View style={styles.stickyScheduleContentWrapper}>
+          {activeTab === 'kbm' ? (
+            <View style={styles.scheduleGroupCard}>
+              <View style={styles.scheduleGroupHeaderRow}>
+                <View style={styles.scheduleGroupHeaderLeft}>
+                  <View style={styles.scheduleGroupHeaderIconBox}>
+                    <MaterialCommunityIcons name="timetable" size={16} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={styles.scheduleGroupCardTitle}>
+                      Jadwal Harian Ananda
+                    </Text>
+                    <Text numberOfLines={1} style={styles.scheduleGroupCardSub}>
+                      {selectedDate.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.scheduleGroupActionBadge}>
+                  <Text style={styles.scheduleGroupActionBadgeText}>
+                    {safeDisplaySchedules.length} Sesi
+                  </Text>
+                </View>
               </View>
 
               {/* 3. SCHEDULE CARDS LIST (2 KOLOM: WAKTU DI KIRI, CARD DI KANAN) */}
               {loading ? (
                 <ActivityIndicator color="#0D6B42" style={{ marginVertical: 32 }} />
               ) : safeDisplaySchedules.length > 0 ? (
-                <View style={styles.cleanScheduleListContainer}>
+                <View style={[styles.cleanScheduleListContainer, { paddingHorizontal: 0 }]}>
                   {safeDisplaySchedules.map((item, idx) => {
                     const isActivity = item.activity_type === 'activity' || (item.activity_type && item.activity_type !== 'kbm');
                     const subjName = isActivity
@@ -1859,7 +1827,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
                   </TouchableOpacity>
                 </View>
               )}
-            </>
+            </View>
           ) : activeTab === 'semua' ? (
             /* ── VIEW TAB SEMUA JADWAL (MATRIKS & SELURUH HARI) ── */
             <View style={styles.semuaContainer}>
@@ -2077,7 +2045,10 @@ export default function ScheduleScreen({ route, navigation }: any) {
                                     key={item.id || idx}
                                     activeOpacity={0.82}
                                     onPress={() => setSelectedScheduleDetail(item)}
-                                    style={styles.semuaSessionCard}
+                                    style={[
+                                      styles.semuaSessionCard,
+                                      { borderLeftColor: styleMeta.color, borderLeftWidth: 3.5 },
+                                    ]}
                                   >
                                     <View style={[styles.semuaSessionIconSquircle, { backgroundColor: styleMeta.bg }]}>
                                       <MaterialCommunityIcons
@@ -2226,34 +2197,29 @@ export default function ScheduleScreen({ route, navigation }: any) {
               )}
             </View>
           ) : (
-            /* ── VIEW TAB JADWAL UJIAN ── */
-            <View style={styles.examContainer}>
-              {/* Summary Bar */}
-              <LinearGradient
-                colors={['#1E3A8A', '#1D4ED8', '#2563EB']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.examSummaryBar}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <View style={styles.examSummaryIconSquircle}>
+            /* ── VIEW TAB JADWAL UJIAN (DENGAN GROUP CARD) ── */
+            <View style={[styles.scheduleGroupCard, { borderColor: '#BFDBFE', shadowColor: '#2563EB' }]}>
+              <View style={[styles.scheduleGroupHeaderRow, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}>
+                <View style={styles.scheduleGroupHeaderLeft}>
+                  <View style={[styles.scheduleGroupHeaderIconBox, { backgroundColor: '#2563EB' }]}>
                     <MaterialCommunityIcons name="file-document-edit-outline" size={16} color="#FFFFFF" />
                   </View>
-                  <View>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={[styles.scheduleGroupCardTitle, { color: '#1E3A8A' }]}>
                       Jadwal Ujian Semester
                     </Text>
-                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#BFDBFE', marginTop: 1 }}>
+                    <Text numberOfLines={1} style={[styles.scheduleGroupCardSub, { color: '#2563EB' }]}>
                       Penilaian Tengah & Akhir Semester
                     </Text>
                   </View>
                 </View>
-                <View style={styles.examSummaryBadgePill}>
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#1E40AF' }}>
+                <View style={[styles.scheduleGroupActionBadge, { backgroundColor: '#DBEAFE', borderColor: '#BFDBFE' }]}>
+                  <Text style={[styles.scheduleGroupActionBadgeText, { color: '#1E40AF' }]}>
                     {safeFilteredExamSchedules.length} Ujian
                   </Text>
                 </View>
-              </LinearGradient>
+              </View>
+            <View style={[styles.examContainer, { paddingHorizontal: 0 }]}>
 
               {/* Filter Kategori Ujian jika ada lebih dari 1 */}
               {safeExamCategories.length > 0 && (
@@ -2369,6 +2335,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
                 })
               )}
             </View>
+            </View>
           )}
 
           {/* 5. BOTTOM NOTICE BANNER */}
@@ -2381,7 +2348,7 @@ export default function ScheduleScreen({ route, navigation }: any) {
             </Text>
           </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* SCHEDULE DETAIL MODAL (KBM & KEGIATAN SEKOLAH) */}
       <Modal
@@ -2400,50 +2367,26 @@ export default function ScheduleScreen({ route, navigation }: any) {
           <View style={styles.modalCard}>
             {selectedScheduleDetail && (
               <>
-                <View style={styles.modalHeaderRow}>
-                  <View
-                    style={[
-                      styles.modalIconBox,
-                      {
-                        backgroundColor:
-                          selectedScheduleDetail.activity_type === 'activity'
-                            ? '#EFF6FF'
-                            : getSubjectStyle(selectedScheduleDetail.subject?.name, 0).bg,
-                      },
-                    ]}
-                  >
-                    <MaterialCommunityIcons
-                      name={
-                        selectedScheduleDetail.activity_type === 'activity'
-                          ? 'star-outline'
-                          : (getSubjectStyle(selectedScheduleDetail.subject?.name, 0).icon as any)
-                      }
-                      size={24}
-                      color={
-                        selectedScheduleDetail.activity_type === 'activity'
-                          ? '#2563EB'
-                          : getSubjectStyle(selectedScheduleDetail.subject?.name, 0).color
-                      }
-                    />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={styles.modalSubjectTitle}>
-                      {selectedScheduleDetail.subject?.name || 'Mata Pelajaran'}
-                    </Text>
-                    <Text style={styles.modalSubjectCode}>
-                      {selectedScheduleDetail.activity_type === 'activity'
+                <View style={{ marginHorizontal: -20, marginTop: -20, marginBottom: 14, overflow: 'hidden', borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
+                  <ColoredModalHeader
+                    title={selectedScheduleDetail.subject?.name || selectedScheduleDetail.activity_name || 'Mata Pelajaran'}
+                    subtitle={
+                      selectedScheduleDetail.activity_type === 'activity'
                         ? 'Kegiatan Operasional Sekolah'
                         : selectedScheduleDetail.subject?.code
                           ? `Kode: ${selectedScheduleDetail.subject.code}`
-                          : 'Kurikulum Terpadu'}
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    onPress={() => setSelectedScheduleDetail(null)}
-                    style={styles.modalCloseBtn}
-                  >
-                    <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-                  </TouchableOpacity>
+                          : 'Kurikulum Terpadu'
+                    }
+                    badgeText={selectedScheduleDetail.activity_type === 'activity' ? 'Agenda Sekolah' : 'Jadwal KBM'}
+                    icon={
+                      selectedScheduleDetail.activity_type === 'activity'
+                        ? 'star-outline'
+                        : (getSubjectStyle(selectedScheduleDetail.subject?.name, 0).icon as any)
+                    }
+                    tone={selectedScheduleDetail.activity_type === 'activity' ? 'blue' : 'emerald'}
+                    onClose={() => setSelectedScheduleDetail(null)}
+                    showHandle={false}
+                  />
                 </View>
 
                 <View style={styles.modalDivider} />
@@ -2609,6 +2552,19 @@ export default function ScheduleScreen({ route, navigation }: any) {
                               </View>
                             ) : null}
 
+                            {/* Poin-Poin Islami Pelajaran */}
+                            {journal.islamic_points ? (
+                              <View style={[styles.modalJournalNotesContainer, { backgroundColor: '#F0FDFA', borderColor: '#99F6E4', marginTop: 8 }]}>
+                                <View style={styles.modalJournalNotesHeader}>
+                                  <MaterialCommunityIcons name="star-crescent" size={13} color="#0D9488" />
+                                  <Text style={[styles.modalJournalNotesHeaderTitle, { color: '#0F766E' }]}>Poin-Poin Islami Pelajaran</Text>
+                                </View>
+                                <Text style={[styles.modalJournalNotesContent, { color: '#115E59' }]}>
+                                  {journal.islamic_points}
+                                </Text>
+                              </View>
+                            ) : null}
+
                             {journal.finalized_at ? (
                               <View style={styles.modalJournalFooterRow}>
                                 <MaterialCommunityIcons name="check-all" size={12} color="#059669" />
@@ -2664,28 +2620,16 @@ export default function ScheduleScreen({ route, navigation }: any) {
           <View style={styles.modalCard}>
             {selectedExamDetail && (
               <>
-                <View style={styles.modalHeaderRow}>
-                  <View style={[styles.modalIconBox, { backgroundColor: '#EFF6FF' }]}>
-                    <MaterialCommunityIcons
-                      name="file-certificate-outline"
-                      size={24}
-                      color="#2563EB"
-                    />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={styles.modalSubjectTitle}>
-                      {selectedExamDetail.subject?.name || selectedExamDetail.subject?.nama_mapel || 'Ujian'}
-                    </Text>
-                    <Text style={[styles.modalSubjectCode, { color: '#2563EB', fontWeight: '700' }]}>
-                      {selectedExamDetail.exam_category?.name || selectedExamDetail.examCategory?.name || 'Ujian Semester'}
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    onPress={() => setSelectedExamDetail(null)}
-                    style={styles.modalCloseBtn}
-                  >
-                    <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-                  </TouchableOpacity>
+                <View style={{ marginHorizontal: -20, marginTop: -20, marginBottom: 14, overflow: 'hidden', borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
+                  <ColoredModalHeader
+                    title={selectedExamDetail.subject?.name || selectedExamDetail.subject?.nama_mapel || 'Ujian'}
+                    subtitle={selectedExamDetail.exam_category?.name || selectedExamDetail.examCategory?.name || 'Ujian Semester'}
+                    badgeText="Jadwal Ujian"
+                    icon="file-certificate-outline"
+                    tone="blue"
+                    onClose={() => setSelectedExamDetail(null)}
+                    showHandle={false}
+                  />
                 </View>
 
                 <View style={styles.modalDivider} />
@@ -3276,6 +3220,71 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginBottom: 14,
   },
+  scheduleGroupCard: {
+    marginHorizontal: 16,
+    marginBottom: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 12,
+    borderWidth: 1.5,
+    borderColor: '#A7F3D0',
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  scheduleGroupHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    marginBottom: 11,
+    borderRadius: 13,
+    borderWidth: 1,
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
+  },
+  scheduleGroupHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    flex: 1,
+    marginRight: 8,
+  },
+  scheduleGroupHeaderIconBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: '#059669',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scheduleGroupCardTitle: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#064E3B',
+  },
+  scheduleGroupCardSub: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    color: '#059669',
+    marginTop: 1,
+  },
+  scheduleGroupActionBadge: {
+    backgroundColor: '#D1FAE5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  scheduleGroupActionBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#047857',
+  },
   tabSwitcherContainer: {
     flexDirection: 'row',
     gap: 6,
@@ -3286,6 +3295,140 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     borderColor: '#E2E8F0',
+  },
+  stickyScheduleHeaderShell: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 10,
+    zIndex: 20,
+  },
+  stickyScheduleBackdrop: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: '#F0FDF4',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(182, 246, 217, 0.75)',
+  },
+  stickyScheduleHeaderCard: {
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    overflow: 'hidden',
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  scheduleHeroSummaryCard: {
+    marginHorizontal: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    overflow: 'hidden',
+    shadowColor: '#059669',
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+    marginBottom: 14,
+  },
+  scheduleHeroHeaderGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  scheduleHeroIconBoxGlass: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scheduleHeroTitleWhite: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: -0.2,
+  },
+  scheduleHeroSubWhite: {
+    fontSize: 11,
+    color: '#CCFBF1',
+    fontWeight: '600',
+    marginTop: 1.5,
+  },
+  scheduleHeroBadgeWhite: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.6)',
+  },
+  scheduleHeroBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#065F46',
+  },
+  scheduleHeroBody: {
+    padding: 12,
+    gap: 10,
+  },
+  scheduleHeroKpiRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  scheduleHeroKpiCard: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 16,
+    paddingHorizontal: 11,
+    paddingVertical: 11,
+    borderWidth: 1.5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1.5 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  scheduleHeroKpiIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  scheduleHeroKpiTextCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  scheduleHeroKpiLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: -0.1,
+  },
+  scheduleHeroKpiValue: {
+    fontSize: 17,
+    fontWeight: '900',
+    marginVertical: 1,
+  },
+  scheduleHeroKpiSub: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  stickyScheduleContentWrapper: {
+    minHeight: Math.max(SCREEN_HEIGHT * 0.84, 660),
+    paddingTop: 4,
   },
   cleanDayStripWrapper: {
     marginTop: 4,
@@ -4215,6 +4358,8 @@ const styles = StyleSheet.create({
   },
   kpiCard: {
     flex: 1,
+    flexBasis: 0,
+    height: 116,
     borderRadius: 18,
     borderWidth: 1.5,
     shadowColor: '#000000',
@@ -4225,11 +4370,24 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   kpiCardGradient: {
-    paddingVertical: 12,
+    flex: 1,
+    paddingVertical: 11,
     paddingHorizontal: 12,
     borderRadius: 16.5,
     justifyContent: 'space-between',
     minHeight: 82,
+  },
+  kpiIndicatorTrack: {
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.28)',
+    overflow: 'hidden',
+    marginTop: 6,
+  },
+  kpiIndicatorFill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
   },
   kpiCardEmerald: {
     borderColor: '#A7F3D0',
@@ -4254,6 +4412,8 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   kpiLabel: {
+    flex: 1,
+    marginRight: 6,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: -0.1,

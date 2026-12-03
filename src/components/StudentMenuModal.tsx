@@ -14,11 +14,12 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getProfileImageUrl, DEFAULT_STUDENT_BOY_AVATAR, DEFAULT_STUDENT_GIRL_AVATAR, isGirlStudent } from '../utils/profile';
 import { useActiveChildStore } from '../stores/activeChildStore';
-import { checkPortalGateAccess, isGateExemptRoute, usePortalGateStore } from '../stores/portalGateStore';
+import { checkPortalGateAccess, isRouteLockedByGate, usePortalGateStore } from '../stores/portalGateStore';
 import { useAuthStore } from '../stores/authStore';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
 import { isParentRole } from '../utils/roles';
 import { StudentDisciplineModal } from './StudentDisciplineModal';
+import { mobileApiService, unwrapApiData } from '../services/mobileApiService';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -46,6 +47,27 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
   navigation,
 }) => {
   const [showDisciplineModal, setShowDisciplineModal] = React.useState(false);
+  const [walletBalance, setWalletBalance] = React.useState<number | null>(null);
+  const currentStudentIdForEffect = student?.id || student?.student_id;
+
+  React.useEffect(() => {
+    let active = true;
+    if (!visible || !currentStudentIdForEffect) return;
+    mobileApiService
+      .getWalletSummary(String(currentStudentIdForEffect))
+      .then((res) => {
+        if (!active) return;
+        const data = unwrapApiData<any>(res);
+        setWalletBalance(Number(data?.balance ?? 0));
+      })
+      .catch(() => {
+        if (active) setWalletBalance(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [visible, currentStudentIdForEffect]);
+
   if (!student) return null;
 
   const user = useAuthStore((state) => state.user);
@@ -57,6 +79,9 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
   );
   const activeGate = storedGate || student?.portal_gate || null;
   const isPortalLocked = Boolean(activeGate && activeGate.allowed === false);
+  const isCbtEnabled = Boolean(
+    activeGate?.cbt_enabled ?? student?.cbt_enabled ?? student?.education_unit?.cbt_enabled
+  );
 
   const sName = student.full_name || student.nama_lengkap || student.name || 'Ananda';
   const sNis = student.nis || student.student_nisn || '-';
@@ -101,11 +126,13 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
       { label: 'Jadwal Pelajaran', icon: 'calendar-clock', color: '#0D9488', bg: '#ECFDF5', route: 'Jadwal' },
       { label: 'Tugas LMS', icon: 'clipboard-text-outline', color: '#10B981', bg: '#ECFDF5', route: 'Tugas' },
       { label: 'Materi Belajar', icon: 'book-open-page-variant', color: '#0284C7', bg: '#EFF6FF', route: 'Materi' },
+      { label: 'Forum Diskusi', icon: 'forum-outline', color: '#0D9488', bg: '#ECFDF5', route: 'ForumDiskusi' },
       { label: 'Penilaian & Rapor', icon: 'chart-box-outline', color: '#8B5CF6', bg: '#F5F3FF', route: 'Nilai' },
       { label: 'Tahfizh Al-Qur\'an', icon: 'book-marker', color: '#059669', bg: '#ECFDF5', route: 'Tahfizh' },
       { label: 'Pembiasaan Bahasa', icon: 'translate', color: '#0D9488', bg: '#F0FDFA', route: 'Tahfizh', tab: 'bahasa' },
       { label: 'Mutaba\'ah Yaumiyyah', icon: 'clipboard-check-outline', color: '#D97706', bg: '#FFFBEB', route: 'Mutabaah' },
       { label: 'Buku Hubung', icon: 'notebook-edit-outline', color: '#E11D48', bg: '#FFF1F2', route: 'Komentar' },
+      { label: 'Dompet & Saldo', icon: 'wallet-outline', color: '#059669', bg: '#ECFDF5', route: 'StudentWallet' },
       { label: 'Tata Tertib & Poin', icon: 'shield-alert-outline', color: '#E11D48', bg: '#FFF1F2', route: '__DISCIPLINE__' },
       { label: 'Bank Soal', icon: 'database-outline', color: '#0D9488', bg: '#E6FFFA', route: 'BankSoal' },
       { label: 'Presensi Siswa', icon: 'account-check-outline', color: '#059669', bg: '#ECFDF5', route: 'Absensi' },
@@ -140,8 +167,7 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
       (studentId ? usePortalGateStore.getState().getGate(studentId) : null) ||
       student?.portal_gate ||
       null;
-    const isLocked =
-      !isGateExemptRoute(item.route) && Boolean(currentGate && currentGate.allowed === false);
+    const isLocked = isRouteLockedByGate(item.route, currentGate);
 
     if (isLocked) {
       onClose();
@@ -162,7 +188,11 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
       item.route === '__OPEN_DISCIPLINE_MODAL__' ||
       item.route === '__OPEN_STUDENT_DISCIPLINE_MODAL__'
     ) {
-      setShowDisciplineModal(true);
+      onClose();
+      if (studentId) {
+        useActiveChildStore.getState().setActiveChildId(studentId);
+      }
+      navigation?.navigate('StudentDiscipline', { student });
       return;
     }
 
@@ -280,8 +310,10 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.menuGridContainer}>
-              {menuItems.map((item, idx) => {
-                const itemLocked = isPortalLocked && !isGateExemptRoute(item.route);
+              {menuItems
+                .filter((item) => isCbtEnabled || (item.route !== 'CbtExams' && item.route !== 'Ujian'))
+                .map((item, idx) => {
+                const itemLocked = isRouteLockedByGate(item.route, activeGate);
                 return (
                 <TouchableOpacity
                   key={`menu-item-${idx}`}
@@ -289,11 +321,11 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
                   style={styles.menuGridItem}
                   onPress={() => handleMenuPress(item)}
                 >
-                  <View style={[styles.menuIconSquircle, { backgroundColor: item.bg }]}>
+                  <View style={[styles.menuIconSquircle, { backgroundColor: itemLocked ? '#F1F5F9' : item.bg }]}>
                     <MaterialCommunityIcons
                       name={item.icon as any}
                       size={26}
-                      color={item.color}
+                      color={itemLocked ? '#94A3B8' : item.color}
                     />
                     {itemLocked && (
                       <View
@@ -315,7 +347,7 @@ export const StudentMenuModal: React.FC<StudentMenuModalProps> = ({
                       </View>
                     )}
                   </View>
-                  <Text numberOfLines={2} style={styles.menuItemLabel}>
+                  <Text numberOfLines={2} style={[styles.menuItemLabel, itemLocked && { color: '#64748B' }]}>
                     {item.label}
                   </Text>
                 </TouchableOpacity>

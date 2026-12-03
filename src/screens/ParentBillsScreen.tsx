@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Dimensions,
   Image,
   Modal,
@@ -14,7 +15,6 @@ import {
   View,
   Share,
   Linking,
-  Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -26,8 +26,10 @@ import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
 import { useNavigationHistoryStore } from '../stores/navigationHistoryStore';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
 import { useAuthStore } from '../stores/authStore';
+import { appFeedback } from '../stores/feedbackStore';
 import { StudentIdCardModal } from '../components/StudentIdCardModal';
 import AccessDeniedScreen from '../components/AccessDeniedScreen';
+import { useStickyScroll } from '../components/StudentStickyHeader';
 import { canAccessBilling } from '../utils/accessControl';
 import {
   getProfileImageUrl,
@@ -346,6 +348,16 @@ export default function ParentBillsScreen({ route, navigation }: any) {
   }, [paymentInfo, headerStudent]);
 
   // Back Navigation handler
+  const { scrollY, handleMainScroll } = useStickyScroll();
+  const stickyBackdropOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [260, 350],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [scrollY],
+  );
   const handleBack = () => {
     const handled = useNavigationHistoryStore.getState().goBackDynamic(navigation);
     if (!handled) {
@@ -387,6 +399,10 @@ export default function ParentBillsScreen({ route, navigation }: any) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   }, []);
 
+  const currentMonthLabel = useMemo(() => {
+    return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date());
+  }, []);
+
   const isCurrentMonthBill = useCallback(
     (b: any) => {
       const bulan = String(b?.metadata?.bulan_tagihan || '').trim();
@@ -396,6 +412,16 @@ export default function ParentBillsScreen({ route, navigation }: any) {
       return false;
     },
     [currentPeriodKey]
+  );
+
+  const currentPaidBills = useMemo(
+    () => bills.filter((b) => String(b.status || '').toUpperCase() === 'PAID' && isCurrentMonthBill(b)),
+    [bills, isCurrentMonthBill]
+  );
+
+  const currentUnpaidBills = useMemo(
+    () => bills.filter((b) => String(b.status || 'UNPAID').toUpperCase() !== 'PAID' && isCurrentMonthBill(b)),
+    [bills, isCurrentMonthBill]
   );
 
   // Filtered bills (default: bulan berjalan di atas; toggle untuk lihat semua/bulan lainnya)
@@ -484,12 +510,15 @@ export default function ParentBillsScreen({ route, navigation }: any) {
 
       {/* ── MAIN SCROLL SHEET CONTAINER ── */}
       <View style={styles.sheetContainer}>
-        <ScrollView
+        <Animated.ScrollView
           style={styles.screen}
           contentContainerStyle={[
             styles.cleanMainScrollContent,
             { paddingBottom: bottomTabHeight + (selectedBillIds.length > 0 ? 110 : 36) },
           ]}
+          stickyHeaderIndices={[1]}
+          onScroll={handleMainScroll}
+          scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -504,20 +533,45 @@ export default function ParentBillsScreen({ route, navigation }: any) {
             <View style={styles.bodyContentWrapper}>
               {/* ── 0. OPEN PROFILE ROW (IDENTIK HALAMAN MODERN LAINNYA) ── */}
               <View style={styles.studentProfileRow}>
-                {/* 60x60 Avatar with Mint Ring (Klik untuk Buka KTS Siswa) */}
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => setSelectedIdCardStudent(headerStudent)}
-                  style={styles.studentAvatarRing}
-                  accessibilityRole="button"
-                  accessibilityLabel="Lihat Kartu Pelajar"
-                >
-                  <Image
-                    source={studentAvatarSource}
-                    style={styles.studentAvatarImg}
-                    resizeMode="cover"
-                  />
-                </TouchableOpacity>
+                {/* 60x60 Avatar with Mint Ring + Switcher Icon */}
+                <View style={{ position: 'relative' }}>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setSelectedIdCardStudent(headerStudent)}
+                    style={styles.studentAvatarRing}
+                    accessibilityRole="button"
+                    accessibilityLabel="Lihat Kartu Pelajar"
+                  >
+                    <Image
+                      source={studentAvatarSource}
+                      style={styles.studentAvatarImg}
+                      resizeMode="cover"
+                    />
+                  </TouchableOpacity>
+                  {children && children.length > 1 && (
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setShowChildSelectorModal(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Ganti Siswa"
+                      style={{
+                        position: 'absolute',
+                        right: -2,
+                        bottom: -2,
+                        width: 22,
+                        height: 22,
+                        borderRadius: 11,
+                        backgroundColor: '#059669',
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <MaterialCommunityIcons name="swap-horizontal" size={13} color="#FFFFFF" />
+                    </TouchableOpacity>
+                  )}
+                </View>
 
                 {/* 3-tier identity & action */}
                 <View style={styles.studentProfileInfoCol}>
@@ -546,35 +600,21 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                     </View>
                   ) : null}
 
-                  {/* Baris 3: Kelas Siswa Dinamis */}
-                  {studentClass ? (
-                    <View style={styles.studentMetaRow}>
-                      <MaterialCommunityIcons
-                        name="door-open"
-                        size={12}
-                        color="#065F46"
-                        style={{ marginRight: 4 }}
-                      />
-                      <Text numberOfLines={1} style={styles.studentProfileClassText}>
-                        {studentClass}
-                      </Text>
-                    </View>
-                  ) : null}
-
-                  {/* Baris Aksi Terpadu */}
-                  <View style={styles.studentActionBadgeRow}>
-                    {children && children.length > 1 && (
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={() => setShowChildSelectorModal(true)}
-                        style={styles.parentGantiAnakBtn}
-                        accessibilityRole="button"
-                        accessibilityLabel="Ganti Siswa"
-                      >
-                        <Text style={styles.parentGantiAnakBtnText}>Ganti Siswa</Text>
-                        <MaterialCommunityIcons name="chevron-down" size={15} color="#FFFFFF" />
-                      </TouchableOpacity>
-                    )}
+                  {/* Baris 3: Kelas Siswa Dinamis + Lencana Status Kehadiran */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                    {studentClass ? (
+                      <View style={styles.studentMetaRow}>
+                        <MaterialCommunityIcons
+                          name="door-open"
+                          size={12}
+                          color="#065F46"
+                          style={{ marginRight: 4 }}
+                        />
+                        <Text numberOfLines={1} style={styles.studentProfileClassText}>
+                          {studentClass}
+                        </Text>
+                      </View>
+                    ) : null}
 
                     <View
                       style={[
@@ -627,33 +667,57 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                   <Text style={styles.statCountText}>Ketuk untuk rincian</Text>
                 </TouchableOpacity>
 
-                {/* Sudah Lunas */}
-                <View style={[styles.statCard, { backgroundColor: '#FFFFFF', borderColor: '#BFDBFE' }]}>
+                {/* Sudah Lunas (Tanpa Nominal — Rincian Bulan Berjalan) */}
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    setFilter('paid');
+                    setShowAllMonths(false);
+                  }}
+                  style={[styles.statCard, { backgroundColor: '#FFFFFF', borderColor: '#BFDBFE' }]}
+                >
                   <View style={styles.statIconBadgeBlue}>
                     <MaterialCommunityIcons name="check-circle-outline" size={16} color="#1D4ED8" />
                   </View>
-                  <Text style={styles.statLabel}>Sudah Lunas</Text>
+                  <Text style={styles.statLabel}>Sudah Lunas ({currentMonthLabel})</Text>
                   <Text numberOfLines={1} style={[styles.statValue, { color: '#1D4ED8' }]}>
-                    {formatRupiah(stats.paidNominal)}
+                    {currentPaidBills.length > 0 ? `${currentPaidBills.length} Item Lunas` : 'Belum Ada'}
                   </Text>
-                  <Text style={[styles.statCountText, { color: '#2563EB' }]}>
-                    {stats.countPaid} tagihan lunas
+                  <Text numberOfLines={2} style={[styles.statCountText, { color: '#2563EB' }]}>
+                    {currentPaidBills.length > 0
+                      ? currentPaidBills
+                          .slice(0, 2)
+                          .map((b: any) => b.title || b.fee_category?.name || 'SPP')
+                          .join(', ') + (currentPaidBills.length > 2 ? ` +${currentPaidBills.length - 2} lainnya` : '')
+                      : `Belum ada tagihan lunas bulan ${currentMonthLabel}`}
                   </Text>
-                </View>
+                </TouchableOpacity>
 
-                {/* Sisa Belum Lunas */}
-                <View style={[styles.statCard, { backgroundColor: '#FFFFFF', borderColor: '#FDE68A' }]}>
+                {/* Belum Lunas (Rincian Bulan Berjalan) */}
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    setFilter('unpaid');
+                    setShowAllMonths(false);
+                  }}
+                  style={[styles.statCard, { backgroundColor: '#FFFFFF', borderColor: '#FDE68A' }]}
+                >
                   <View style={styles.statIconBadgeAmber}>
                     <MaterialCommunityIcons name="clock-alert-outline" size={16} color="#B45309" />
                   </View>
-                  <Text style={styles.statLabel}>Sisa Belum Lunas</Text>
+                  <Text style={styles.statLabel}>Belum Lunas ({currentMonthLabel})</Text>
                   <Text numberOfLines={1} style={[styles.statValue, { color: '#B45309' }]}>
-                    {formatRupiah(stats.unpaidNominal)}
+                    {currentUnpaidBills.length > 0 ? `${currentUnpaidBills.length} Belum Bayar` : 'Lunas'}
                   </Text>
-                  <Text style={[styles.statCountText, { color: '#D97706' }]}>
-                    {stats.countUnpaid} menunggu bayar
+                  <Text numberOfLines={2} style={[styles.statCountText, { color: '#D97706' }]}>
+                    {currentUnpaidBills.length > 0
+                      ? currentUnpaidBills
+                          .slice(0, 2)
+                          .map((b: any) => b.title || b.fee_category?.name || 'SPP')
+                          .join(', ') + (currentUnpaidBills.length > 2 ? ` +${currentUnpaidBills.length - 2} lainnya` : '')
+                      : `Tidak ada tunggakan bulan ${currentMonthLabel}`}
                   </Text>
-                </View>
+                </TouchableOpacity>
               </View>
 
               {/* ── 2. VIRTUAL ACCOUNT BSI ANANDA ── */}
@@ -702,9 +766,20 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                   </View>
                 </View>
               ) : null}
+            </View>
+          </View>
 
-              {/* ── 3. SEARCH & FILTER TABS BAR ── */}
-              <View style={styles.searchFilterContainer}>
+              {/* ── 3. STICKY SEARCH & FILTER TABS BAR ── */}
+              <View style={styles.stickyBillsHeaderShell}>
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.stickyBillsBackdrop,
+                    { opacity: stickyBackdropOpacity },
+                  ]}
+                />
+                <View style={styles.stickyBillsHeaderCard}>
+              <View style={[styles.searchFilterContainer, { marginBottom: 0 }]}>
                 {/* Search Input Bar */}
                 <View style={styles.searchBox}>
                   <MaterialCommunityIcons name="magnify" size={20} color="#059669" style={{ marginRight: 8 }} />
@@ -773,7 +848,10 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                   })}
                 </View>
               </View>
+                </View>
+              </View>
 
+              <View style={styles.stickyBillsContentWrapper}>
               {/* ── 5. LIST DAFTAR TAGIHAN ── */}
               {loading ? (
                 <View style={styles.loadingContainer}>
@@ -957,9 +1035,8 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                   })}
                 </View>
               )}
-            </View>
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
       </View>
 
       {/* ── STICKY FLOATING ACTION BAR FOR VA PAYMENT ── */}
@@ -1064,7 +1141,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
                             message: `Pembayaran Tagihan Siswa ${vaResult.nama_siswa || ''}\nBank: ${vaResult.nama_bank || selectedBank}\nNo. Virtual Account: ${vaResult.nomor_va}\nTotal Bayar: ${formatRupiah(vaResult.total_bayar)}\nBatas Waktu: ${vaResult.expired_at || '-'}\n\nPanduan: ${vaResult.panduan_pembayaran_pdf || '-'}`,
                           });
                         } catch (e) {
-                          Alert.alert('Salin VA', `Nomor VA: ${vaResult.nomor_va}`);
+                          appFeedback.info('Salin VA', `Nomor VA: ${vaResult.nomor_va}`);
                         }
                       }}
                       style={styles.vaCopyBtn}
@@ -1773,6 +1850,36 @@ const styles = StyleSheet.create({
   },
 
   /* 4. Search & Filter Bar */
+  stickyBillsHeaderShell: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 10,
+    zIndex: 20,
+  },
+  stickyBillsBackdrop: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: '#F0FDF4',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(182, 246, 217, 0.75)',
+  },
+  stickyBillsHeaderCard: {
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    padding: 12,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  stickyBillsContentWrapper: {
+    paddingHorizontal: 16,
+    minHeight: 480,
+    paddingTop: 4,
+  },
   searchFilterContainer: {
     marginBottom: 14,
     gap: 10,
@@ -1782,8 +1889,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
     paddingHorizontal: 12,
     paddingVertical: Platform.OS === 'ios' ? 10 : 6,
     shadowColor: '#059669',

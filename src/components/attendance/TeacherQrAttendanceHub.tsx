@@ -54,6 +54,7 @@ try {
 }
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const PARENT_HOME_BG = require('../../../assets/parent_home_bg.jpg');
 
 type TeacherMode = 'mandiri' | 'manual' | 'scan' | 'qr';
 type AttendanceStatus = 'present' | 'permission' | 'sick' | 'absent' | 'late';
@@ -95,6 +96,7 @@ export default function TeacherQrAttendanceHub({
   const isTeacher = isTeacherRole(roles);
   const isTu = isTuRole(roles);
   const canAccessGate = !isTeacher || isTu;
+  const canAccessScanner = true;
 
   // Mode: mandiri (presensi mandiri pegawai), manual (presensi checklist), scan (kamera KBM/gerbang), qr (ID guru)
   const incomingMode = route?.params?.mode || route?.params?.tab;
@@ -108,7 +110,7 @@ export default function TeacherQrAttendanceHub({
     if (incomingMode === 'manual') return 'manual';
     if (incomingMode === 'qr') return 'qr';
     if (incomingMode === 'scan' || incomingMode === 'gate') {
-      return canAccessGate ? 'scan' : 'mandiri';
+      return canAccessScanner ? 'scan' : 'mandiri';
     }
     return 'mandiri';
   });
@@ -116,13 +118,13 @@ export default function TeacherQrAttendanceHub({
   useEffect(() => {
     const rawMode = incomingMode || route?.params?.mode || route?.params?.tab;
     let targetMode = (rawMode === 'attendance' || rawMode === 'self') ? 'mandiri' : rawMode;
-    if (targetMode === 'scan' && !canAccessGate) {
+    if (targetMode === 'scan' && !canAccessScanner) {
       targetMode = 'mandiri';
     }
     if (targetMode && ['mandiri', 'scan', 'manual', 'qr'].includes(targetMode)) {
       setActiveMode(targetMode as TeacherMode);
     }
-  }, [incomingMode, route?.params?.mode, route?.params?.tab, canAccessGate]);
+  }, [incomingMode, route?.params?.mode, route?.params?.tab, canAccessScanner]);
 
   // Schedules state
   const [activeSchedules, setActiveSchedules] = useState<any[]>([]);
@@ -447,6 +449,39 @@ export default function TeacherQrAttendanceHub({
     void fetchSchedules();
   }, [fetchSchedules]);
 
+  // Sinkronkan langsung pilihan jadwal/kelas jika user datang dari klik Presensi pada kartu kelas di Beranda
+  useEffect(() => {
+    if (!incomingSchedId && !incomingClassId) return;
+    setSelectedSchedule((prev: any) => {
+      if (incomingSchedId) {
+        const matchBySched = activeSchedules.find((s) => String(s.id) === incomingSchedId);
+        if (matchBySched) return matchBySched;
+      }
+      if (incomingClassId) {
+        const matchByClass = activeSchedules.find(
+          (s) => String(s.kelas_id || s.class_id || s.kelas?.id) === incomingClassId
+        );
+        if (matchByClass) return matchByClass;
+      }
+      if (
+        prev &&
+        ((incomingSchedId && String(prev.id) === incomingSchedId) ||
+          (incomingClassId && String(prev.kelas_id || prev.class_id || prev.kelas?.id) === incomingClassId))
+      ) {
+        return prev;
+      }
+      return {
+        id: incomingSchedId || `virtual-${incomingClassId}`,
+        is_virtual: !incomingSchedId,
+        kelas_id: incomingClassId,
+        class_id: incomingClassId,
+        class_name: incomingClassName || 'Rombel Kelas',
+        kelas: { id: incomingClassId, nama_kelas: incomingClassName || 'Rombel Kelas' },
+        subject: { name: route?.params?.subject_name || 'Presensi KBM' },
+      };
+    });
+  }, [incomingSchedId, incomingClassId, incomingClassName, route?.params?.subject_name, activeSchedules]);
+
   // 2. Fetch Students for Selected Schedule or Class (Manual Attendance)
   const fetchScheduleStudents = useCallback(async (schedId?: string | number, targetClassId?: string) => {
     try {
@@ -487,14 +522,20 @@ export default function TeacherQrAttendanceHub({
             const sId = String(st.id || st.student_id);
             if (prev[sId]) {
               preserved[sId] = prev[sId];
-            } else if (isCorrectionMode && (st.status || st.status_hadir || st.recommended_status)) {
-              // Mode koreksi: Muat status kehadiran lampau agar guru dapat langsung mengoreksi santri yang salah input
-              const raw = String(st.status || st.status_hadir || st.recommended_status).toLowerCase();
-              if (raw.includes('hadir') || raw === 'present') preserved[sId] = 'present';
-              else if (raw.includes('terlambat') || raw === 'late') preserved[sId] = 'late';
-              else if (raw.includes('sakit') || raw === 'sick') preserved[sId] = 'sick';
-              else if (raw.includes('izin') || raw.includes('permission') || raw.includes('permit')) preserved[sId] = 'permission';
-              else if (raw.includes('alpha') || raw.includes('alpa') || raw === 'absent') preserved[sId] = 'absent';
+            } else {
+              const isApprovedPermission = Boolean(st.recommendation_verified || st.permission_status === 'approved');
+              const rawStatus =
+                st.status ||
+                st.status_hadir ||
+                ((isCorrectionMode || isApprovedPermission) ? st.recommended_status : undefined);
+              if (rawStatus) {
+                const raw = String(rawStatus).toLowerCase();
+                if (raw.includes('hadir') || raw === 'present') preserved[sId] = 'present';
+                else if (raw.includes('terlambat') || raw === 'late') preserved[sId] = 'late';
+                else if (raw.includes('sakit') || raw === 'sick') preserved[sId] = 'sick';
+                else if (raw.includes('izin') || raw.includes('permission') || raw.includes('permit')) preserved[sId] = 'permission';
+                else if (raw.includes('alpha') || raw.includes('alpa') || raw === 'absent') preserved[sId] = 'absent';
+              }
             }
           });
           return preserved;
@@ -586,19 +627,37 @@ export default function TeacherQrAttendanceHub({
 
       let studentData: any = null;
 
-      // 1. Coba identifikasi via Backend API jika ada schedule resmi
-      if (effectiveScheduleId) {
-        try {
-          const res = await mobileApiService.identifyStudentCard('qr', {
-            schedule_id: effectiveScheduleId,
-            identifier: cleanRaw,
-          });
-          studentData = res?.data?.student || res?.student || null;
-        } catch (apiErr: any) {
-          // Jika API gagal (misal jadwal/roster berbeda), lanjut ke pencocokan roster lokal
-          const errMsg = apiErr?.response?.data?.message || apiErr?.message || 'status 422';
-          console.log('[QR Camera] Backend identifyCard notice (using local roster):', errMsg);
+      // 1. Identifikasi via Backend API (mendukung token stuqr:v1:..., STUDENT_CARD:..., NIS, dan NISN)
+      try {
+        const res = await mobileApiService.identifyStudentCard('qr', {
+          ...(effectiveScheduleId ? { schedule_id: effectiveScheduleId } : {}),
+          identifier: cleanRaw,
+        });
+        studentData = res?.data?.student || res?.student || null;
+      } catch (apiErr: any) {
+        const reasonCode = apiErr?.response?.data?.reason_code;
+        if (reasonCode === 'already_attended') {
+          throw new Error(
+            apiErr?.response?.data?.message ||
+              'Siswa sudah melakukan presensi pada mata pelajaran ini.'
+          );
         }
+        if (reasonCode === 'student_not_in_rombel') {
+          throw new Error(apiErr?.response?.data?.message || 'Siswa bukan anggota rombel pada jadwal ini.');
+        }
+        // Jika ditolak karena hari/jam/akses jadwal, identifikasi siswa tanpa schedule_id lalu cocokkan dengan rombel
+        if (effectiveScheduleId) {
+          try {
+            const fallbackRes = await mobileApiService.identifyStudentCard('qr', {
+              identifier: cleanRaw,
+            });
+            studentData = fallbackRes?.data?.student || fallbackRes?.student || null;
+          } catch {
+            // Lanjut ke pencocokan roster lokal
+          }
+        }
+        const errMsg = apiErr?.response?.data?.message || apiErr?.message || 'status 422';
+        console.log('[QR Camera] Backend identifyCard notice (using fallback):', errMsg);
       }
 
       // 2. Cocokkan dengan data santri lengkap di rombel (lokal / fallback)
@@ -615,8 +674,12 @@ export default function TeacherQrAttendanceHub({
           const stId = String(st.id || st.student_id || '');
           const stNis = String(st.nis || st.nomor_induk || '');
           const stNisn = String(st.nisn || '');
+          const stQr = String(st.qr_token || '');
           const stName = String(st.full_name || st.nama_lengkap || st.name || '').toLowerCase();
 
+          if (cleanRaw && stQr && stQr === cleanRaw) {
+            return true;
+          }
           if (parsedNis && (stNis === parsedNis || stNisn === parsedNis || stId === parsedNis)) {
             return true;
           }
@@ -658,9 +721,44 @@ export default function TeacherQrAttendanceHub({
 
       // ── PRESENSI OTOMATIS TERSIMPAN KE DATABASE ──
       if (effectiveScheduleId && matchedStudent.id) {
+        const matchedKey = String(matchedStudent.id || matchedStudent.student_id);
+        const existingLocalStatus = String(
+          studentStatuses[matchedKey] ||
+            studentStatuses[String(matchedStudent.id)] ||
+            (matchedStudent.student_id ? studentStatuses[String(matchedStudent.student_id)] : '') ||
+            matchedStudent.status ||
+            ''
+        ).toLowerCase();
+
+        const alreadyMarkedLocally = [
+          'present',
+          'hadir',
+          'late',
+          'terlambat',
+          'sick',
+          'sakit',
+          'permit',
+          'izin',
+          'alpha',
+          'alpa',
+        ].includes(existingLocalStatus);
+
+        if (alreadyMarkedLocally) {
+          throw new Error(`${studentName} sudah melakukan presensi pada mata pelajaran ini.`);
+        }
+
         try {
+          const todayIso = new Date().toISOString().slice(0, 10);
           const sessionRes = await mobileApiService.startLessonAttendanceSession({
             schedule_id: effectiveScheduleId,
+            attendance_date: todayIso,
+            items: [
+              {
+                student_id: matchedStudent.id,
+                status: 'present',
+                notes: 'Presensi Otomatis Scan QR Kamera',
+              },
+            ],
           }).catch(() => null);
           const sessionId = sessionRes?.data?.id || sessionRes?.id;
           if (sessionId) {
@@ -670,11 +768,24 @@ export default function TeacherQrAttendanceHub({
               notes: 'Presensi Otomatis Scan QR Kamera',
             }).catch(() => null);
           }
+          await mobileApiService.saveTeacherAttendance?.({
+            class_schedule_id: effectiveScheduleId,
+            date: todayIso,
+            meeting_number: Number(kbmMeetingNumber) || 1,
+            topic: kbmTopic.trim() || selectedSchedule?.subject?.name || 'Presensi KBM Terpadu',
+            students: [
+              {
+                student_id: matchedStudent.id,
+                status: 'Hadir',
+                notes: 'Presensi Otomatis Scan QR Kamera',
+              },
+            ],
+          }).catch(() => null);
         } catch (autoSaveErr) {
           console.warn('[QR Scan Auto-Save]', autoSaveErr);
         }
-      } else {
-        // Presensi Gerbang Sekolah Masuk (Gate In)
+      } else if (canAccessGate) {
+        // Presensi Gerbang Sekolah Masuk (Gate In) - khusus TU / non-guru mapel
         try {
           const gatePayload: any = {
             qr_token: cleanRaw,
@@ -691,6 +802,23 @@ export default function TeacherQrAttendanceHub({
         } catch (gateErr) {
           console.warn('[Gate Scan Auto-Save]', gateErr);
         }
+      } else {
+        setFeedbackModal({
+          visible: true,
+          type: 'warning',
+          title: 'Pilih Jadwal KBM Dulu',
+          message: 'Silakan pilih jadwal kelas/rombel aktif pada kartu KBM di atas sebelum memindai QR siswa.',
+          actionLabel: 'Mengerti',
+          onClose: () => {
+            setFeedbackModal(null);
+            setIsScanningLocked(false);
+          },
+          onConfirm: () => {
+            setFeedbackModal(null);
+            setIsScanningLocked(false);
+          },
+        });
+        return;
       }
 
       const scanTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -716,13 +844,21 @@ export default function TeacherQrAttendanceHub({
         return [newScanRecord, ...filtered];
       });
 
-      // Tandai juga di state checklist manual (baik dengan id maupun student_id)
-      const stIdKey = String(matchedStudent.id || matchedStudent.student_id);
+      // Tandai juga di state checklist manual dengan 1 key kanonis agar hitungan tidak ganda
+      const rosterItem = students.find(
+        (s) =>
+          String(s.id) === String(matchedStudent.id) ||
+          String(s.student_id) === String(matchedStudent.id) ||
+          (matchedStudent.student_id && String(s.id) === String(matchedStudent.student_id))
+      );
+      const stIdKey = String(
+        rosterItem
+          ? (rosterItem.id || rosterItem.student_id)
+          : (matchedStudent.id || matchedStudent.student_id)
+      );
       setStudentStatuses((prev) => ({
         ...prev,
         [stIdKey]: 'present',
-        ...(matchedStudent.id ? { [String(matchedStudent.id)]: 'present' } : {}),
-        ...(matchedStudent.student_id ? { [String(matchedStudent.student_id)]: 'present' } : {}),
       }));
 
       // Sinkronkan status pada item list students agar tab manual langsung terisi Hadir
@@ -935,10 +1071,12 @@ export default function TeacherQrAttendanceHub({
     });
   }, [students, studentSearch]);
 
-  // Status counts
+  // Status counts (hitung per siswa di daftar rombel agar tidak pernah terhitung ganda)
   const statusCounts = useMemo(() => {
     let p = 0, i = 0, s = 0, a = 0, t = 0;
-    Object.values(studentStatuses).forEach((st) => {
+    students.forEach((studentItem) => {
+      const sKey = String(studentItem.id || studentItem.student_id);
+      const st = studentStatuses[sKey];
       if (st === 'present') p++;
       else if (st === 'permission') i++;
       else if (st === 'sick') s++;
@@ -946,7 +1084,7 @@ export default function TeacherQrAttendanceHub({
       else if (st === 'late') t++;
     });
     return { p, i, s, a, t, total: students.length };
-  }, [studentStatuses, students.length]);
+  }, [studentStatuses, students]);
 
   // Tanggal & Hari Dinamis Bahasa Indonesia (Zero Hardcode)
   const dynamicKbmDateText = useMemo(() => {
@@ -994,6 +1132,13 @@ export default function TeacherQrAttendanceHub({
   const [isScanActive, setIsScanActive] = useState<boolean>(false);
 
   // Auto request camera permission when active on scan mode
+  useEffect(() => {
+    setIsScanningLocked(false);
+    if (activeMode === 'manual' && students.length === 0 && (currentScheduleId || currentClassId)) {
+      void fetchScheduleStudents(currentScheduleId, currentClassId);
+    }
+  }, [activeMode, isScanActive, students.length, currentScheduleId, currentClassId, fetchScheduleStudents]);
+
   useEffect(() => {
     if (activeMode === 'scan' && isScanActive && useCameraPermissionsHook && (!camPermission || !camPermission.granted)) {
       requestCamPermission();
@@ -1748,14 +1893,17 @@ export default function TeacherQrAttendanceHub({
 
   return (
     <View style={s.container}>
+      <View style={s.topFoliageWrapper} pointerEvents="none">
+        <Image source={PARENT_HOME_BG} style={s.topFoliageBgImage} resizeMode="cover" />
+        <LinearGradient
+          colors={['rgba(236, 253, 245, 0.12)', 'rgba(236, 253, 245, 0.72)', '#ECFDF5']}
+          locations={[0, 0.52, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+      </View>
 
-      {/* ── HEADER ── */}
-      <LinearGradient
-        colors={['#065F46', '#059669']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        style={[s.headerGradient, { paddingTop: insets.top + 8 }]}
-      >
+      {/* ── STICKY HEADER (SERAGAM DENGAN BODY #ECFDF5 + PARENT_HOME_BG) ── */}
+      <View style={[s.headerGradient, { paddingTop: insets.top + 8 }]}>
         <View style={s.headerRow}>
           <TouchableOpacity
             activeOpacity={0.8}
@@ -1767,7 +1915,7 @@ export default function TeacherQrAttendanceHub({
             }}
             style={s.headerIconBtn}
           >
-            <MaterialCommunityIcons name="arrow-left" size={20} color="#FFFFFF" />
+            <MaterialCommunityIcons name="arrow-left" size={20} color="#065F46" />
           </TouchableOpacity>
 
           <View style={s.headerCenterCol}>
@@ -1778,10 +1926,10 @@ export default function TeacherQrAttendanceHub({
               </View>
             )}
             <Text style={s.headerTitle}>
-              {scanDetailStudent ? 'Detail Kehadiran' : showRekapView ? 'Rekap Presensi KBM' : activeMode === 'mandiri' ? 'Presensi Mandiri' : activeMode === 'scan' ? 'Presensi Scan Gerbang' : activeMode === 'manual' ? 'Presensi Kelas (KBM)' : 'Kartu & QR Pegawai'}
+              {scanDetailStudent ? 'Detail Kehadiran' : showRekapView ? 'Rekap Presensi KBM' : activeMode === 'mandiri' ? 'Presensi Mandiri' : activeMode === 'scan' ? (isTeacher && !isTu ? 'Scan QR Presensi KBM' : 'Presensi Scan Gerbang') : activeMode === 'manual' ? 'Presensi Kelas (KBM)' : 'Kartu & QR Pegawai'}
             </Text>
             <Text style={s.headerSubtitle}>
-              {scanDetailStudent ? 'Informasi Riwayat Siswa' : showRekapView ? 'Ringkasan Kehadiran Rombel' : activeMode === 'mandiri' ? (currentDateText || 'Presensi Mandiri Pendidik & Tenaga Kependidikan') : activeMode === 'scan' ? 'Pemindai Kartu & QR Siswa Terpadu' : activeMode === 'manual' ? 'Checklist Roster & Jam Mengajar Siswa' : 'Identitas QR Resmi Pendidik / Staf'}
+              {scanDetailStudent ? 'Informasi Riwayat Siswa' : showRekapView ? 'Ringkasan Kehadiran Rombel' : activeMode === 'mandiri' ? (currentDateText || 'Presensi Mandiri Pendidik & Tenaga Kependidikan') : activeMode === 'scan' ? (isTeacher && !isTu ? 'Pindai Kartu QR Siswa Rombel KBM' : 'Pemindai Kartu & QR Siswa Terpadu') : activeMode === 'manual' ? 'Checklist Roster & Jam Mengajar Siswa' : 'Identitas QR Resmi Pendidik / Staf'}
             </Text>
           </View>
 
@@ -1790,7 +1938,7 @@ export default function TeacherQrAttendanceHub({
             onPress={() => navigation?.navigate('Notifikasi')}
             style={s.headerIconBtn}
           >
-            <MaterialCommunityIcons name="bell-outline" size={20} color="#FFFFFF" />
+            <MaterialCommunityIcons name="bell-outline" size={20} color="#065F46" />
             <View style={s.bellBadge} />
           </TouchableOpacity>
         </View>
@@ -1801,7 +1949,7 @@ export default function TeacherQrAttendanceHub({
             {([
               { key: 'mandiri' as const, label: 'Mandiri', icon: 'account-check-outline' },
               { key: 'manual' as const, label: 'KBM', icon: 'format-list-checks' },
-              ...(canAccessGate ? [{ key: 'scan' as const, label: 'Gerbang', icon: 'camera-outline' }] : []),
+              ...(canAccessScanner ? [{ key: 'scan' as const, label: isTeacher && !isTu ? 'Scan KBM' : 'Gerbang', icon: 'camera-outline' }] : []),
               { key: 'qr' as const, label: 'Kartu QR', icon: 'qrcode' },
             ]).map((tab) => {
               const isActive = activeMode === tab.key;
@@ -1821,7 +1969,7 @@ export default function TeacherQrAttendanceHub({
                   <MaterialCommunityIcons
                     name={tab.icon as any}
                     size={14}
-                    color={isActive ? '#FFFFFF' : 'rgba(255,255,255,0.7)'}
+                    color={isActive ? '#FFFFFF' : '#047857'}
                   />
                   <Text style={[s.switcherTabText, isActive && s.switcherTabTextActive]}>
                     {tab.label}
@@ -1831,7 +1979,7 @@ export default function TeacherQrAttendanceHub({
             })}
           </View>
         )}
-      </LinearGradient>
+      </View>
 
       {/* ── BODY ── */}
       <View style={s.body}>
@@ -2589,20 +2737,21 @@ export default function TeacherQrAttendanceHub({
               </View>
             </ScrollView>
 
-            {/* Rekap Bottom Bar */}
-            <View style={[s.rekapBottomBar, { bottom: bottomTabBarHeight }]}>
+            {/* Rekap Bottom Bar (Icon-Only Rounded Card) */}
+            <View style={[s.rekapBottomBar, { bottom: bottomTabBarHeight + 10 }]}>
               <TouchableOpacity
                 activeOpacity={0.85}
                 onPress={() => setShowUbahStatusSheet(chipFilteredStudents[0] || null)}
                 style={s.ubahPresensiBtn}
+                accessibilityLabel="Ubah Presensi"
               >
-                <MaterialCommunityIcons name="pencil-outline" size={16} color="#059669" style={{ marginRight: 4 }} />
-                <Text style={s.ubahPresensiBtnText}>Ubah Presensi</Text>
+                <MaterialCommunityIcons name="pencil-outline" size={22} color="#059669" />
               </TouchableOpacity>
               <TouchableOpacity
                 activeOpacity={0.88}
                 onPress={() => setShowKonfirmasiModal(true)}
                 style={s.simpanSelesaiBtn}
+                accessibilityLabel="Simpan dan Selesai"
               >
                 <LinearGradient
                   colors={['#059669', '#10B981']}
@@ -2610,8 +2759,7 @@ export default function TeacherQrAttendanceHub({
                   end={{ x: 1, y: 0 }}
                   style={s.simpanSelesaiBtnGradient}
                 >
-                  <MaterialCommunityIcons name="content-save" size={16} color="#FFFFFF" style={{ marginRight: 4 }} />
-                  <Text style={s.simpanSelesaiBtnText}>Simpan & Selesai</Text>
+                  <MaterialCommunityIcons name="content-save-check" size={22} color="#FFFFFF" />
                 </LinearGradient>
               </TouchableOpacity>
             </View>
@@ -2619,20 +2767,94 @@ export default function TeacherQrAttendanceHub({
         )}
 
         {/* ======================================================= */}
-        {/* MODE 1: SCAN KAMERA                                      */}
+        {/* MODE 1: SCAN KAMERA (CLEAN & SELALAS GAMBAR REFERENSI)   */}
         {/* ======================================================= */}
         {!scanDetailStudent && !showRekapView && activeMode === 'scan' && (
           <ScrollView
             style={{ flex: 1 }}
-            contentContainerStyle={[s.scrollContent, { paddingBottom: bottomTabBarHeight + 40 }]}
+            contentContainerStyle={[s.scrollContent, { paddingBottom: bottomTabBarHeight + 28 }]}
             showsVerticalScrollIndicator={false}
             refreshControl={<RefreshControl refreshing={loadingSchedules} onRefresh={fetchSchedules} colors={['#059669']} tintColor="#059669" />}
           >
-            {/* KBM Aktif Card */}
-            <KBMCard />
+            {/* Compact 2-Row KBM Info Card */}
+            {route?.params?.context === 'gate' || !selectedSchedule ? (
+              <View style={s.kbmCleanCard}>
+                <View style={s.activeScheduleClassRow}>
+                  <MaterialCommunityIcons name="door-open" size={17} color="#059669" />
+                  <Text style={s.activeScheduleClassName} numberOfLines={1}>
+                    Pemindai Kedatangan & Kepulangan Santri/Siswa
+                  </Text>
+                </View>
+              </View>
+            ) : (
+              <View style={s.kbmCleanCard}>
+                <View style={s.kbmCleanTopRow}>
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    onPress={() => setShowRombelSheet(true)}
+                    style={s.kbmCleanCol}
+                  >
+                    <View style={s.kbmCleanIconBox}>
+                      <MaterialCommunityIcons name="school-outline" size={16} color="#059669" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.kbmCleanLabel}>Kelas</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                        <Text style={s.kbmCleanValue} numberOfLines={1}>
+                          {selectedSchedule?.kelas?.nama_kelas || selectedSchedule?.class_name || 'Pilih Kelas'}
+                        </Text>
+                        <MaterialCommunityIcons name="chevron-down" size={14} color="#059669" />
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+
+                  <View style={s.kbmCleanCol}>
+                    <View style={s.kbmCleanIconBox}>
+                      <MaterialCommunityIcons name="book-open-variant" size={16} color="#059669" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.kbmCleanLabel}>Mapel</Text>
+                      <Text style={s.kbmCleanValue} numberOfLines={1}>
+                        {selectedSchedule?.subject?.name || selectedSchedule?.nama_mapel || '-'}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                <View style={s.kbmCleanDivider} />
+
+                <View style={s.kbmCleanBottomRow}>
+                  <View style={s.kbmCleanMetaItem}>
+                    <View style={s.kbmCleanMiniIcon}>
+                      <MaterialCommunityIcons name="clock-outline" size={14} color="#059669" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.kbmCleanLabel}>Hari / Tanggal</Text>
+                      <Text style={s.kbmCleanValue} numberOfLines={1}>{dynamicKbmDateText}</Text>
+                    </View>
+                  </View>
+
+                  <View style={s.kbmCleanVertDivider} />
+
+                  <View style={s.kbmCleanMetaItem}>
+                    <View style={s.kbmCleanMiniIcon}>
+                      <MaterialCommunityIcons name="timer-outline" size={14} color="#059669" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.kbmCleanLabel}>Jam KBM</Text>
+                      <Text style={s.kbmCleanValue} numberOfLines={1}>
+                        {selectedSchedule?.time_start
+                          ? `${String(selectedSchedule.time_start).substring(0, 5)} – ${String(selectedSchedule.time_end || '').substring(0, 5)}`
+                          : '--:-- – --:--'}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              </View>
+            )}
 
             {/* Camera Viewfinder */}
-            <View style={s.cameraContainer}>
+            <View style={[s.cameraContainer, { borderRadius: 20, marginBottom: 12 }]}>
               {isScanActive ? (
                 CameraViewComponent && camPermission?.granted ? (
                   <View style={StyleSheet.absoluteFill}>
@@ -2642,25 +2864,7 @@ export default function TeacherQrAttendanceHub({
                       barcodeScannerSettings={{ barcodeTypes: ['qr', 'code128', 'ean13', 'code39'] }}
                       onBarcodeScanned={({ data }: { data: string }) => void handleBarcodeScanned(data)}
                     />
-                    {/* Instruction Pill */}
-                    <View style={s.camInstructionPill}>
-                      <Text style={s.camInstructionText}>
-                        Arahkan kamera ke kartu santri hingga QR terlihat jelas
-                      </Text>
-                    </View>
-                    {/* Torch Button */}
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setIsTorchOn((p) => !p)}
-                      style={[s.torchBtn, isTorchOn && s.torchBtnActive]}
-                    >
-                      <MaterialCommunityIcons name={isTorchOn ? 'flash' : 'flash-outline'} size={20} color={isTorchOn ? '#FBBF24' : '#FFFFFF'} />
-                    </TouchableOpacity>
-                    {/* Gallery Button */}
-                    <TouchableOpacity activeOpacity={0.8} style={s.galleryBtn}>
-                      <MaterialCommunityIcons name="image-outline" size={20} color="#FFFFFF" />
-                    </TouchableOpacity>
-                    {/* Corner Guides */}
+                    {/* Corner Guides + Laser */}
                     <View style={s.viewfinderBox}>
                       <View style={[s.corner, s.cornerTL]} />
                       <View style={[s.corner, s.cornerTR]} />
@@ -2677,12 +2881,27 @@ export default function TeacherQrAttendanceHub({
                         ]}
                       />
                     </View>
+                    {/* Bottom Instruction + Torch Pill */}
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => setIsTorchOn((p) => !p)}
+                      style={s.scanCamBottomPill}
+                    >
+                      <MaterialCommunityIcons
+                        name={isTorchOn ? 'flashlight' : 'flashlight-off'}
+                        size={15}
+                        color={isTorchOn ? '#FBBF24' : '#FFFFFF'}
+                      />
+                      <Text style={s.scanCamBottomPillText}>
+                        Arahkan kamera ke QR Code siswa
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                 ) : (
                   <View style={s.camPermissionBox}>
                     <MaterialCommunityIcons name="camera-lock" size={44} color="#059669" />
                     <Text style={s.camPermTitle}>Akses Kamera Diperlukan</Text>
-                    <Text style={s.camPermDesc}>Izinkan akses kamera untuk memindai kartu QR santri.</Text>
+                    <Text style={s.camPermDesc}>Izinkan akses kamera untuk memindai kartu QR siswa.</Text>
                     {!camPermission?.granted && (
                       <TouchableOpacity onPress={() => requestCamPermission()} style={s.camPermBtn}>
                         <Text style={s.camPermBtnText}>Izinkan Kamera</Text>
@@ -2692,80 +2911,10 @@ export default function TeacherQrAttendanceHub({
                 )
               ) : (
                 <View style={s.camIdleBox}>
-                  <MaterialCommunityIcons name="qrcode-scan" size={60} color="rgba(255,255,255,0.3)" />
+                  <MaterialCommunityIcons name="qrcode-scan" size={56} color="rgba(255,255,255,0.35)" />
                   <Text style={s.camIdleText}>Kamera belum aktif</Text>
-                  <Text style={s.camIdleSubtext}>Tekan tombol di bawah untuk mulai scan</Text>
+                  <Text style={s.camIdleSubtext}>Tekan tombol Mulai Scan di bawah</Text>
                 </View>
-              )}
-            </View>
-
-            {/* Scan Status Toast */}
-            {Boolean(scanMessage) && (
-              <View style={[s.scanToast, scanMessage.includes('Gagal') ? s.scanToastError : s.scanToastSuccess]}>
-                <MaterialCommunityIcons
-                  name={scanMessage.includes('Gagal') ? 'alert-circle' : 'check-circle'}
-                  size={16}
-                  color={scanMessage.includes('Gagal') ? '#DC2626' : '#059669'}
-                />
-                <Text style={[s.scanToastText, scanMessage.includes('Gagal') && { color: '#DC2626' }]}>
-                  {scanMessage}
-                </Text>
-              </View>
-            )}
-
-            {/* 4 KPI Status Boxes */}
-            <View style={s.scan4KpiRow}>
-              {[
-                { label: 'Hadir', count: statusCounts.p + recentScans.length, color: '#059669', bg: '#ECFDF5', border: '#A7F3D0', icon: 'account-check' },
-                { label: 'Izin', count: statusCounts.i, color: '#2563EB', bg: '#EFF6FF', border: '#BFDBFE', icon: 'file-document-outline' },
-                { label: 'Sakit', count: statusCounts.s, color: '#D97706', bg: '#FFFBEB', border: '#FDE68A', icon: 'heart' },
-                { label: 'Alpha', count: statusCounts.a, color: '#DC2626', bg: '#FEF2F2', border: '#FECACA', icon: 'close-circle-outline' },
-              ].map((k) => (
-                <View key={k.label} style={[s.scan4KpiCard, { backgroundColor: k.bg, borderColor: k.border }]}>
-                  <Text style={[s.scan4KpiCount, { color: k.color }]}>{k.count}</Text>
-                  <Text style={[s.scan4KpiLabel, { color: k.color }]}>{k.label}</Text>
-                </View>
-              ))}
-            </View>
-
-            {/* Santri Terpindai Section */}
-            <View style={s.scannedSection}>
-              <View style={s.scannedSectionHeader}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <MaterialCommunityIcons name="account-multiple-check" size={17} color="#059669" />
-                  <Text style={s.scannedSectionTitle}>Santri Terpindai</Text>
-                </View>
-                <View style={s.scannedCountBadge}>
-                  <Text style={s.scannedCountText}>{recentScans.length} Santri</Text>
-                </View>
-              </View>
-
-              {recentScans.length === 0 ? (
-                <View style={s.scannedEmpty}>
-                  <MaterialCommunityIcons name="qrcode-scan" size={30} color="#CBD5E1" />
-                  <Text style={s.scannedEmptyText}>Belum ada santri yang terpindai.</Text>
-                </View>
-              ) : (
-                recentScans.map((item, idx) => (
-                  <View key={`scan-${item.id || idx}`} style={[s.scannedRow, idx < recentScans.length - 1 && s.scannedRowBorder]}>
-                    <Text style={s.scannedIdx}>{idx + 1}</Text>
-                    <View style={s.scannedAvatarBox}>
-                      <Image
-                        source={item.avatar ? { uri: item.avatar } : DEFAULT_STUDENT_BOY_AVATAR}
-                        style={s.scannedAvatarImg}
-                        resizeMode="cover"
-                      />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.scannedName} numberOfLines={1}>{item.name}</Text>
-                      <Text style={s.scannedMeta}>NIS: {item.nis} · {item.className}</Text>
-                    </View>
-                    <View style={s.scannedRight}>
-                      <MaterialCommunityIcons name="check-circle" size={16} color="#059669" />
-                      <Text style={s.scannedTime}>{item.time}</Text>
-                    </View>
-                  </View>
-                ))
               )}
             </View>
 
@@ -2778,11 +2927,11 @@ export default function TeacherQrAttendanceHub({
                 }
                 setIsScanActive((p) => !p);
               }}
-              style={[s.scanToggleBtn, isScanActive ? s.scanToggleBtnStop : s.scanToggleBtnStart]}
+              style={[s.scanToggleBtn, isScanActive ? s.scanToggleBtnStop : s.scanToggleBtnStart, { marginBottom: 12 }]}
             >
               <MaterialCommunityIcons
                 name={isScanActive ? 'stop-circle-outline' : 'play-circle-outline'}
-                size={20}
+                size={19}
                 color={isScanActive ? '#DC2626' : '#FFFFFF'}
                 style={{ marginRight: 6 }}
               />
@@ -2790,44 +2939,250 @@ export default function TeacherQrAttendanceHub({
                 {isScanActive ? 'Hentikan Scan' : 'Mulai Scan'}
               </Text>
             </TouchableOpacity>
+
+            {/* Inline Success / Status Banner */}
+            {(Boolean(lastScannedStudent) || Boolean(scanMessage)) && (
+              <View style={[
+                s.scanResultBanner,
+                scanMessage.includes('Gagal') && s.scanResultBannerError,
+              ]}>
+                <View style={[
+                  s.scanResultIconCircle,
+                  scanMessage.includes('Gagal') && { backgroundColor: '#DC2626' },
+                ]}>
+                  <MaterialCommunityIcons
+                    name={scanMessage.includes('Gagal') ? 'alert' : 'check'}
+                    size={18}
+                    color="#FFFFFF"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[
+                    s.scanResultTitle,
+                    scanMessage.includes('Gagal') && { color: '#991B1B' },
+                  ]}>
+                    {scanMessage.includes('Gagal') ? 'Presensi Gagal' : 'Presensi Berhasil!'}
+                  </Text>
+                  <Text style={[
+                    s.scanResultSub,
+                    scanMessage.includes('Gagal') && { color: '#B91C1C' },
+                  ]} numberOfLines={2}>
+                    {scanMessage.includes('Gagal')
+                      ? scanMessage.replace(/^Gagal:\s*/i, '')
+                      : `${lastScannedStudent?.name || 'Siswa'} • Hadir`}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => {
+                    setScanMessage('');
+                    setLastScannedStudent(null);
+                  }}
+                  style={{ padding: 4 }}
+                >
+                  <MaterialCommunityIcons
+                    name="close"
+                    size={18}
+                    color={scanMessage.includes('Gagal') ? '#991B1B' : '#065F46'}
+                  />
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* Riwayat Scan Terakhir Card */}
+            {(() => {
+              const seenIds = new Set(recentScans.map((r) => String(r.id)));
+              const fromRoster = students
+                .filter((st) => {
+                  const sId = String(st.id || st.student_id);
+                  const stVal = studentStatuses[sId];
+                  return (stVal === 'present' || stVal === 'late') && !seenIds.has(sId);
+                })
+                .map((st) => ({
+                  id: st.id || st.student_id,
+                  name: st.full_name || st.nama_lengkap || st.name || 'Santri',
+                  nis: st.nis || '-',
+                  className: selectedSchedule?.kelas?.nama_kelas || selectedSchedule?.class_name || 'Rombel',
+                  avatar: getProfileImageUrl(st),
+                  time: 'Tercatat',
+                }));
+              const displayScanned = [...recentScans, ...fromRoster];
+
+              return (
+                <View style={s.scannedSection}>
+                  <View style={s.scannedSectionHeader}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <MaterialCommunityIcons name="history" size={17} color="#059669" />
+                      <Text style={s.scannedSectionTitle}>Riwayat Scan Terakhir</Text>
+                    </View>
+                    <View style={s.scannedCountBadge}>
+                      <Text style={s.scannedCountText}>{displayScanned.length} siswa</Text>
+                    </View>
+                  </View>
+
+                  {displayScanned.length === 0 ? (
+                    <View style={s.scannedEmpty}>
+                      <MaterialCommunityIcons name="qrcode-scan" size={28} color="#CBD5E1" />
+                      <Text style={s.scannedEmptyText}>Belum ada siswa yang terpindai.</Text>
+                    </View>
+                  ) : (
+                    displayScanned.map((item, idx) => (
+                      <View key={`scan-${item.id || idx}`} style={[s.scannedRow, idx < displayScanned.length - 1 && s.scannedRowBorder]}>
+                        <Image
+                          source={item.avatar ? { uri: item.avatar } : DEFAULT_STUDENT_BOY_AVATAR}
+                          style={s.rosterAvatarImg}
+                          resizeMode="cover"
+                        />
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.scannedName} numberOfLines={1}>{item.name}</Text>
+                          <Text style={s.scannedMeta}>NIS : {item.nis}</Text>
+                        </View>
+                        <View style={s.scanHadirPill}>
+                          <MaterialCommunityIcons name="check-circle" size={13} color="#059669" />
+                          <Text style={s.scanHadirPillText}>Hadir</Text>
+                        </View>
+                        <Text style={s.scannedTime}>{item.time}</Text>
+                      </View>
+                    ))
+                  )}
+                </View>
+              );
+            })()}
+
+            {/* Bottom Summary Card (Total Hadir Kelas + Sinkronisasi Otomatis) */}
+            <View style={s.scanBottomSummaryCard}>
+              <View style={s.scanBottomSummaryCol}>
+                <View style={s.kbmCleanIconBox}>
+                  <MaterialCommunityIcons name="poll" size={16} color="#059669" />
+                </View>
+                <View>
+                  <Text style={s.kbmCleanLabel}>Total Hadir Kelas</Text>
+                  <Text style={s.scanTotalHadirBig}>
+                    {statusCounts.p} / {students.length}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={s.kbmCleanVertDivider} />
+
+              <View style={s.scanBottomSummaryCol}>
+                <View style={s.kbmCleanIconBox}>
+                  <MaterialCommunityIcons name="sync" size={16} color="#059669" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.scanSyncTitle}>Sinkronisasi Otomatis</Text>
+                  <Text style={s.scanSyncSub} numberOfLines={1}>
+                    Terakhir: {recentScans[0]?.time || 'Realtime'}
+                  </Text>
+                </View>
+              </View>
+            </View>
           </ScrollView>
         )}
 
         {/* ======================================================= */}
-        {/* MODE 2: MANUAL KELAS                                     */}
+        {/* MODE 2: MANUAL KELAS (CLEAN & TIDAK PADAT)              */}
         {/* ======================================================= */}
         {!scanDetailStudent && !showRekapView && !hasNoSchedule && activeMode === 'manual' && (
           <View style={{ flex: 1 }}>
-            {/* KBM Card + Date + Search + Chips – Fixed header area */}
             <ScrollView
               style={{ flex: 1 }}
-              contentContainerStyle={[s.scrollContent, { paddingBottom: bottomTabBarHeight + 100 }]}
+              contentContainerStyle={[s.scrollContent, { paddingBottom: bottomTabBarHeight + 135 }]}
               showsVerticalScrollIndicator={false}
-              stickyHeaderIndices={[0]}
+              refreshControl={
+                <RefreshControl
+                  refreshing={loadingStudents}
+                  onRefresh={() => void fetchScheduleStudents(currentScheduleId, currentClassId)}
+                  colors={['#059669']}
+                  tintColor="#059669"
+                />
+              }
             >
-              {/* Sticky toolbar block */}
-              <View style={s.manualStickyHeader}>
-                {isCorrectionMode && (
-                  <View style={s.correctionBanner}>
-                    <MaterialCommunityIcons name="clipboard-edit-outline" size={20} color="#B45309" />
-                    <View style={{ flex: 1, marginLeft: 8 }}>
-                      <Text style={s.correctionBannerTitle}>Mode Koreksi Presensi (Human Error)</Text>
-                      <Text style={s.correctionBannerSubtitle}>
-                        Perubahan status kehadiran santri akan langsung memperbarui data sesi KBM ini di server.
+              {isCorrectionMode && (
+                <View style={s.correctionBanner}>
+                  <MaterialCommunityIcons name="clipboard-edit-outline" size={20} color="#B45309" />
+                  <View style={{ flex: 1, marginLeft: 8 }}>
+                    <Text style={s.correctionBannerTitle}>Mode Koreksi Presensi (Human Error)</Text>
+                    <Text style={s.correctionBannerSubtitle}>
+                      Perubahan status kehadiran santri akan langsung memperbarui data sesi KBM ini di server.
+                    </Text>
+                  </View>
+                </View>
+              )}
+
+              {/* Compact 2-Row KBM Info Card (Kelas, Mapel, Guru + Hari/Tanggal, Jam KBM) */}
+              <View style={s.kbmCleanCard}>
+                <View style={s.kbmCleanTopRow}>
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    onPress={() => setShowRombelSheet(true)}
+                    style={s.kbmCleanCol}
+                  >
+                    <View style={s.kbmCleanIconBox}>
+                      <MaterialCommunityIcons name="school-outline" size={16} color="#059669" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.kbmCleanLabel}>Kelas</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                        <Text style={s.kbmCleanValue} numberOfLines={1}>
+                          {selectedSchedule?.kelas?.nama_kelas || selectedSchedule?.class_name || 'Pilih Kelas'}
+                        </Text>
+                        <MaterialCommunityIcons name="chevron-down" size={14} color="#059669" />
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+
+                  <View style={s.kbmCleanCol}>
+                    <View style={s.kbmCleanIconBox}>
+                      <MaterialCommunityIcons name="book-open-variant" size={16} color="#059669" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.kbmCleanLabel}>Mapel</Text>
+                      <Text style={s.kbmCleanValue} numberOfLines={1}>
+                        {selectedSchedule?.subject?.name || selectedSchedule?.nama_mapel || '-'}
                       </Text>
                     </View>
                   </View>
-                )}
+                </View>
 
-                {/* KBM Aktif Card */}
-                <KBMCard />
+                <View style={s.kbmCleanDivider} />
 
-                {/* Search Bar */}
-                <View style={s.searchBarWrap}>
+                <View style={s.kbmCleanBottomRow}>
+                  <View style={s.kbmCleanMetaItem}>
+                    <View style={s.kbmCleanMiniIcon}>
+                      <MaterialCommunityIcons name="clock-outline" size={14} color="#059669" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.kbmCleanLabel}>Hari / Tanggal</Text>
+                      <Text style={s.kbmCleanValue} numberOfLines={1}>{dynamicKbmDateText}</Text>
+                    </View>
+                  </View>
+
+                  <View style={s.kbmCleanVertDivider} />
+
+                  <View style={s.kbmCleanMetaItem}>
+                    <View style={s.kbmCleanMiniIcon}>
+                      <MaterialCommunityIcons name="timer-outline" size={14} color="#059669" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.kbmCleanLabel}>Jam KBM</Text>
+                      <Text style={s.kbmCleanValue} numberOfLines={1}>
+                        {selectedSchedule?.time_start
+                          ? `${String(selectedSchedule.time_start).substring(0, 5)} – ${String(selectedSchedule.time_end || '').substring(0, 5)}`
+                          : '--:-- – --:--'}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              </View>
+
+              {/* Single-row Search + Filter */}
+              <View style={s.kbmSearchFilterRow}>
+                <View style={[s.searchBarWrap, { flex: 1, marginBottom: 0 }]}>
                   <MaterialCommunityIcons name="magnify" size={18} color="#94A3B8" />
                   <TextInput
                     style={s.searchInput}
-                    placeholder="Cari nama santri/siswa / NIS..."
+                    placeholder="Cari nama siswa / NIS..."
                     placeholderTextColor="#94A3B8"
                     value={studentSearch}
                     onChangeText={setStudentSearch}
@@ -2837,130 +3192,102 @@ export default function TeacherQrAttendanceHub({
                       <MaterialCommunityIcons name="close-circle" size={16} color="#94A3B8" />
                     </TouchableOpacity>
                   )}
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setShowFilterSheet(true)}
-                    style={s.filterIconBtn}
-                  >
-                    <MaterialCommunityIcons name="tune-variant" size={18} color="#475569" />
-                  </TouchableOpacity>
                 </View>
 
-                {/* Section Header: Title & Dropdown Filter Status */}
-                <View style={s.daftarHeaderRow}>
-                  <View style={s.daftarHeaderTitleWrap}>
-                    <Text style={s.daftarHeaderTitle}>Daftar Santri/Siswa</Text>
-                    <View style={s.daftarCountBadge}>
-                      <Text style={s.daftarCountBadgeText}>{chipFilteredStudents.length}</Text>
-                    </View>
-                  </View>
-
-                  {/* Dropdown Button */}
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setShowStatusDropdown((p) => !p)}
-                    style={[s.statusDropdownTrigger, showStatusDropdown && s.statusDropdownTriggerActive]}
-                  >
-                    <View style={[s.statusDropdownTriggerIconWrap, { backgroundColor: currentStatusOption.bgColor }]}>
-                      <MaterialCommunityIcons
-                        name={currentStatusOption.icon as any}
-                        size={13}
-                        color={currentStatusOption.color}
-                      />
-                    </View>
-                    <Text style={s.statusDropdownTriggerText}>
-                      {currentStatusOption.label} ({currentStatusOption.count})
-                    </Text>
-                    <MaterialCommunityIcons
-                      name={showStatusDropdown ? 'chevron-up' : 'chevron-down'}
-                      size={15}
-                      color="#475569"
-                    />
-                  </TouchableOpacity>
-                </View>
-
-                {/* Quick Action Bar: Checklist Hadir Semua & Reset Status */}
-                <View style={s.hubQuickActionsRow}>
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={handleMarkAllPresent}
-                    disabled={students.length === 0}
-                    style={s.hubMarkAllBtn}
-                  >
-                    <MaterialCommunityIcons name="check-all" size={16} color="#FFFFFF" />
-                    <Text style={s.hubMarkAllBtnText}>Checklist Hadir Semua ({students.length})</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setStudentStatuses({})}
-                    disabled={students.length === 0}
-                    style={s.hubResetAttendanceBtn}
-                  >
-                    <MaterialCommunityIcons name="backup-restore" size={15} color="#64748B" />
-                    <Text style={s.hubResetAttendanceBtnText}>Reset</Text>
-                  </TouchableOpacity>
-                </View>
-
-                {/* Status Dropdown Menu (Inline) */}
-                {showStatusDropdown && (
-                  <View style={s.statusDropdownMenu}>
-                    {statusFilterOptions.map((opt) => {
-                      const isSelected = statusFilterChip === opt.key;
-                      return (
-                        <TouchableOpacity
-                          key={opt.key}
-                          activeOpacity={0.7}
-                          onPress={() => {
-                            setStatusFilterChip(opt.key);
-                            setShowStatusDropdown(false);
-                          }}
-                          style={[s.statusDropdownItem, isSelected && s.statusDropdownItemActive]}
-                        >
-                          <View style={s.statusDropdownItemLeft}>
-                            <View style={[s.statusDropdownIconWrap, { backgroundColor: opt.bgColor }]}>
-                              <MaterialCommunityIcons name={opt.icon as any} size={15} color={opt.color} />
-                            </View>
-                            <Text style={[s.statusDropdownItemText, isSelected && s.statusDropdownItemTextActive]}>
-                              {opt.label}
-                            </Text>
-                          </View>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                            <View style={[s.statusDropdownBadge, isSelected && s.statusDropdownBadgeActive]}>
-                              <Text style={[s.statusDropdownBadgeText, isSelected && s.statusDropdownBadgeTextActive]}>
-                                {opt.count}
-                              </Text>
-                            </View>
-                            {isSelected ? (
-                              <MaterialCommunityIcons name="check" size={17} color="#059669" />
-                            ) : (
-                              <View style={{ width: 17 }} />
-                            )}
-                          </View>
-                        </TouchableOpacity>
-                      );
-                    })}
-                    <View style={s.statusDropdownDivider} />
-                    <TouchableOpacity
-                      activeOpacity={0.75}
-                      onPress={() => {
-                        handleMarkAllPresent();
-                        setShowStatusDropdown(false);
-                      }}
-                      style={s.statusDropdownActionBtn}
-                    >
-                      <MaterialCommunityIcons name="check-all" size={15} color="#059669" />
-                      <Text style={s.statusDropdownActionText}>Tandai Semua Hadir</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => setShowStatusDropdown((p) => !p)}
+                  style={[s.kbmFilterBtn, showStatusDropdown && s.statusDropdownTriggerActive]}
+                >
+                  <MaterialCommunityIcons name="filter-variant" size={16} color="#475569" />
+                  <Text style={s.kbmFilterBtnText}>
+                    {statusFilterChip === 'semua' ? 'Filter' : currentStatusOption.label}
+                  </Text>
+                  <MaterialCommunityIcons name={showStatusDropdown ? 'chevron-up' : 'chevron-down'} size={15} color="#475569" />
+                </TouchableOpacity>
               </View>
 
-              {/* Student Roster */}
+              {/* Inline Status Dropdown Menu */}
+              {showStatusDropdown && (
+                <View style={[s.statusDropdownMenu, { marginTop: 8 }]}>
+                  {statusFilterOptions.map((opt) => {
+                    const isSelected = statusFilterChip === opt.key;
+                    return (
+                      <TouchableOpacity
+                        key={opt.key}
+                        activeOpacity={0.7}
+                        onPress={() => {
+                          setStatusFilterChip(opt.key);
+                          setShowStatusDropdown(false);
+                        }}
+                        style={[s.statusDropdownItem, isSelected && s.statusDropdownItemActive]}
+                      >
+                        <View style={s.statusDropdownItemLeft}>
+                          <View style={[s.statusDropdownIconWrap, { backgroundColor: opt.bgColor }]}>
+                            <MaterialCommunityIcons name={opt.icon as any} size={15} color={opt.color} />
+                          </View>
+                          <Text style={[s.statusDropdownItemText, isSelected && s.statusDropdownItemTextActive]}>
+                            {opt.label}
+                          </Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <View style={[s.statusDropdownBadge, isSelected && s.statusDropdownBadgeActive]}>
+                            <Text style={[s.statusDropdownBadgeText, isSelected && s.statusDropdownBadgeTextActive]}>
+                              {opt.count}
+                            </Text>
+                          </View>
+                          {isSelected ? (
+                            <MaterialCommunityIcons name="check" size={17} color="#059669" />
+                          ) : (
+                            <View style={{ width: 17 }} />
+                          )}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+
+              {/* Slim Quick Action Strip: Scan QR, Hadir Semua, Reset */}
+              <View style={s.kbmSlimActionsRow}>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    setActiveMode('scan');
+                    setIsScanActive(true);
+                  }}
+                  style={s.kbmSlimPillGreen}
+                >
+                  <MaterialCommunityIcons name="qrcode-scan" size={14} color="#059669" />
+                  <Text style={s.kbmSlimPillGreenText}>Scan QR</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={handleMarkAllPresent}
+                  disabled={students.length === 0}
+                  style={s.kbmSlimPillPrimary}
+                >
+                  <MaterialCommunityIcons name="check-all" size={14} color="#FFFFFF" />
+                  <Text style={s.kbmSlimPillPrimaryText}>Hadir Semua ({students.length})</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => setStudentStatuses({})}
+                  disabled={students.length === 0}
+                  style={s.kbmSlimPillMuted}
+                >
+                  <MaterialCommunityIcons name="backup-restore" size={14} color="#64748B" />
+                  <Text style={s.kbmSlimPillMutedText}>Reset</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Student Roster inside 1 Clean Card */}
               {loadingStudents ? (
                 <View style={s.loadingWrap}>
                   <ActivityIndicator size="small" color="#059669" />
-                  <Text style={s.loadingText}>Memuat daftar santri/siswa...</Text>
+                  <Text style={s.loadingText}>Memuat daftar siswa...</Text>
                 </View>
               ) : chipFilteredStudents.length === 0 ? (
                 <View style={s.emptyListWrap}>
@@ -2968,148 +3295,147 @@ export default function TeacherQrAttendanceHub({
                   <Text style={s.emptyListText}>Tidak ada santri/siswa yang cocok.</Text>
                 </View>
               ) : (
-                chipFilteredStudents.map((st, idx) => {
-                  const sId = String(st.id || st.student_id);
-                  const curStatus = studentStatuses[sId];
-                  const sName = st.full_name || st.nama_lengkap || st.name || 'Santri';
-                  const sNis = st.nis || '-';
-                  const stImg = getProfileImageUrl(st);
-                  const defAvatar = isGirlStudent(st) ? DEFAULT_STUDENT_GIRL_AVATAR : DEFAULT_STUDENT_BOY_AVATAR;
-                  const perm = pendingPermissions[sId];
-                  const isPending = perm && ['submitted', 'waiting_verification'].includes(perm.status);
-                  const isApproved = perm && perm.status === 'approved';
-                  const isApprovingThis = approvingPermissionId !== null && String(approvingPermissionId) === String(perm?.id);
+                <View style={s.rosterContainerCard}>
+                  {chipFilteredStudents.map((st, idx) => {
+                    const sId = String(st.id || st.student_id);
+                    const curStatus = studentStatuses[sId];
+                    const sName = st.full_name || st.nama_lengkap || st.name || 'Santri';
+                    const sNis = st.nis || '-';
+                    const stImg = getProfileImageUrl(st);
+                    const defAvatar = isGirlStudent(st) ? DEFAULT_STUDENT_GIRL_AVATAR : DEFAULT_STUDENT_BOY_AVATAR;
+                    const perm = pendingPermissions[sId];
+                    const isPending = perm && ['submitted', 'waiting_verification'].includes(perm.status);
+                    const isApproved = perm && perm.status === 'approved';
+                    const isApprovingThis = approvingPermissionId !== null && String(approvingPermissionId) === String(perm?.id);
 
-                  return (
-                    <View key={`st-${sId}`} style={s.studentCard}>
-                      {/* Top row: Index + Avatar + Name/NIS */}
-                      <View style={s.studentCardTop}>
-                        <Text style={s.studentIdx}>{idx + 1}</Text>
-                        <View style={s.studentAvatarBox}>
+                    return (
+                      <View
+                        key={`st-${sId}`}
+                        style={[
+                          s.rosterRowWrap,
+                          idx < chipFilteredStudents.length - 1 && s.rosterRowBorder,
+                        ]}
+                      >
+                        <View style={s.rosterRowMain}>
+                          <View style={s.rosterIdxCircle}>
+                            <Text style={s.rosterIdxText}>{idx + 1}</Text>
+                          </View>
+
                           <Image
                             source={stImg ? { uri: stImg } : defAvatar}
-                            style={s.studentAvatarImg}
+                            style={s.rosterAvatarImg}
                             resizeMode="cover"
                           />
+
+                          <View style={{ flex: 1, paddingRight: 6 }}>
+                            <Text style={s.rosterStudentName} numberOfLines={1}>{sName}</Text>
+                            <Text style={s.rosterStudentNis} numberOfLines={1}>NIS: {sNis}</Text>
+                          </View>
+
+                          {/* 4 Compact Vertical-Icon Status Pills */}
+                          <View style={s.rosterPillsRow}>
+                            {([
+                              { status: 'present' as AttendanceStatus, label: 'Hadir', icon: 'check-circle', color: '#059669' },
+                              { status: 'permission' as AttendanceStatus, label: 'Izin', icon: 'clock-outline', color: '#D97706' },
+                              { status: 'sick' as AttendanceStatus, label: 'Sakit', icon: 'plus-circle', color: '#DC2626' },
+                              { status: 'absent' as AttendanceStatus, label: 'Alpa', icon: 'minus-circle', color: '#475569' },
+                            ] as const).map((btn) => {
+                              const isActive = curStatus === btn.status;
+                              return (
+                                <TouchableOpacity
+                                  key={btn.status}
+                                  activeOpacity={0.75}
+                                  onPress={() => {
+                                    setStudentStatuses((prev) => ({
+                                      ...prev,
+                                      [sId]: prev[sId] === btn.status ? (undefined as any) : btn.status,
+                                    }));
+                                  }}
+                                  style={[
+                                    s.rosterStatusPill,
+                                    {
+                                      backgroundColor: isActive ? btn.color : '#F8FAFC',
+                                      borderColor: isActive ? btn.color : '#E2E8F0',
+                                    },
+                                  ]}
+                                >
+                                  <MaterialCommunityIcons
+                                    name={btn.icon as any}
+                                    size={14}
+                                    color={isActive ? '#FFFFFF' : '#94A3B8'}
+                                  />
+                                  <Text
+                                    style={[
+                                      s.rosterStatusPillText,
+                                      { color: isActive ? '#FFFFFF' : '#64748B' },
+                                    ]}
+                                  >
+                                    {btn.label}
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
                         </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={s.studentName} numberOfLines={1}>{sName}</Text>
-                          <Text style={s.studentNis}>NIS: {sNis}</Text>
-                        </View>
-                        {/* Current status mini badge */}
-                        {curStatus && (
-                          <View style={[
-                            s.currentStatusDot,
-                            curStatus === 'present' && { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
-                            curStatus === 'permission' && { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' },
-                            curStatus === 'sick' && { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
-                            curStatus === 'absent' && { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
-                          ]}>
-                            <MaterialCommunityIcons
-                              name={curStatus === 'present' ? 'check' : curStatus === 'permission' ? 'file-document-outline' : curStatus === 'sick' ? 'heart' : 'close'}
-                              size={10}
-                              color={curStatus === 'present' ? '#059669' : curStatus === 'permission' ? '#2563EB' : curStatus === 'sick' ? '#D97706' : '#DC2626'}
-                            />
+
+                        {/* Izin/Perm Banner if any */}
+                        {perm && (isPending || isApproved) && (
+                          <View style={[s.permBanner, isPending ? s.permBannerPending : s.permBannerApproved, { marginTop: 8, marginBottom: 0 }]}>
+                            <View style={{ flex: 1 }}>
+                              <Text style={s.permBannerLabel}>
+                                {isPending ? '⏳ Izin Pending dari Orang Tua' : '✅ Izin Disetujui'}{' · '}{String(perm.type || '').toUpperCase()}
+                              </Text>
+                              <Text style={s.permBannerRange} numberOfLines={1}>
+                                {perm.start_date} s/d {perm.end_date}{perm.reason ? ` · ${perm.reason}` : ''}
+                              </Text>
+                            </View>
+                            {isPending && (
+                              <TouchableOpacity
+                                activeOpacity={0.75}
+                                disabled={isApprovingThis}
+                                onPress={() => handleApprovePermission(perm.id, sId, perm.type)}
+                                style={s.permApproveBtn}
+                              >
+                                {isApprovingThis
+                                  ? <ActivityIndicator size="small" color="#FFFFFF" />
+                                  : <Text style={s.permApproveBtnText}>Setujui</Text>
+                                }
+                              </TouchableOpacity>
+                            )}
                           </View>
                         )}
                       </View>
-
-                      {/* Izin/Perm Banner */}
-                      {perm && (isPending || isApproved) && (
-                        <View style={[s.permBanner, isPending ? s.permBannerPending : s.permBannerApproved]}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={s.permBannerLabel}>
-                              {isPending ? '⏳ Izin Pending dari Orang Tua' : '✅ Izin Disetujui'}{' · '}{String(perm.type || '').toUpperCase()}
-                            </Text>
-                            <Text style={s.permBannerRange} numberOfLines={1}>
-                              {perm.start_date} s/d {perm.end_date}{perm.reason ? ` · ${perm.reason}` : ''}
-                            </Text>
-                          </View>
-                          {isPending && (
-                            <TouchableOpacity
-                              activeOpacity={0.75}
-                              disabled={isApprovingThis}
-                              onPress={() => handleApprovePermission(perm.id, sId, perm.type)}
-                              style={s.permApproveBtn}
-                            >
-                              {isApprovingThis
-                                ? <ActivityIndicator size="small" color="#FFFFFF" />
-                                : <Text style={s.permApproveBtnText}>Setujui</Text>
-                              }
-                            </TouchableOpacity>
-                          )}
-                        </View>
-                      )}
-
-                      {/* Student Late Reason Badge if exists */}
-                      {curStatus === 'late' && studentNotes[sId] ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFBEB', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, marginBottom: 6, borderWidth: 1, borderColor: '#FDE68A' }}>
-                          <MaterialCommunityIcons name="clock-alert-outline" size={12} color="#D97706" style={{ marginRight: 4 }} />
-                          <Text style={{ fontSize: 11, color: '#B45309', fontWeight: '600' }} numberOfLines={1}>
-                            Alasan Terlambat: "{studentNotes[sId]}"
-                          </Text>
-                        </View>
-                      ) : null}
-
-                      {/* 5 Quick Status Buttons (Hadir, Terlambat, Izin, Sakit, Alpha) */}
-                      <View style={s.toggleRow}>
-                        {([
-                          { status: 'present' as AttendanceStatus, label: 'Hadir', icon: 'check', activeColor: '#059669', activeStyle: s.toggleHadir },
-                          { status: 'late' as AttendanceStatus, label: 'Terlambat', icon: 'clock-alert-outline', activeColor: '#D97706', activeStyle: s.toggleTerlambat },
-                          { status: 'permission' as AttendanceStatus, label: 'Izin', icon: 'file-document-outline', activeColor: '#2563EB', activeStyle: s.toggleIzin },
-                          { status: 'sick' as AttendanceStatus, label: 'Sakit', icon: 'heart', activeColor: '#7C3AED', activeStyle: s.toggleSakit },
-                          { status: 'absent' as AttendanceStatus, label: 'Alpha', icon: 'close', activeColor: '#DC2626', activeStyle: s.toggleAlpha },
-                        ] as const).map((btn) => {
-                          const isActive = curStatus === btn.status;
-                          return (
-                            <TouchableOpacity
-                              key={btn.status}
-                              activeOpacity={0.7}
-                              onPress={() => {
-                                if (btn.status === 'late') {
-                                  setUbahStatusSelected('late');
-                                  setUbahStatusNote(studentNotes[sId] || '');
-                                  setShowUbahStatusSheet(st);
-                                  return;
-                                }
-                                setStudentStatuses((prev) => ({
-                                  ...prev,
-                                  [sId]: prev[sId] === btn.status ? (undefined as any) : btn.status,
-                                }));
-                              }}
-                              style={[s.toggleBtn, isActive && btn.activeStyle]}
-                            >
-                              <MaterialCommunityIcons
-                                name={btn.icon as any}
-                                size={12}
-                                color={isActive ? '#FFFFFF' : btn.activeColor}
-                                style={{ marginRight: 2 }}
-                              />
-                              <Text style={[s.toggleBtnText, isActive && s.toggleBtnTextActive]}>
-                                {btn.label}
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </View>
-                    </View>
-                  );
-                })
+                    );
+                  })}
+                </View>
               )}
             </ScrollView>
 
-            {/* Floating Bottom Save Bar */}
-            <View style={[s.manualBottomBar, { bottom: bottomTabBarHeight }]}>
-              {/* Summary row */}
-              <View style={s.manualBottomSummary}>
-                <Text style={s.manualBottomSummaryItem}>
-                  <Text style={{ color: '#059669' }}>✓ {statusCounts.p} Hadir</Text>
-                  {'  '}<Text style={{ color: '#D97706' }}>⏱ {statusCounts.t} Terlambat</Text>
-                  {'  '}<Text style={{ color: '#2563EB' }}>ℹ {statusCounts.i} Izin</Text>
-                  {'  '}<Text style={{ color: '#7C3AED' }}>❤ {statusCounts.s} Sakit</Text>
-                  {'  '}<Text style={{ color: '#DC2626' }}>✕ {statusCounts.a} Alpha</Text>
-                </Text>
+            {/* Clean Bottom Summary Bar + Simpan Button */}
+            <View style={[s.kbmBottomDock, { bottom: bottomTabBarHeight }]}>
+              <View style={s.kbmSummaryStrip}>
+                <View style={s.kbmSummaryItem}>
+                  <Text style={s.kbmSummaryLabel}>Total</Text>
+                  <Text style={s.kbmSummaryVal}>{students.length}</Text>
+                </View>
+                <View style={s.kbmSummaryItem}>
+                  <Text style={[s.kbmSummaryLabel, { color: '#059669' }]}>Hadir</Text>
+                  <Text style={[s.kbmSummaryVal, { color: '#059669' }]}>{statusCounts.p}</Text>
+                </View>
+                <View style={s.kbmSummaryItem}>
+                  <Text style={[s.kbmSummaryLabel, { color: '#D97706' }]}>Izin</Text>
+                  <Text style={[s.kbmSummaryVal, { color: '#D97706' }]}>{statusCounts.i}</Text>
+                </View>
+                <View style={s.kbmSummaryItem}>
+                  <Text style={[s.kbmSummaryLabel, { color: '#DC2626' }]}>Sakit</Text>
+                  <Text style={[s.kbmSummaryVal, { color: '#DC2626' }]}>{statusCounts.s}</Text>
+                </View>
+                <View style={s.kbmSummaryItem}>
+                  <Text style={[s.kbmSummaryLabel, { color: '#64748B' }]}>Alpa</Text>
+                  <Text style={[s.kbmSummaryVal, { color: '#64748B' }]}>{statusCounts.a}</Text>
+                </View>
               </View>
+
               <TouchableOpacity
                 activeOpacity={0.88}
                 onPress={() => setShowKonfirmasiModal(true)}
@@ -3127,7 +3453,7 @@ export default function TeacherQrAttendanceHub({
                   ) : (
                     <>
                       <MaterialCommunityIcons name="content-save" size={17} color="#FFFFFF" style={{ marginRight: 6 }} />
-                      <Text style={s.manualSaveBtnText}>Simpan Presensi KBM ({statusCounts.p + statusCounts.t} Masuk)</Text>
+                      <Text style={s.manualSaveBtnText}>Simpan Presensi</Text>
                     </>
                   )}
                 </LinearGradient>
@@ -3137,78 +3463,152 @@ export default function TeacherQrAttendanceHub({
         )}
 
         {/* ======================================================= */}
-        {/* MODE 3: QR ID GURU                                       */}
+        {/* MODE 3: QR ID GURU (SESUAI DESAIN REFERENSI)            */}
         {/* ======================================================= */}
         {!scanDetailStudent && !showRekapView && activeMode === 'qr' && (
           <ScrollView
-            contentContainerStyle={[s.scrollContent, { paddingBottom: bottomTabBarHeight + 40 }]}
+            contentContainerStyle={[s.scrollContent, { paddingBottom: bottomTabBarHeight + 36 }]}
             showsVerticalScrollIndicator={false}
           >
-            <View style={s.qrIdCard}>
-              {/* Teacher Info */}
-              <View style={s.qrIdTeacherRow}>
-                <View style={s.qrIdAvatarWrap}>
-                  <Image source={teacherAvatar} style={s.qrIdAvatarImg} resizeMode="cover" />
-                  <View style={s.qrIdVerifiedBadge}>
-                    <MaterialCommunityIcons name="check-decagram" size={13} color="#FFFFFF" />
-                  </View>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.qrIdTeacherName} numberOfLines={2}>{teacherName}</Text>
-                  <Text style={s.qrIdTeacherRole}>{teacherRole}</Text>
-                  <View style={s.qrIdNipBadge}>
-                    <Text style={s.qrIdNipText}>NIP. {teacherNip}</Text>
-                  </View>
-                </View>
+            {/* 1. Top Info Notice */}
+            <View style={s.qrRefInfoBanner}>
+              <View style={s.qrRefInfoIconCircle}>
+                <MaterialCommunityIcons name="information-variant" size={14} color="#FFFFFF" />
               </View>
-
-              {/* QR Code Box */}
-              <View style={s.qrCodeBox}>
-                <Image
-                  source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(teacherQrData)}` }}
-                  style={s.qrCodeImg}
-                  resizeMode="contain"
-                />
-                {/* Islamic Logo Overlay */}
-                <View style={s.qrOverlayBadge}>
-                  <MaterialCommunityIcons name="star-crescent" size={18} color="#059669" />
-                </View>
-              </View>
-
-              {/* Instruction */}
-              <Text style={s.qrIdInstruction}>
-                Tunjukkan QR ini ke petugas untuk presensi kehadiran guru.
+              <Text style={s.qrRefInfoText}>
+                QR Code ini dapat digunakan untuk presensi kehadiran pegawai.
               </Text>
+            </View>
 
-              {/* Countdown */}
-              <View style={s.countdownRow}>
-                <MaterialCommunityIcons name="timer-outline" size={16} color="#64748B" />
-                <Text style={s.countdownText}>Berlaku selama </Text>
-                <Text style={s.countdownTimer}>{qrCountdownDisplay}</Text>
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  onPress={() => setQrCountdown(298)}
-                  style={s.refreshQrBtn}
-                >
-                  <MaterialCommunityIcons name="refresh" size={16} color="#059669" />
-                </TouchableOpacity>
+            {/* 2. Main Digital ID QR Card */}
+            <View style={s.qrRefCard}>
+              {/* Emerald Gradient Header Wave */}
+              <LinearGradient
+                colors={['#065F46', '#059669', '#10B981']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={s.qrRefCardTop}
+              >
+                <View style={s.qrRefCardBrandRow}>
+                  <View style={s.qrRefBrandIconBox}>
+                    <MaterialCommunityIcons name="mosque" size={22} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.qrRefUnitText} numberOfLines={2}>
+                      {teacherUnit || 'Dar el-Iman'}
+                    </Text>
+                  </View>
+                  <Text style={s.qrRefMottoText}>
+                    Berilmu, Berakhlak,{'\n'}Berprestasi
+                  </Text>
+                </View>
+              </LinearGradient>
+
+              {/* QR Code with 4 Emerald Corner Brackets */}
+              <View style={s.qrRefCenterWrap}>
+                <View style={s.qrRefCodeFrame}>
+                  <View style={[s.qrRefCorner, s.qrRefCornerTL]} />
+                  <View style={[s.qrRefCorner, s.qrRefCornerTR]} />
+                  <View style={[s.qrRefCorner, s.qrRefCornerBL]} />
+                  <View style={[s.qrRefCorner, s.qrRefCornerBR]} />
+                  <Image
+                    source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(teacherQrData)}` }}
+                    style={s.qrRefCodeImg}
+                    resizeMode="contain"
+                  />
+                  <View style={s.qrOverlayBadge}>
+                    <MaterialCommunityIcons name="star-crescent" size={16} color="#059669" />
+                  </View>
+                </View>
+
+                {/* QR Aktif Pill */}
+                <View style={s.qrRefActivePill}>
+                  <MaterialCommunityIcons name="check-circle" size={16} color="#FFFFFF" />
+                  <Text style={s.qrRefActivePillText}>QR Aktif</Text>
+                </View>
+
+                {/* Countdown & Refresh */}
+                <View style={s.qrRefTimerRow}>
+                  <View style={s.kbmCleanMiniIcon}>
+                    <MaterialCommunityIcons name="calendar-clock" size={14} color="#059669" />
+                  </View>
+                  <View>
+                    <Text style={s.qrRefTimerLabel}>Berlaku selama:</Text>
+                    <Text style={s.qrRefTimerVal}>{qrCountdownDisplay}</Text>
+                  </View>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() => setQrCountdown(298)}
+                    style={s.refreshQrBtn}
+                  >
+                    <MaterialCommunityIcons name="refresh" size={16} color="#059669" />
+                  </TouchableOpacity>
+                </View>
               </View>
+            </View>
 
-              {/* Download Button */}
-              <TouchableOpacity activeOpacity={0.85} style={s.downloadQrBtn}>
-                <MaterialCommunityIcons name="download" size={18} color="#059669" style={{ marginRight: 6 }} />
-                <Text style={s.downloadQrBtnText}>Unduh QR</Text>
-              </TouchableOpacity>
-
-              {/* Switch to Presensi Mandiri Button */}
+            {/* 3. 2-Column Action Buttons */}
+            <View style={s.qrRefActionsRow}>
               <TouchableOpacity
                 activeOpacity={0.85}
-                onPress={() => setActiveMode('mandiri')}
-                style={s.switchToMandiriBtn}
+                onPress={() => {
+                  void Linking.openURL(
+                    `https://api.qrserver.com/v1/create-qr-code/?size=512x512&data=${encodeURIComponent(teacherQrData)}`
+                  );
+                }}
+                style={s.qrRefBtnOutline}
               >
-                <MaterialCommunityIcons name="account-check-outline" size={18} color="#059669" style={{ marginRight: 6 }} />
-                <Text style={s.switchToMandiriBtnText}>Buka Presensi Mandiri Pegawai</Text>
+                <MaterialCommunityIcons name="download-outline" size={18} color="#059669" />
+                <Text style={s.qrRefBtnOutlineText}>Unduh QR</Text>
               </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.88}
+                onPress={() => setActiveMode('mandiri')}
+                style={s.qrRefBtnSolid}
+              >
+                <MaterialCommunityIcons name="account-check-outline" size={18} color="#FFFFFF" />
+                <Text style={s.qrRefBtnSolidText}>Presensi Mandiri</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* 4. Identitas Pegawai Card */}
+            <View style={s.qrRefEmployeeCard}>
+              <View style={s.qrRefEmployeeHeader}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <MaterialCommunityIcons name="account-badge-outline" size={17} color="#065F46" />
+                  <Text style={s.qrRefEmployeeHeaderTitle}>Identitas Pegawai</Text>
+                </View>
+                <View style={s.scannedCountBadge}>
+                  <Text style={s.scannedCountText}>1 Pegawai</Text>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => setActiveMode('mandiri')}
+                style={s.qrRefEmployeeBody}
+              >
+                <View style={s.qrRefEmpAvatarWrap}>
+                  <Image source={teacherAvatar} style={s.qrRefEmpAvatarImg} resizeMode="cover" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.qrRefEmpName} numberOfLines={1}>{teacherName}</Text>
+                  <Text style={s.qrRefEmpMeta}>NIY : {user?.employee?.niy || user?.niy || teacherNip}</Text>
+                  <Text style={s.qrRefEmpRole} numberOfLines={1}>{teacherRole}</Text>
+                </View>
+                <MaterialCommunityIcons name="chevron-right" size={20} color="#94A3B8" />
+              </TouchableOpacity>
+            </View>
+
+            {/* 5. Bottom Security Notice */}
+            <View style={s.qrRefSecurityBox}>
+              <View style={s.qrRefSecurityIconWrap}>
+                <MaterialCommunityIcons name="shield-check" size={18} color="#059669" />
+              </View>
+              <Text style={s.qrRefSecurityText}>
+                QR Code ini bersifat aman dan hanya dapat digunakan untuk presensi di lingkungan {teacherUnit || 'sekolah'}.
+              </Text>
             </View>
           </ScrollView>
         )}
@@ -3608,9 +4008,33 @@ export default function TeacherQrAttendanceHub({
       {/* ======================================================= */}
       {/* MODAL: KONFIRMASI SIMPAN PRESENSI KBM (Screen 9)        */}
       {/* ======================================================= */}
-      {showKonfirmasiModal && (
-        <TouchableOpacity activeOpacity={1} style={s.sheetBackdrop} onPress={() => setShowKonfirmasiModal(false)}>
-          <TouchableOpacity activeOpacity={1} style={s.konfirmasiModal} onPress={() => {}}>
+      <Modal
+        visible={showKonfirmasiModal}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setShowKonfirmasiModal(false)}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingHorizontal: 18,
+            paddingVertical: 28,
+          }}
+          onPress={() => setShowKonfirmasiModal(false)}
+        >
+          <Pressable
+            style={[s.konfirmasiModal, { width: '100%', maxWidth: 420, maxHeight: '88%' }]}
+            onPress={() => {}}
+          >
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ alignItems: 'center' }}
+            >
             <View style={s.konfirmasiIconWrap}>
               <LinearGradient colors={['#059669', '#10B981']} style={s.konfirmasiIconBg}>
                 <MaterialCommunityIcons name="content-save-check" size={30} color="#FFFFFF" />
@@ -3714,9 +4138,10 @@ export default function TeacherQrAttendanceHub({
                 </LinearGradient>
               </TouchableOpacity>
             </View>
-          </TouchableOpacity>
-        </TouchableOpacity>
-      )}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* ── MODAL FORM PENGAJUAN IZIN / SAKIT / DINAS LUAR (MANDIRI) ── */}
       <Modal
@@ -3817,8 +4242,23 @@ export default function TeacherQrAttendanceHub({
           type={feedbackModal.type}
           title={feedbackModal.title}
           message={feedbackModal.message}
-          onConfirm={() => setFeedbackModal(null)}
-          onClose={() => setFeedbackModal(null)}
+          confirmText={feedbackModal.actionLabel}
+          onConfirm={() => {
+            if (feedbackModal.onConfirm) {
+              feedbackModal.onConfirm();
+            } else {
+              setFeedbackModal(null);
+            }
+            setIsScanningLocked(false);
+          }}
+          onClose={() => {
+            if (feedbackModal.onClose) {
+              feedbackModal.onClose();
+            } else {
+              setFeedbackModal(null);
+            }
+            setIsScanningLocked(false);
+          }}
         />
       )}
 
@@ -3841,13 +4281,14 @@ export default function TeacherQrAttendanceHub({
 const s = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#065F46',
+    backgroundColor: '#ECFDF5',
   },
 
   // ── HEADER ──
   headerGradient: {
     paddingHorizontal: 16,
-    paddingBottom: 0,
+    paddingBottom: 6,
+    backgroundColor: 'transparent',
   },
   headerRow: {
     flexDirection: 'row',
@@ -3859,7 +4300,9 @@ const s = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.88)',
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -3869,15 +4312,15 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
   },
   headerTitle: {
-    color: '#FFFFFF',
+    color: '#064E3B',
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 0.2,
   },
   headerSubtitle: {
-    color: '#D1FAE5',
+    color: '#047857',
     fontSize: 11,
-    fontWeight: '500',
+    fontWeight: '600',
     marginTop: 1,
   },
   bellBadge: {
@@ -3895,10 +4338,12 @@ const s = StyleSheet.create({
   // ── SWITCHER ──
   switcherWrap: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.88)',
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
     borderRadius: 14,
     padding: 3,
-    marginBottom: 10,
+    marginBottom: 6,
   },
   switcherTab: {
     flex: 1,
@@ -3910,16 +4355,16 @@ const s = StyleSheet.create({
     gap: 5,
   },
   switcherTabActive: {
-    backgroundColor: '#065F46',
-    shadowColor: '#000',
-    shadowOpacity: 0.18,
+    backgroundColor: '#059669',
+    shadowColor: '#059669',
+    shadowOpacity: 0.2,
     shadowRadius: 6,
     elevation: 3,
   },
   switcherTabText: {
     fontSize: 11,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
+    fontWeight: '700',
+    color: '#047857',
   },
   switcherTabTextActive: {
     color: '#FFFFFF',
@@ -3929,10 +4374,639 @@ const s = StyleSheet.create({
   // ── BODY ──
   body: {
     flex: 1,
-    backgroundColor: '#F1F5F9',
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    backgroundColor: 'transparent',
     overflow: 'hidden',
+  },
+  topFoliageWrapper: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 360,
+  },
+  topFoliageBgImage: {
+    width: '100%',
+    height: '100%',
+    opacity: 0.68,
+  },
+  kbmCleanCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    shadowColor: '#064E3B',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  kbmCleanTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  kbmCleanCol: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  kbmCleanIconBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: '#ECFDF5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kbmCleanMiniIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    backgroundColor: '#ECFDF5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kbmCleanLabel: {
+    fontSize: 10,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  kbmCleanValue: {
+    fontSize: 12,
+    color: '#0F172A',
+    fontWeight: '800',
+  },
+  kbmCleanDivider: {
+    height: 1,
+    backgroundColor: '#F1F5F9',
+    marginVertical: 10,
+  },
+  kbmCleanBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  kbmCleanMetaItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  kbmCleanVertDivider: {
+    width: 1,
+    height: 26,
+    backgroundColor: '#E2E8F0',
+  },
+  kbmSearchFilterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 10,
+  },
+  kbmFilterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 42,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  kbmFilterBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  kbmSlimActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  kbmSlimPillGreen: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  kbmSlimPillGreenText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#059669',
+  },
+  kbmSlimPillPrimary: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#059669',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  kbmSlimPillPrimaryText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  kbmSlimPillMuted: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  kbmSlimPillMutedText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  rosterContainerCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  rosterRowWrap: {
+    paddingVertical: 11,
+  },
+  rosterRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  rosterRowMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  rosterIdxCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rosterIdxText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#475569',
+  },
+  rosterAvatarImg: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#ECFDF5',
+  },
+  rosterStudentName: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  rosterStudentNis: {
+    fontSize: 10.5,
+    color: '#64748B',
+    marginTop: 1,
+  },
+  rosterPillsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  rosterStatusPill: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 7,
+    paddingVertical: 5,
+    borderRadius: 9,
+    borderWidth: 1,
+    minWidth: 38,
+  },
+  rosterStatusPillText: {
+    fontSize: 9,
+    fontWeight: '800',
+    marginTop: 1,
+  },
+  kbmBottomDock: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    backgroundColor: 'rgba(255,255,255,0.96)',
+    borderTopWidth: 1,
+    borderTopColor: '#D1FAE5',
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 10,
+  },
+  kbmSummaryStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    marginBottom: 8,
+  },
+  kbmSummaryItem: {
+    alignItems: 'center',
+  },
+  kbmSummaryLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  kbmSummaryVal: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  scanCamBottomPill: {
+    position: 'absolute',
+    bottom: 14,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+  },
+  scanCamBottomPillText: {
+    color: '#FFFFFF',
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  scanResultBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 12,
+  },
+  scanResultBannerError: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+  },
+  scanResultIconCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#059669',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scanResultTitle: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#065F46',
+  },
+  scanResultSub: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#047857',
+    marginTop: 1,
+  },
+  scanHadirPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    marginRight: 8,
+  },
+  scanHadirPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#059669',
+  },
+  scanBottomSummaryCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    padding: 12,
+    marginTop: 10,
+    gap: 10,
+    shadowColor: '#064E3B',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  scanBottomSummaryCol: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  scanTotalHadirBig: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#059669',
+  },
+  scanSyncTitle: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  scanSyncSub: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    color: '#64748B',
+    marginTop: 1,
+  },
+  qrRefInfoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  qrRefInfoIconCircle: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#059669',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qrRefInfoText: {
+    flex: 1,
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#065F46',
+    lineHeight: 16,
+  },
+  qrRefCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    marginBottom: 12,
+    shadowColor: '#064E3B',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  qrRefCardTop: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  qrRefCardBrandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  qrRefBrandIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qrRefUnitText: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '800',
+    lineHeight: 18,
+  },
+  qrRefMottoText: {
+    color: '#ECFDF5',
+    fontSize: 10.5,
+    fontStyle: 'italic',
+    fontWeight: '600',
+    textAlign: 'right',
+    lineHeight: 14,
+  },
+  qrRefCenterWrap: {
+    alignItems: 'center',
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+  },
+  qrRefCodeFrame: {
+    width: 214,
+    height: 214,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    marginBottom: 14,
+  },
+  qrRefCodeImg: {
+    width: 184,
+    height: 184,
+  },
+  qrRefCorner: {
+    position: 'absolute',
+    width: 24,
+    height: 24,
+    borderColor: '#059669',
+    borderWidth: 3,
+  },
+  qrRefCornerTL: { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0, borderTopLeftRadius: 12 },
+  qrRefCornerTR: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0, borderTopRightRadius: 12 },
+  qrRefCornerBL: { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0, borderBottomLeftRadius: 12 },
+  qrRefCornerBR: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0, borderBottomRightRadius: 12 },
+  qrRefActivePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#059669',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
+    marginBottom: 12,
+  },
+  qrRefActivePillText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  qrRefTimerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  qrRefTimerLabel: {
+    fontSize: 10.5,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  qrRefTimerVal: {
+    fontSize: 12.5,
+    color: '#0F172A',
+    fontWeight: '800',
+  },
+  qrRefActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  qrRefBtnOutline: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#A7F3D0',
+    borderRadius: 14,
+    paddingVertical: 12,
+  },
+  qrRefBtnOutlineText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#059669',
+  },
+  qrRefBtnSolid: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#059669',
+    borderRadius: 14,
+    paddingVertical: 12,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  qrRefBtnSolidText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  qrRefEmployeeCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    padding: 14,
+    marginBottom: 12,
+  },
+  qrRefEmployeeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+    marginBottom: 10,
+  },
+  qrRefEmployeeHeaderTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  qrRefEmployeeBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  qrRefEmpAvatarWrap: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1.5,
+    borderColor: '#A7F3D0',
+    overflow: 'hidden',
+  },
+  qrRefEmpAvatarImg: {
+    width: '100%',
+    height: '100%',
+  },
+  qrRefEmpName: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  qrRefEmpMeta: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#64748B',
+    marginTop: 2,
+  },
+  qrRefEmpRole: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#047857',
+    marginTop: 1,
+  },
+  qrRefSecurityBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: 'rgba(236, 253, 245, 0.9)',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+  },
+  qrRefSecurityIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: '#D1FAE5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qrRefSecurityText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#065F46',
+    lineHeight: 16,
   },
   scrollContent: {
     padding: 14,
@@ -5343,27 +6417,30 @@ const s = StyleSheet.create({
   rekapEmptyText: { fontSize: 12, color: '#94A3B8' },
   rekapBottomBar: {
     position: 'absolute',
-    left: 0,
-    right: 0,
+    left: 14,
+    right: 14,
     flexDirection: 'row',
-    gap: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
     paddingHorizontal: 14,
-    paddingVertical: 14,
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
+    paddingVertical: 12,
+    backgroundColor: 'rgba(255,255,255,0.97)',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    shadowColor: '#064E3B',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
     elevation: 6,
   },
   ubahPresensiBtn: {
     flex: 1,
-    flexDirection: 'row',
+    height: 50,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 13,
-    borderRadius: 14,
+    borderRadius: 18,
     borderWidth: 1.5,
     borderColor: '#A7F3D0',
     backgroundColor: '#ECFDF5',
@@ -5374,15 +6451,15 @@ const s = StyleSheet.create({
     color: '#059669',
   },
   simpanSelesaiBtn: {
-    flex: 1.4,
-    borderRadius: 14,
+    flex: 1,
+    height: 50,
+    borderRadius: 18,
     overflow: 'hidden',
   },
   simpanSelesaiBtnGradient: {
-    flexDirection: 'row',
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 13,
   },
   simpanSelesaiBtnText: {
     fontSize: 13,
@@ -5608,10 +6685,8 @@ const s = StyleSheet.create({
   // ── KONFIRMASI MODAL ──
   konfirmasiModal: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderRadius: 24,
     padding: 24,
-    paddingBottom: 36,
     alignItems: 'center',
     shadowColor: '#000',
     shadowOpacity: 0.18,

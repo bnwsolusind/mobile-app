@@ -295,6 +295,15 @@ export default function ExamGridsScreen({ route }: any) {
   // ── Sticky header bersama (StudentStickyHeader, sama dengan Tugas/Jadwal/Materi/Nilai) ──
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? 24 : 0);
   const { scrollY, handleMainScroll } = useStickyScroll();
+  const stickyBackdropOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [240, 330],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [scrollY],
+  );
   const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
 
   const handleBack = () => {
@@ -1376,6 +1385,9 @@ export default function ExamGridsScreen({ route }: any) {
         <Animated.ScrollView
           style={styles.screen}
           contentContainerStyle={[styles.cleanMainScrollContent, { paddingBottom: isTeacherOnly ? Math.max(bottomInset + 140, 160) : Math.max(bottomInset + 72, 94) }]}
+          stickyHeaderIndices={[1]}
+          onScroll={handleMainScroll}
+          scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -1532,7 +1544,19 @@ export default function ExamGridsScreen({ route }: any) {
                   </View>
                 </View>
               </View>
+            </View>
+          </View>
 
+              {/* Sticky Filter Pills & Search */}
+              <View style={styles.stickyExamGridHeaderShell}>
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.stickyExamGridBackdrop,
+                    { opacity: stickyBackdropOpacity },
+                  ]}
+                />
+                <View style={styles.stickyExamGridHeaderCard}>
               {/* Filter Pills Row Jenis Ujian (Semua, UH, PTS, PAS, dll. 100% Dinamis) */}
               <ScrollView
                 horizontal
@@ -1622,7 +1646,10 @@ export default function ExamGridsScreen({ route }: any) {
                   </TouchableOpacity>
                 </View>
               )}
+                </View>
+              </View>
 
+            <View style={styles.stickyExamGridContentWrapper}>
               {/* ══════════════════════════════════════════════════════════════
                   SECTION: DAFTAR KISI-KISI UJIAN (100% REAL DATABASE)
                  ══════════════════════════════════════════════════════════════ */}
@@ -1902,7 +1929,6 @@ export default function ExamGridsScreen({ route }: any) {
                   })}
                 </View>
               )}
-            </View>
           </View>
         </Animated.ScrollView>
 
@@ -3432,13 +3458,43 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#475569',
   },
+  stickyExamGridHeaderShell: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 10,
+    zIndex: 20,
+  },
+  stickyExamGridBackdrop: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: '#F0FDF4',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(182, 246, 217, 0.75)',
+  },
+  stickyExamGridHeaderCard: {
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    padding: 10,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  stickyExamGridContentWrapper: {
+    paddingHorizontal: 16,
+    minHeight: 480,
+    paddingTop: 4,
+  },
   searchContainerModern: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
     paddingHorizontal: 12,
     height: 46,
     marginBottom: 10,

@@ -68,6 +68,7 @@ export default function LoginScreen() {
   const [qrModalVisible, setQrModalVisible] = useState(false);
   const [manualCode, setManualCode] = useState('');
   const [loginLogoIdx, setLoginLogoIdx] = useState(0);
+  const qrScanLockRef = useRef(false);
 
   // Smooth entrance transition for login form
   const formSlideAnim = useRef(new Animated.Value(0)).current;
@@ -116,6 +117,107 @@ export default function LoginScreen() {
     void checkBiometrics();
   }, []);
 
+  const applyAuthResponse = async (
+    response: any,
+    options?: {
+      identifierForBiometric?: string;
+      saveBiometric?: boolean;
+      existingBiometricToken?: string;
+    }
+  ) => {
+    const user = response?.user?.data ?? response?.user ?? null;
+    const roles = roleNames(user?.roles ?? response?.roles);
+    const permissions = roleNames(user?.permissions ?? response?.permissions);
+
+    const sessionData = {
+      token: response?.token,
+      user,
+      roles,
+      permissions,
+      portal: response?.portal ?? response?.default_portal,
+      scope: user?.scope ?? response?.scope,
+    };
+
+    setSession(sessionData);
+
+    // Save or refresh biometric session without blocking login
+    if (response?.token && (options?.saveBiometric || options?.existingBiometricToken)) {
+      void (async () => {
+        let biometricToken = options?.existingBiometricToken;
+        if (options?.saveBiometric) {
+          try {
+            const bioRes = await mobileApiService.createBiometricToken();
+            if (bioRes?.biometric_token) {
+              biometricToken = bioRes.biometric_token;
+            }
+          } catch {
+            // Fallback: keep session metadata even if biometric token endpoint is unavailable
+          }
+        }
+        const savedPayload = {
+          identifier:
+            options?.identifierForBiometric ||
+            user?.email ||
+            user?.username ||
+            user?.nip ||
+            '',
+          ...sessionData,
+          biometricToken,
+        };
+        await biometricService.saveSession(savedPayload);
+        setStoredBiometric({ ...savedPayload, timestamp: Date.now() });
+      })();
+    }
+
+    // Verify Sanctum token with /api/auth/profile immediately after login
+    try {
+      const meProfile = await mobileApiService.getProfile();
+      useAuthStore.getState().syncServerProfile(meProfile);
+    } catch {
+      // Fallback to initial login session if /profile fetch fails concurrently
+    }
+  };
+
+  const performPasswordLogin = async (loginIdentifier: string, loginPassword: string) => {
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await mobileApiService.login(loginIdentifier.trim(), loginPassword);
+      await applyAuthResponse(response, {
+        identifierForBiometric: loginIdentifier.trim(),
+        saveBiometric: rememberMe,
+      });
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, 'Identitas atau kata sandi tidak sesuai.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const completeQrLogin = async (qrToken: string) => {
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await mobileApiService.loginEmployeeQr(qrToken);
+      const user = response?.user?.data ?? response?.user ?? null;
+      await applyAuthResponse(response, {
+        identifierForBiometric: user?.email || user?.nip || user?.username || qrToken,
+        saveBiometric: rememberMe,
+      });
+    } catch (requestError) {
+      setError(
+        getApiErrorMessage(
+          requestError,
+          'QR Code tidak valid atau belum terdaftar sebagai kartu login pegawai.'
+        )
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleBiometricLogin = async () => {
     if (!storedBiometric) {
       setFeedbackModal({
@@ -135,39 +237,80 @@ export default function LoginScreen() {
         `Masuk sebagai ${storedBiometric.user?.name || storedBiometric.identifier}`
       );
 
-      if (authResult.success) {
-        setSession({
-          token: storedBiometric.token,
-          user: storedBiometric.user,
-          roles: storedBiometric.roles,
-          permissions: storedBiometric.permissions,
-          portal: storedBiometric.portal,
-          scope: storedBiometric.scope as any,
-        });
-
-        // Sync with server profile to ensure session is still valid
-        try {
-          const meProfile = await mobileApiService.getProfile();
-          useAuthStore.getState().syncServerProfile(meProfile);
-        } catch {
-          // Fallback to cached biometric session
+      if (!authResult.success) {
+        if (authResult.message) {
+          setError(authResult.message);
         }
-      } else if (authResult.message) {
-        setError(authResult.message);
+        return;
       }
-    } catch {
-      setError('Verifikasi biometrik gagal atau dibatalkan.');
+
+      if (storedBiometric.biometricToken) {
+        const response = await mobileApiService.loginBiometric(storedBiometric.biometricToken);
+        await applyAuthResponse(response, {
+          identifierForBiometric: storedBiometric.identifier,
+          existingBiometricToken: storedBiometric.biometricToken,
+        });
+        return;
+      }
+
+      // Legacy fallback: validate stored session token against server before keeping user logged in
+      setSession({
+        token: storedBiometric.token,
+        user: storedBiometric.user,
+        roles: storedBiometric.roles,
+        permissions: storedBiometric.permissions,
+        portal: storedBiometric.portal,
+        scope: storedBiometric.scope as any,
+      });
+
+      const meProfile = await mobileApiService.getProfile();
+      useAuthStore.getState().syncServerProfile(meProfile);
+
+      // Upgrade legacy biometric session with dedicated biometric token
+      try {
+        const bioRes = await mobileApiService.createBiometricToken();
+        if (bioRes?.biometric_token) {
+          const upgraded = {
+            ...storedBiometric,
+            biometricToken: bioRes.biometric_token,
+          };
+          await biometricService.saveSession(upgraded);
+          setStoredBiometric({ ...upgraded, timestamp: Date.now() });
+        }
+      } catch {
+        // Ignore upgrade failure if endpoint unavailable
+      }
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status === 401 || status === 403) {
+        await biometricService.clearSession();
+        setStoredBiometric(null);
+        setError('Sesi biometrik telah kedaluwarsa. Silakan masuk dengan kata sandi untuk mengaktifkan ulang.');
+      } else {
+        setError(getApiErrorMessage(err, 'Verifikasi biometrik gagal atau tidak dapat terhubung ke server.'));
+      }
     } finally {
       setBiometricLoading(false);
     }
   };
 
-  const handleScanSuccess = (scannedData: string) => {
+  const handleScanSuccess = async (scannedData: string) => {
+    if (qrScanLockRef.current) return;
+    qrScanLockRef.current = true;
     setQrModalVisible(false);
-    if (!scannedData || typeof scannedData !== 'string') return;
+
+    if (!scannedData || typeof scannedData !== 'string') {
+      qrScanLockRef.current = false;
+      return;
+    }
+
+    const trimmed = scannedData.trim();
+    if (!trimmed) {
+      qrScanLockRef.current = false;
+      return;
+    }
 
     try {
-      const trimmed = scannedData.trim();
       if (trimmed.startsWith('{')) {
         const parsed = JSON.parse(trimmed);
         if (parsed.token) {
@@ -181,24 +324,34 @@ export default function LoginScreen() {
           });
           return;
         }
+        if (parsed.qr_token) {
+          await completeQrLogin(String(parsed.qr_token));
+          return;
+        }
         if (parsed.identifier || parsed.username || parsed.email) {
-          setIdentifier(parsed.identifier || parsed.username || parsed.email);
+          const parsedIdentifier = String(parsed.identifier || parsed.username || parsed.email).trim();
+          setIdentifier(parsedIdentifier);
           if (parsed.password) {
-            setPassword(parsed.password);
+            const parsedPassword = String(parsed.password);
+            setPassword(parsedPassword);
+            await performPasswordLogin(parsedIdentifier, parsedPassword);
+            return;
           }
+          setFeedbackModal({
+            visible: true,
+            type: 'success',
+            title: 'Kode Berhasil Dipindai',
+            message: `Identitas ${parsedIdentifier} telah dimasukkan. Silakan masukkan kata sandi untuk masuk.`,
+          });
           return;
         }
       }
 
-      setIdentifier(trimmed);
-      setFeedbackModal({
-        visible: true,
-        type: 'success',
-        title: 'Kode Berhasil Dipindai',
-        message: `Kode ID kartu ${trimmed} telah dimasukkan. Silakan masukkan kata sandi untuk masuk.`,
-      });
+      await completeQrLogin(trimmed);
     } catch {
-      setIdentifier(scannedData.trim());
+      await completeQrLogin(trimmed);
+    } finally {
+      qrScanLockRef.current = false;
     }
   };
 
@@ -213,46 +366,7 @@ export default function LoginScreen() {
       return;
     }
 
-    setLoading(true);
-    setError('');
-
-    try {
-      const response = await mobileApiService.login(identifier.trim(), password);
-      const user = response?.user?.data ?? response?.user ?? null;
-      const roles = roleNames(user?.roles ?? response?.roles);
-      const permissions = roleNames(user?.permissions ?? response?.permissions);
-
-      const sessionData = {
-        token: response?.token,
-        user,
-        roles,
-        permissions,
-        portal: response?.portal ?? response?.default_portal,
-        scope: user?.scope ?? response?.scope,
-      };
-
-      setSession(sessionData);
-
-      // Save for subsequent biometric one-touch login
-      if (rememberMe && response?.token) {
-        void biometricService.saveSession({
-          identifier: identifier.trim(),
-          ...sessionData,
-        });
-      }
-
-      // Verify Sanctum token with /api/auth/me immediately after login
-      try {
-        const meProfile = await mobileApiService.getProfile();
-        useAuthStore.getState().syncServerProfile(meProfile);
-      } catch {
-        // Fallback to initial login session if /me profile fetch fails concurrently
-      }
-    } catch (requestError) {
-      setError(getApiErrorMessage(requestError, 'Identitas atau kata sandi tidak sesuai.'));
-    } finally {
-      setLoading(false);
-    }
+    await performPasswordLogin(identifier, password);
   };
 
   const handleForgotPassword = () => {
@@ -504,7 +618,10 @@ export default function LoginScreen() {
             {/* Column 2: Scan QR Code */}
             <TouchableOpacity
               activeOpacity={0.8}
-              onPress={() => setQrModalVisible(true)}
+              onPress={() => {
+                qrScanLockRef.current = false;
+                setQrModalVisible(true);
+              }}
               disabled={loading || biometricLoading}
               style={styles.twoColumnCard}
             >

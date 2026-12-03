@@ -57,12 +57,17 @@ import AssignmentScreen from '../screens/AssignmentScreen';
 import TahfizhScreen from '../screens/TahfizhScreen';
 import GradeScreen from '../screens/GradeScreen';
 import StudentNotesScreen from '../screens/StudentNotesScreen';
+import StudentDisciplineScreen from '../screens/StudentDisciplineScreen';
+import StudentWalletScreen from '../screens/StudentWalletScreen';
 import MutabaahScreen from '../screens/MutabaahScreen';
 import ExamGridsScreen from '../screens/ExamGridsScreen';
 import BankSoalScreen from '../screens/BankSoalScreen';
 import CbtExamsScreen from '../screens/CbtExamsScreen';
+import ForumDiskusiScreen from '../screens/ForumDiskusiScreen';
+import CpTpManagementScreen from '../screens/CpTpManagementScreen';
 import QuranScreen from '../screens/QuranScreen';
 import DoaDzikirScreen from '../screens/DoaDzikirScreen';
+import SurauTvScreen from '../screens/SurauTvScreen';
 import ParentBillsScreen from '../screens/ParentBillsScreen';
 import StaffStudentBillsScreen from '../screens/StaffStudentBillsScreen';
 import StudentAttendanceReportScreen from '../screens/StudentAttendanceReportScreen';
@@ -298,20 +303,13 @@ function ModuleHeader({
                         const isSelected = childIdStr === String(activeChildId);
                         const shortName = (child.name || child.full_name || 'Ananda').split(' ')[0];
                         const childGate = gatesByStudent[childIdStr] || child?.portal_gate || null;
-                        const routeName = String(route?.name || 'Jadwal');
-                        const isChildLocked =
-                          !isGateExemptRoute(routeName) &&
-                          Boolean(childGate && childGate.allowed === false);
+                        const isChildLocked = false;
 
                         return (
                           <TouchableOpacity
                             key={childIdStr}
                             activeOpacity={0.75}
                             onPress={() => {
-                              if (isChildLocked) {
-                                checkPortalGateAccess(routeName, childIdStr, childGate, navigation);
-                                return;
-                              }
                               setActiveChildId(childIdStr);
                               try {
                                 navigation?.setParams?.({
@@ -640,16 +638,23 @@ export default function BottomTabs() {
       } catch {}
     };
 
-    // 1. Initial sync
+    // 1. Initial sync + global presence heartbeat (all mobile roles: orang tua, guru, sekolah, yayasan)
     syncUnreadCount();
+    mobileApiService.updateChatPresence('online').catch(() => {});
 
     // 2. Periodic polling every 8s while user is logged in
     const intervalId = setInterval(syncUnreadCount, 8000);
+    const presenceIntervalId = setInterval(() => {
+      mobileApiService.updateChatPresence('online').catch(() => {});
+    }, 60000);
 
-    // 3. Re-sync whenever app comes to foreground
+    // 3. Re-sync whenever app comes to foreground / goes to background
     const appStateSub = AppState.addEventListener('change', (nextAppState) => {
       if (nextAppState === 'active') {
         syncUnreadCount();
+        mobileApiService.updateChatPresence('online').catch(() => {});
+      } else if (nextAppState === 'background' || nextAppState === 'inactive') {
+        mobileApiService.updateChatPresence('offline').catch(() => {});
       }
     });
 
@@ -661,6 +666,8 @@ export default function BottomTabs() {
     return () => {
       isMounted = false;
       clearInterval(intervalId);
+      clearInterval(presenceIntervalId);
+      mobileApiService.updateChatPresence('offline').catch(() => {});
       appStateSub.remove();
       inAppUnsub();
     };
@@ -967,6 +974,15 @@ export default function BottomTabs() {
           }}
         />
         <Tab.Screen
+          name="SurauTv"
+          component={SurauTvScreen}
+          options={{
+            headerShown: false,
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' as const },
+          }}
+        />
+        <Tab.Screen
           name="Tugas"
           component={AssignmentScreen}
           options={{
@@ -1005,6 +1021,24 @@ export default function BottomTabs() {
         <Tab.Screen
           name="Komentar"
           component={StudentNotesScreen}
+          options={{
+            headerShown: false,
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' as const },
+          }}
+        />
+        <Tab.Screen
+          name="StudentDiscipline"
+          component={StudentDisciplineScreen}
+          options={{
+            headerShown: false,
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' as const },
+          }}
+        />
+        <Tab.Screen
+          name="StudentWallet"
+          component={StudentWalletScreen}
           options={{
             headerShown: false,
             tabBarButton: () => null,
@@ -1056,6 +1090,24 @@ export default function BottomTabs() {
         <Tab.Screen
           name="CbtExams"
           component={CbtExamsScreen}
+          options={{
+            headerShown: false,
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' as const },
+          }}
+        />
+        <Tab.Screen
+          name="ForumDiskusi"
+          component={ForumDiskusiScreen}
+          options={{
+            headerShown: false,
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' as const },
+          }}
+        />
+        <Tab.Screen
+          name="CpTpManagement"
+          component={CpTpManagementScreen}
           options={{
             headerShown: false,
             tabBarButton: () => null,

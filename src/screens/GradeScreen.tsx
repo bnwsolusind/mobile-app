@@ -316,6 +316,15 @@ export default function GradeScreen({ route }: any) {
   // ── Sticky header bersama (StudentStickyHeader, sama dengan Tugas/Jadwal/Materi) ──
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? 24 : 0);
   const { scrollY, handleMainScroll } = useStickyScroll();
+  const stickyBackdropOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [240, 330],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [scrollY],
+  );
   const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
 
   // Mockup View Mode: 'overview' (Screen 1) | 'detail' (Screen 2)
@@ -1717,26 +1726,50 @@ export default function GradeScreen({ route }: any) {
         </TouchableOpacity>
       </View>
 
-      <ScrollView
+      <Animated.ScrollView
         style={styles.screen}
-        contentContainerStyle={[styles.cleanMainScrollContent, { paddingBottom: Math.max(bottomInset + 72, 94) }]}
+        contentContainerStyle={[styles.cleanMainScrollContent, { paddingBottom: Math.max(bottomInset + 100, 116) }]}
+        stickyHeaderIndices={[1]}
+        scrollEventThrottle={16}
+        onScroll={handleMainScroll}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#18A165']} />}
       >
         <View style={styles.cleanScrollInner}>
           {/* 1. STUDENT PROFILE SECTION (TERBUKA, INDAH, DENGAN TOMBOL GANTI SISWA AKTIF) */}
           <View style={styles.studentProfileRow}>
-            {/* Circular Avatar dengan mint ring */}
+            {/* Circular Avatar dengan mint ring + switcher icon */}
             <TouchableOpacity
               activeOpacity={children && children.length > 1 ? 0.75 : 1}
               onPress={children && children.length > 1 ? () => setShowChildSelectorModal(true) : undefined}
-              style={styles.studentAvatarRing}
+              style={{ position: 'relative' }}
             >
-              <Image
-                source={studentAvatarSource}
-                style={styles.studentAvatarImg}
-                resizeMode="cover"
-              />
+              <View style={styles.studentAvatarRing}>
+                <Image
+                  source={studentAvatarSource}
+                  style={styles.studentAvatarImg}
+                  resizeMode="cover"
+                />
+              </View>
+              {children && children.length > 1 && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    right: -2,
+                    bottom: -2,
+                    width: 22,
+                    height: 22,
+                    borderRadius: 11,
+                    backgroundColor: '#059669',
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <MaterialCommunityIcons name="swap-horizontal" size={13} color="#FFFFFF" />
+                </View>
+              )}
             </TouchableOpacity>
 
             {/* Profile Info */}
@@ -1761,28 +1794,16 @@ export default function GradeScreen({ route }: any) {
                 </View>
               ) : null}
 
-              {/* Baris 3: Kelas Siswa tepat di bawah Unit Pendidikan */}
-              {studentClass ? (
-                <View style={styles.studentMetaRow}>
-                  <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
-                  <Text numberOfLines={1} style={styles.studentProfileClassText}>
-                    {studentClass}
-                  </Text>
-                </View>
-              ) : null}
-
-              {/* Baris Aksi: Tombol Ganti Siswa + Lencana Status Kehadiran di Sebelahnya */}
-              <View style={styles.studentActionBadgeRow}>
-                {children && children.length > 1 && (
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setShowChildSelectorModal(true)}
-                    style={styles.parentGantiAnakBtn}
-                  >
-                    <Text style={styles.parentGantiAnakBtnText}>Ganti Siswa</Text>
-                    <MaterialCommunityIcons name="chevron-down" size={15} color="#FFFFFF" />
-                  </TouchableOpacity>
-                )}
+              {/* Baris 3: Kelas Siswa + Lencana Status Kehadiran di Sebelahnya */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                {studentClass ? (
+                  <View style={styles.studentMetaRow}>
+                    <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
+                    <Text numberOfLines={1} style={styles.studentProfileClassText}>
+                      {studentClass}
+                    </Text>
+                  </View>
+                ) : null}
 
                 <View
                   style={[
@@ -1807,24 +1828,21 @@ export default function GradeScreen({ route }: any) {
           {/* Badan Halaman Konten */}
           <View style={styles.bodyContentWrapper}>
 
-            {/* 2. RINGKASAN HASIL BELAJAR (4 KARTU KPI INTERAKTIF - Identik MaterialScreen) */}
+            {/* 2. RINGKASAN HASIL BELAJAR (4 KARTU KPI INTERAKTIF) */}
             <View style={styles.emeraldSummaryContainer}>
               <LinearGradient
-                colors={['#ECFDF5', '#F0FDF4']}
+                colors={['#059669', '#0D9488', '#047857']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.summaryHeaderContainerBanner}
               >
                 <View style={styles.summaryTitleRow}>
-                  <LinearGradient
-                    colors={['#059669', '#047857']}
-                    style={styles.sectionIconBadgeModern}
-                  >
-                    <MaterialCommunityIcons name="school-outline" size={18} color="#FFFFFF" />
-                  </LinearGradient>
+                  <View style={styles.summaryHeaderIconBoxGlass}>
+                    <MaterialCommunityIcons name="medal-outline" size={20} color="#FFFFFF" />
+                  </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.sectionTitleBold}>Ringkasan Hasil Belajar</Text>
-                    <Text style={styles.summarySubtitleText}>
+                    <Text style={styles.sectionTitleBoldWhite}>Ringkasan Hasil Belajar</Text>
+                    <Text numberOfLines={2} style={styles.summarySubtitleTextWhite}>
                       {activeStudentName
                         ? `Capaian kompetensi Ananda ${activeStudentName}`
                         : 'Rangkuman nilai & capaian kompetensi santri'}
@@ -1836,13 +1854,13 @@ export default function GradeScreen({ route }: any) {
                     style={styles.summaryCountPill}
                   >
                     <Text style={styles.summaryCountPillText}>
-                      {selectedSemester ? `${selectedSemester.semester} ${selectedSemester.year}` : 'Ganjil 2026/2027'} ▾
+                      {selectedSemester ? `${selectedSemester.semester} ${selectedSemester.year}` : 'Pilih Semester'} ▾
                     </Text>
                   </TouchableOpacity>
                 </View>
               </LinearGradient>
 
-              {/* 4 KPI Cards (2 Baris x 2 Kolom) */}
+              {/* 4 KPI Cards (2 Baris x 2 Kolom - Horizontal Icon + Text Layout) */}
               <View style={styles.kpiContainer}>
                 <View style={styles.kpiRow}>
                   {/* CARD 1: RATA-RATA NILAI (EMERALD) */}
@@ -1858,16 +1876,18 @@ export default function GradeScreen({ route }: any) {
                       academicFilter === 'all' && styles.kpiCardActiveRing,
                     ]}
                   >
-                    <View style={styles.kpiTop}>
-                      <Text style={[styles.kpiLabel, { color: '#047857' }]}>Rata-Rata</Text>
-                      <MaterialCommunityIcons name="chart-line" size={16} color="#059669" />
+                    <View style={[styles.kpiIconBox, { backgroundColor: '#DCFCE7' }]}>
+                      <MaterialCommunityIcons name="trending-up" size={20} color="#059669" />
                     </View>
-                    <Text style={[styles.kpiValue, { color: '#065F46' }]}>
-                      {academicAverage != null ? academicAverage : (scoreText(payload.summary?.average_score) || '-')}
-                    </Text>
-                    <Text style={[styles.kpiSub, { color: '#047857' }]}>
-                      Predikat: {academicPredicate}
-                    </Text>
+                    <View style={styles.kpiTextCol}>
+                      <Text numberOfLines={1} style={[styles.kpiLabel, { color: '#065F46' }]}>Rata-Rata</Text>
+                      <Text numberOfLines={1} style={[styles.kpiValue, { color: '#064E3B' }]}>
+                        {academicAverage != null ? academicAverage : (scoreText(payload.summary?.average_score) || '-')}
+                      </Text>
+                      <Text numberOfLines={1} style={[styles.kpiSub, { color: '#047857' }]}>
+                        Predikat : {academicPredicate}
+                      </Text>
+                    </View>
                   </TouchableOpacity>
 
                   {/* CARD 2: NILAI TERTINGGI (AMBER) */}
@@ -1883,16 +1903,18 @@ export default function GradeScreen({ route }: any) {
                       academicFilter === 'high' && styles.kpiCardActiveRing,
                     ]}
                   >
-                    <View style={styles.kpiTop}>
-                      <Text style={[styles.kpiLabel, { color: '#D97706' }]}>Tertinggi</Text>
-                      <MaterialCommunityIcons name="trophy-outline" size={16} color="#D97706" />
+                    <View style={[styles.kpiIconBox, { backgroundColor: '#FEF3C7' }]}>
+                      <MaterialCommunityIcons name="trophy" size={20} color="#D97706" />
                     </View>
-                    <Text style={[styles.kpiValue, { color: '#92400E' }]}>
-                      {payload.summary?.highest_score != null
-                        ? scoreText(payload.summary.highest_score)
-                        : (academicSubjects.length > 0 ? Math.max(...academicSubjects.map(s => s.score)) : '-')}
-                    </Text>
-                    <Text style={[styles.kpiSub, { color: '#B45309' }]}>Skor Maksimal</Text>
+                    <View style={styles.kpiTextCol}>
+                      <Text numberOfLines={1} style={[styles.kpiLabel, { color: '#92400E' }]}>Tertinggi</Text>
+                      <Text numberOfLines={1} style={[styles.kpiValue, { color: '#78350F' }]}>
+                        {payload.summary?.highest_score != null
+                          ? scoreText(payload.summary.highest_score)
+                          : (academicSubjects.length > 0 ? Math.max(...academicSubjects.map(s => s.score)) : '-')}
+                      </Text>
+                      <Text numberOfLines={1} style={[styles.kpiSub, { color: '#B45309' }]}>Skor Maksimal</Text>
+                    </View>
                   </TouchableOpacity>
                 </View>
 
@@ -1909,16 +1931,18 @@ export default function GradeScreen({ route }: any) {
                       styles.kpiCardSky,
                     ]}
                   >
-                    <View style={styles.kpiTop}>
-                      <Text style={[styles.kpiLabel, { color: '#0284C7' }]}>Tuntas</Text>
-                      <MaterialCommunityIcons name="check-decagram-outline" size={16} color="#0284C7" />
+                    <View style={[styles.kpiIconBox, { backgroundColor: '#DBEAFE' }]}>
+                      <MaterialCommunityIcons name="book-check" size={20} color="#0284C7" />
                     </View>
-                    <Text style={[styles.kpiValue, { color: '#0369A1' }]}>
-                      {payload.summary?.passed_subjects != null
-                        ? payload.summary.passed_subjects
-                        : academicSubjects.filter(s => s.score >= (s.kkm || 75)).length} Mapel
-                    </Text>
-                    <Text style={[styles.kpiSub, { color: '#0284C7' }]}>Di Atas KKM</Text>
+                    <View style={styles.kpiTextCol}>
+                      <Text numberOfLines={1} style={[styles.kpiLabel, { color: '#0369A1' }]}>Tuntas</Text>
+                      <Text numberOfLines={1} style={[styles.kpiValue, { color: '#0C4A6E' }]}>
+                        {payload.summary?.passed_subjects != null
+                          ? payload.summary.passed_subjects
+                          : academicSubjects.filter(s => s.score >= (s.kkm || 75)).length} Mapel
+                      </Text>
+                      <Text numberOfLines={1} style={[styles.kpiSub, { color: '#0284C7' }]}>Di Atas KKM</Text>
+                    </View>
                   </TouchableOpacity>
 
                   {/* CARD 4: PERLU REMEDIAL (ROSE) */}
@@ -1934,23 +1958,36 @@ export default function GradeScreen({ route }: any) {
                       academicFilter === 'remedial' && styles.kpiCardActiveRing,
                     ]}
                   >
-                    <View style={styles.kpiTop}>
-                      <Text style={[styles.kpiLabel, { color: '#E11D48' }]}>Remedial</Text>
-                      <MaterialCommunityIcons name="book-refresh-outline" size={16} color="#E11D48" />
+                    <View style={[styles.kpiIconBox, { backgroundColor: '#FFE4E6' }]}>
+                      <MaterialCommunityIcons name="close-circle" size={20} color="#E11D48" />
                     </View>
-                    <Text style={[styles.kpiValue, { color: '#9F1239' }]}>
-                      {payload.summary?.remedial_subjects != null
-                        ? payload.summary.remedial_subjects
-                        : academicSubjects.filter(s => s.score < (s.kkm || 75)).length} Mapel
-                    </Text>
-                    <Text style={[styles.kpiSub, { color: '#BE123C' }]}>Perlu Bimbingan</Text>
+                    <View style={styles.kpiTextCol}>
+                      <Text numberOfLines={1} style={[styles.kpiLabel, { color: '#9F1239' }]}>Remedial</Text>
+                      <Text numberOfLines={1} style={[styles.kpiValue, { color: '#881337' }]}>
+                        {payload.summary?.remedial_subjects != null
+                          ? payload.summary.remedial_subjects
+                          : academicSubjects.filter(s => s.score < (s.kkm || 75)).length} Mapel
+                      </Text>
+                      <Text numberOfLines={1} style={[styles.kpiSub, { color: '#BE123C' }]}>Perlu Bimbingan</Text>
+                    </View>
                   </TouchableOpacity>
                 </View>
               </View>
             </View>
+          </View>
+        </View>
 
-            {/* 3. SUB-TAB SWITCHER ([ 📖 Akademik ] [ 📖 Tahfizh ] [ 📋 Mutabaah ]) */}
-            <View style={styles.pillTabsContainer}>
+        {/* 3. STICKY SUB-TAB SWITCHER ([ 📖 Akademik ] [ 📖 Tahfizh ] [ 📋 Mutabaah ]) */}
+        <View style={styles.stickyGradeHeaderShell}>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.stickyGradeBackdrop,
+              { opacity: stickyBackdropOpacity },
+            ]}
+          />
+          <View style={styles.stickyGradeHeaderCard}>
+            <View style={[styles.pillTabsContainer, { marginBottom: 0 }]}>
               {tabs.map((tab) => {
                 const isActive = activeTab === tab.key;
                 return (
@@ -1974,7 +2011,10 @@ export default function GradeScreen({ route }: any) {
                 );
               })}
             </View>
+          </View>
+        </View>
 
+        <View style={styles.stickyGradeContentWrapper}>
             {/* 4. EMERALD DATATABLE OUTER CONTAINER */}
             <View style={styles.materialDatatableContainer}>
               {/* Header Card Banner */}
@@ -2099,9 +2139,8 @@ export default function GradeScreen({ route }: any) {
                 )}
               </View>
             </View>
-          </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
         {/* MODAL KARTU SISWA / QR / MENU / LAPORAN (dibuka dari header & card bodi) */}
         <StudentIdCardModal
@@ -2792,34 +2831,39 @@ const styles = StyleSheet.create({
     backgroundColor: '#059669',
   },
 
-  // ── Emerald Summary Container (Identik MaterialScreen) ──
+  // ── Emerald Summary Container (HeroUI Emerald-Teal Standard) ──
   emeraldSummaryContainer: {
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
-    padding: 14,
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    overflow: 'hidden',
     shadowColor: '#059669',
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
     marginTop: 6,
     marginBottom: 16,
   },
   summaryHeaderContainerBanner: {
-    backgroundColor: '#ECFDF5',
-    borderRadius: 14,
-    borderWidth: 1.2,
-    borderColor: '#A7F3D0',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   summaryTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  summaryHeaderIconBoxGlass: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sectionIconBadgeModern: {
     width: 36,
@@ -2839,19 +2883,36 @@ const styles = StyleSheet.create({
     color: '#064E3B',
     letterSpacing: -0.2,
   },
+  sectionTitleBoldWhite: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: -0.2,
+  },
   summarySubtitleText: {
     fontSize: 11,
     color: '#059669',
     fontWeight: '500',
     marginTop: 1,
   },
+  summarySubtitleTextWhite: {
+    fontSize: 11,
+    color: '#CCFBF1',
+    fontWeight: '600',
+    marginTop: 1.5,
+  },
   summaryCountPill: {
-    backgroundColor: '#D1FAE5',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: 'rgba(255, 255, 255, 0.6)',
+    shadowColor: '#064E3B',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 2,
   },
   summaryCountPillText: {
     fontSize: 10.5,
@@ -2859,23 +2920,39 @@ const styles = StyleSheet.create({
     color: '#065F46',
   },
   kpiContainer: {
-    marginBottom: 2,
-    gap: 8,
+    padding: 12,
+    gap: 10,
   },
   kpiRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
   kpiCard: {
     flex: 1,
-    borderRadius: 14,
-    padding: 10,
-    borderWidth: 1.2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 16,
+    paddingHorizontal: 11,
+    paddingVertical: 11,
+    borderWidth: 1.5,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: { width: 0, height: 1.5 },
     shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  kpiIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  kpiTextCol: {
+    flex: 1,
+    minWidth: 0,
   },
   kpiCardActiveRing: {
     borderWidth: 2,
@@ -2883,7 +2960,7 @@ const styles = StyleSheet.create({
   },
   kpiCardEmerald: {
     backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
+    borderColor: '#B6F6D9',
     shadowColor: '#059669',
   },
   kpiCardAmber: {
@@ -2908,27 +2985,26 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   kpiLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.2,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: -0.1,
   },
   kpiValue: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '900',
+    marginVertical: 1,
   },
   kpiSub: {
-    fontSize: 9.5,
+    fontSize: 10,
     fontWeight: '600',
-    marginTop: 1,
   },
 
-  // ── Datatable Outer Container (Identik MaterialScreen) ──
+  // ── Datatable Outer Container ──
   materialDatatableContainer: {
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
     shadowColor: '#059669',
     shadowOpacity: 0.09,
     shadowRadius: 10,
@@ -2938,9 +3014,9 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   materialDatatableHeader: {
-    backgroundColor: '#F0FDF4',
-    borderBottomWidth: 1.2,
-    borderBottomColor: '#D1FAE5',
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1.5,
+    borderBottomColor: '#ECFDF5',
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
@@ -2977,8 +3053,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#ECFDF5',
-    borderWidth: 1.2,
-    borderColor: '#A7F3D0',
+    borderWidth: 1.5,
+    borderColor: '#B6F6D9',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
@@ -2997,7 +3073,37 @@ const styles = StyleSheet.create({
     padding: 14,
   },
 
-  // Round Cube Tabs ([ 📖 Akademik ] [ 📖 Tahfizh ] [ 📋 Mutabaah ])
+  // Round Pill Tabs ([ 📖 Akademik ] [ 📖 Tahfizh ] [ 📋 Mutabaah ])
+  stickyGradeHeaderShell: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 10,
+    zIndex: 20,
+  },
+  stickyGradeBackdrop: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: '#F0FDF4',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(182, 246, 217, 0.75)',
+  },
+  stickyGradeHeaderCard: {
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    padding: 8,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  stickyGradeContentWrapper: {
+    paddingHorizontal: 16,
+    minHeight: 520,
+    paddingTop: 4,
+  },
   pillTabsContainer: {
     flexDirection: 'row',
     gap: 8,
@@ -3006,19 +3112,19 @@ const styles = StyleSheet.create({
   pillTabBtn: {
     flex: 1,
     height: 44,
-    borderRadius: 14,
+    borderRadius: 999,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.2,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
+    borderWidth: 1.5,
+    borderColor: '#B6F6D9',
+    shadowColor: '#059669',
     shadowOffset: { width: 0, height: 1.5 },
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 2,
-    paddingHorizontal: 4,
+    paddingHorizontal: 6,
   },
   pillTabBtnActive: {
     backgroundColor: '#059669',

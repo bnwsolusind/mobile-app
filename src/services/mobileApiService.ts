@@ -61,6 +61,24 @@ export const mobileApiService = {
     })).data;
   },
 
+  loginEmployeeQr: async (qrToken: string) => {
+    return (await api.post('/auth/login/employee-qr', {
+      qr_token: qrToken.trim(),
+      device_name: 'sims-mobile',
+    })).data;
+  },
+
+  createBiometricToken: async () => {
+    return (await api.post('/auth/biometric/token')).data as { biometric_token: string };
+  },
+
+  loginBiometric: async (biometricToken: string) => {
+    return (await api.post('/auth/login/biometric', {
+      biometric_token: biometricToken.trim(),
+      device_name: 'sims-mobile',
+    })).data;
+  },
+
   logout: async () => (await api.post('/auth/logout')).data,
 
   getNotifications: async (params: ListParams = {}) => (
@@ -74,6 +92,12 @@ export const mobileApiService = {
   ).data,
   markAllNotificationsRead: async (payload?: { child_id?: string }) => (
     await api.post('/notifications/mark-all-read', payload)
+  ).data,
+  registerPushToken: async (token: string, platform = 'android') => (
+    await api.post('/notifications/push-token', { token, platform })
+  ).data,
+  unregisterPushToken: async (token: string) => (
+    await api.delete('/notifications/push-token', { data: { token } })
   ).data,
 
   getProfile: async () => (await api.get('/auth/profile')).data,
@@ -115,6 +139,18 @@ export const mobileApiService = {
   ).data,
   getPrincipalMonthlyReports: async (params: ListParams = {}) => (
     await api.get('/dashboard-pemantauan/laporan-bulanan', { params })
+  ).data,
+  getUnitReports: async (params: ListParams = {}) => (
+    await api.get('/divisi/revisi-laporan', { params })
+  ).data,
+  createUnitReport: async (payload: Record<string, unknown>) => (
+    await api.post('/divisi/revisi-laporan', payload)
+  ).data,
+  updateUnitReport: async (id: string, payload: Record<string, unknown>) => (
+    await api.put(`/divisi/revisi-laporan/${id}`, payload)
+  ).data,
+  deleteUnitReport: async (id: string) => (
+    await api.delete(`/divisi/revisi-laporan/${id}`)
   ).data,
   getStudentAchievements: async (params: ListParams = {}) => (
     await api.get('/dashboard-pemantauan/rekap-prestasi-siswa', { params })
@@ -300,10 +336,14 @@ export const mobileApiService = {
   getLessonScheduleStudents: async (scheduleId: string | number, params: { date?: string } = {}) => (
     await api.get(`/lesson-attendance/my-schedules/${scheduleId}/students`, { params })
   ).data,
-  startLessonAttendanceSession: async (payload: { schedule_id: string | number; attendance_date?: string }) => (
+  startLessonAttendanceSession: async (payload: {
+    schedule_id: string | number;
+    attendance_date?: string;
+    items?: Array<{ student_id: string | number; status: string; notes?: string }>;
+  }) => (
     await api.post('/lesson-attendance/sessions', payload)
   ).data,
-  identifyStudentCard: async (method: 'qr' | 'rfid', payload: { schedule_id: string | number; identifier: string }) => (
+  identifyStudentCard: async (method: 'qr' | 'rfid', payload: { schedule_id?: string | number; identifier: string }) => (
     await api.post(`/lesson-attendance/identify-card/${method}`, payload)
   ).data,
   scanLessonAttendance: async (sessionId: string | number, method: 'qr' | 'barcode' | 'rfid', payload: { identifier: string }) => (
@@ -311,6 +351,20 @@ export const mobileApiService = {
   ).data,
   submitManualLessonAttendance: async (sessionId: string | number, payload: { student_id: string | number; status: string; notes?: string }) => (
     await api.post(`/lesson-attendance/sessions/${sessionId}/manual-check`, payload)
+  ).data,
+  getKbmLiveStatus: async (params: ListParams = {}) => (
+    await api.get('/lesson-attendance/kbm-live-status', { params })
+  ).data,
+  assignKbmSubstitute: async (
+    scheduleId: string | number,
+    payload: {
+      action: 'substitute' | 'excused';
+      substitute_employee_id?: string | null;
+      attendance_date?: string;
+      substitute_reason?: string;
+    },
+  ) => (
+    await api.post(`/lesson-attendance/schedules/${scheduleId}/assign-substitute`, payload)
   ).data,
 
   // Gate attendance (Absensi Gerbang Masuk & Pulang)
@@ -403,6 +457,13 @@ export const mobileApiService = {
   getTeacherStudents: async (params: ListParams = {}) => (
     await api.get('/teacher/students', { params })
   ).data,
+  getTeacherPendingJournals: async () => (
+    await api.get('/teacher/pending-journals')
+  ).data,
+  saveTeacherSessionJournal: async (
+    sessionId: string,
+    payload: { topic?: string; meeting_notes: string; learning_material?: string | null; islamic_points?: string | null }
+  ) => (await api.post(`/teacher/sessions/${sessionId}/journal`, payload)).data,
   getTeacherMaterials: async (params: ListParams = {}) => (
     await api.get('/teacher/materials', { params })
   ).data,
@@ -487,6 +548,12 @@ export const mobileApiService = {
   ).data,
   saveMutabaahDailyCell: async (payload: Record<string, any>) => (
     await api.post('/mutabaah/daily/save-cell', payload)
+  ).data,
+  getMutabaahClassSheet: async (params: Record<string, any> = {}) => (
+    await api.get('/mutabaah/daily/class-sheet', { params })
+  ).data,
+  saveMutabaahClassSheet: async (payload: Record<string, any>) => (
+    await api.post('/mutabaah/daily/save-class-sheet', payload)
   ).data,
   finalizeMutabaahDailyStudent: async (payload: Record<string, any>) => (
     await api.post('/mutabaah/daily/finalize-student', payload)
@@ -594,6 +661,25 @@ export const mobileApiService = {
   // ── Musyrif & Boarding Management API Endpoints ──
   getMusyrifPermits: async (params?: { status?: string; search?: string }) => (
     await api.get('/musyrif/permits', { params })
+  ).data,
+  getMusyrifPermitPicOptions: async () => (
+    await api.get('/musyrif/permits/pic-options')
+  ).data,
+  createMusyrifPermit: async (payload: {
+    student_id?: string;
+    student_ids?: string[];
+    permit_type: string;
+    destination?: string;
+    scheduled_departure_at: string;
+    scheduled_return_at: string;
+    pic_employee_id?: string;
+    pic_name?: string;
+    guardian_name?: string;
+    guardian_phone?: string;
+    guardian_relation?: string;
+    notes?: string;
+  }) => (
+    await api.post('/musyrif/permits', payload)
   ).data,
   batchScheduleDormitory: async (payload: {
     unit_pendidikan_id?: string;
@@ -738,6 +824,12 @@ export const mobileApiService = {
   getParentMutabaahOverview: async (studentId: string, date?: string) => (
     await api.get(`/parent/mutabaah/${studentId}`, { params: date ? { date } : {} })
   ).data,
+  getParentMutabaahReportPreview: async (
+    studentId: string,
+    params: { date?: string; range?: string; date_from?: string; date_to?: string; scope?: string }
+  ) => (
+    await api.get(`/parent/mutabaah/${studentId}/report-preview`, { params })
+  ).data,
   getParentMutabaahHistory: async (studentId: string, params: Record<string, any> = {}) => (
     await api.get(`/parent/mutabaah/${studentId}/history`, { params })
   ).data,
@@ -866,6 +958,24 @@ export const mobileApiService = {
   deleteTeacherAcademicCalendar: async (id: string) => (
     await api.delete(`/teacher/academic-calendar/${id}`)
   ).data,
+  getCentralCalendarEvents: async (params: Record<string, any> = {}) => (
+    await api.get('/academic-calendar/events', { params })
+  ).data,
+  createCentralCalendarEvent: async (payload: Record<string, any>) => (
+    await api.post('/academic-calendar/events', payload)
+  ).data,
+  updateCentralCalendarEvent: async (id: string, payload: Record<string, any>) => (
+    await api.put(`/academic-calendar/events/${id}`, payload)
+  ).data,
+  archiveCentralCalendarEvent: async (id: string, reason?: string) => (
+    await api.delete(`/academic-calendar/events/${id}`, { data: { reason } })
+  ).data,
+  approveCentralCalendarEvent: async (id: string, reason?: string) => (
+    await api.post(`/academic-calendar/events/${id}/approve`, { reason })
+  ).data,
+  rejectCentralCalendarEvent: async (id: string, reason: string) => (
+    await api.post(`/academic-calendar/events/${id}/reject`, { reason })
+  ).data,
   getTeacherAnnouncements: async (params: Record<string, any> = {}) => (
     await api.get('/teacher/announcements', { params })
   ).data,
@@ -894,14 +1004,23 @@ export const mobileApiService = {
   submitPortalMurajaah: async (payload: {
     student_id: string;
     surah_number: number;
+    end_surah_number?: number;
     ayat_start: number;
     ayat_end: number;
     record_date: string;
     record_time?: string;
     murajaah_lembar?: number;
     notes_parent?: string;
+    report_mode?: 'teacher_task' | 'home_range';
+    source_log_id?: string;
   }) => (
     await api.post('/portal/tahfizh/murajaah', payload)
+  ).data,
+  signTahfizh: async (
+    logId: string,
+    payload: { student_id?: string; notes_parent?: string } = {}
+  ) => (
+    await api.post(`/portal/tahfizh/${logId}/sign`, payload)
   ).data,
   getQuranSurahs: async (search?: string, tempatTurun?: string) => (
     await api.get('/equran/surah', {
@@ -1313,5 +1432,109 @@ export const mobileApiService = {
   ).data,
   getFoundationDisciplineOverview: async () => (
     await api.get('/discipline/foundation-overview')
+  ).data,
+
+  // LMS Capaian Pembelajaran (CP)
+  getLmsCpList: async (params: ListParams = {}) => (
+    await api.get('/lms/capaian-pembelajaran', { params })
+  ).data,
+  getLmsCpStats: async (params: Record<string, unknown> = {}) => (
+    await api.get('/lms/capaian-pembelajaran/stats', { params })
+  ).data,
+  getLmsCpDropdown: async (params: Record<string, unknown> = {}) => (
+    await api.get('/lms/capaian-pembelajaran/dropdown', { params })
+  ).data,
+  createLmsCp: async (payload: Record<string, unknown>) => (
+    await api.post('/lms/capaian-pembelajaran', payload)
+  ).data,
+  updateLmsCp: async (id: string, payload: Record<string, unknown>) => (
+    await api.put(`/lms/capaian-pembelajaran/${id}`, payload)
+  ).data,
+  deleteLmsCp: async (id: string) => (
+    await api.delete(`/lms/capaian-pembelajaran/${id}`)
+  ).data,
+
+  // LMS Tujuan Pembelajaran (TP)
+  getLmsTpList: async (params: ListParams = {}) => (
+    await api.get('/lms/tujuan-pembelajaran', { params })
+  ).data,
+  getLmsTpStats: async (params: Record<string, unknown> = {}) => (
+    await api.get('/lms/tujuan-pembelajaran/stats', { params })
+  ).data,
+  getLmsTpOptions: async (params: Record<string, unknown> = {}) => (
+    await api.get('/lms/tujuan-pembelajaran/options', { params })
+  ).data,
+  createLmsTp: async (payload: Record<string, unknown>) => (
+    await api.post('/lms/tujuan-pembelajaran', payload)
+  ).data,
+  updateLmsTp: async (id: string, payload: Record<string, unknown>) => (
+    await api.put(`/lms/tujuan-pembelajaran/${id}`, payload)
+  ).data,
+  deleteLmsTp: async (id: string) => (
+    await api.delete(`/lms/tujuan-pembelajaran/${id}`)
+  ).data,
+
+  // LMS Forum Diskusi Kelas
+  getLmsDiskusiList: async (params: ListParams = {}) => (
+    await api.get('/lms/diskusi', { params })
+  ).data,
+  getLmsDiskusiStats: async (params: Record<string, unknown> = {}) => (
+    await api.get('/lms/diskusi/stats', { params })
+  ).data,
+  getLmsDiskusiOptions: async (params: Record<string, unknown> = {}) => (
+    await api.get('/lms/diskusi/options', { params })
+  ).data,
+  getLmsDiskusiDetail: async (id: string) => (
+    await api.get(`/lms/diskusi/${id}`)
+  ).data,
+  createLmsDiskusi: async (payload: Record<string, unknown>) => (
+    await api.post('/lms/diskusi', payload)
+  ).data,
+  updateLmsDiskusi: async (id: string, payload: Record<string, unknown>) => (
+    await api.put(`/lms/diskusi/${id}`, payload)
+  ).data,
+  deleteLmsDiskusi: async (id: string) => (
+    await api.delete(`/lms/diskusi/${id}`)
+  ).data,
+  togglePinLmsDiskusi: async (id: string) => (
+    await api.post(`/lms/diskusi/${id}/toggle-pin`)
+  ).data,
+  toggleCloseLmsDiskusi: async (id: string) => (
+    await api.post(`/lms/diskusi/${id}/toggle-close`)
+  ).data,
+  addLmsDiskusiKomentar: async (id: string, payload: { konten: string; parent_id?: string | null; is_solution?: boolean }) => (
+    await api.post(`/lms/diskusi/${id}/komentar`, payload)
+  ).data,
+  deleteLmsDiskusiKomentar: async (diskusiId: string, komentarId: string) => (
+    await api.delete(`/lms/diskusi/${diskusiId}/komentar/${komentarId}`)
+  ).data,
+
+  // Student Wallet / Saldo Belanja & Koperasi
+  getWalletSummary: async (studentId?: string) => (
+    await api.get('/portal/wallet/summary', { params: studentId ? { student_id: studentId } : {} })
+  ).data,
+  getWalletTransactions: async (params: { student_id?: string; type?: string; page?: number; per_page?: number } = {}) => (
+    await api.get('/portal/wallet/transactions', { params })
+  ).data,
+  createWalletTopup: async (payload: { student_id?: string; nominal: number; bank?: string }) => (
+    await api.post('/portal/wallet/topup', payload)
+  ).data,
+  checkWalletTopupStatus: async (topupId: string, studentId?: string) => (
+    await api.get(`/portal/wallet/topup/${topupId}/status`, { params: studentId ? { student_id: studentId } : {} })
+  ).data,
+  simulateWalletWebhook: async (topupId: string, studentId?: string) => (
+    await api.post(`/portal/wallet/topup/${topupId}/simulate-webhook`, studentId ? { student_id: studentId } : {})
+  ).data,
+  getWalletLimitRequests: async (studentId?: string) => (
+    await api.get('/portal/wallet/limit-requests', { params: studentId ? { student_id: studentId } : {} })
+  ).data,
+  requestWalletLimit: async (payload: { student_id?: string; requested_daily_limit: number; requested_per_tx_limit?: number | null; reason?: string }) => (
+    await api.post('/portal/wallet/limit-requests', payload)
+  ).data,
+  updateChatPresence: async (status: 'online' | 'busy' | 'offline' = 'online') => (
+    await api.post('/chat/presence', { status })
+  ).data,
+  getNtfySubscription: async () => (
+    await api.get('/notifications/ntfy-subscription')
   ).data,
 };

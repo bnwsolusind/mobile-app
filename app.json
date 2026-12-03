@@ -37,7 +37,8 @@
             "backgroundColor": "#18A165"
           }
         }
-      ]
+      ],
+      "expo-video"
     ]
   }
 }

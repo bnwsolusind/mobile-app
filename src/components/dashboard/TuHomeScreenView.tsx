@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { HERO_COLORS, HERO_RADII, HERO_CARD_SHADOW } from '../../theme/heroTokens';
 import TuKpiDrilldownModal, { TuKpiType } from './TuKpiDrilldownModal';
 import { getProfileImageUrl, DEFAULT_PARENT_AVATAR } from '../../utils/profile';
 
@@ -2155,8 +2156,8 @@ const styles = StyleSheet.create({
     elevation: 1.5,
   },
   menuItemCardAccent: {
-    borderColor: '#A7F3D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: HERO_COLORS.mintBorder,
+    backgroundColor: HERO_COLORS.pageBgSoft,
   },
   menuIconWrap: {
     width: 42,
@@ -2182,16 +2183,12 @@ const styles = StyleSheet.create({
   chartCardSection: {
     marginHorizontal: 16,
     marginTop: 18,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    backgroundColor: HERO_COLORS.cardBg,
+    borderRadius: HERO_RADII.card,
     padding: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 5,
-    elevation: 2,
+    borderWidth: 2,
+    borderColor: HERO_COLORS.mintBorder,
+    ...HERO_CARD_SHADOW,
   },
   chartCardHeader: {
     flexDirection: 'row',

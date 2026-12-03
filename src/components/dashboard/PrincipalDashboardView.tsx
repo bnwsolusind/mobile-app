@@ -20,6 +20,7 @@ import PrincipalAttendanceModal from './PrincipalAttendanceModal';
 import PrincipalTeacherMonitoringModal from './PrincipalTeacherMonitoringModal';
 import PrincipalChatModal from './PrincipalChatModal';
 import PrincipalAchievementModal from './PrincipalAchievementModal';
+import PrincipalReportEscalationCard from './PrincipalReportEscalationCard';
 import WeeklyEvaluationReportPaperModal from '../WeeklyEvaluationReportPaperModal';
 import AppFeedbackModal, { FeedbackType } from '../AppFeedbackModal';
 import { SUPERVISI_GURU_ILLUSTRATION } from '../../utils/profile';
@@ -1451,6 +1452,10 @@ export default function PrincipalDashboardView({
               </Text>
             </TouchableOpacity>
           </View>
+          <PrincipalReportEscalationCard
+            unitId={schoolInfo?.id || data?.context?.unit?.id}
+            unitName={schoolInfo?.nama || data?.context?.unit?.name}
+          />
           <View style={{ height: 40 }} />
         </View>
       )}

@@ -68,7 +68,7 @@ export function getStudentAttendanceStatus(
 
   // 2. Evaluasi Libur (Akhir Pekan atau Libur Kalender Pendidikan)
   if (isWeekend || isHoliday) {
-    let holidayLabel = 'Libur';
+    let holidayLabel = 'Libur Sekolah';
     if (rawStatus.includes('semester')) {
       holidayLabel = 'Libur Semester';
     } else if (

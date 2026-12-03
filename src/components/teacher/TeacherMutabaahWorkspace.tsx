@@ -224,12 +224,7 @@ export default function TeacherMutabaahWorkspace({
             nis: item.student?.nis || item.nis || '-',
             name: item.student?.nama_lengkap || item.student?.name || item.name || 'Santri',
             status: item.status || (item.is_finalized ? 'finalized' : 'draft'),
-            progress:
-              item.progress !== undefined
-                ? Number(item.progress)
-                : item.details?.length
-                ? Math.min(100, Math.round((item.details.length / Math.max(context?.template?.items?.length || 9, 1)) * 100))
-                : 0,
+            progress: Number(item.progress ?? item.score ?? 0),
             details: item.details || [],
             raw: item,
           }))
@@ -276,6 +271,45 @@ export default function TeacherMutabaahWorkspace({
     const list = context?.assignments || [];
     return list.find((a: any) => String(a.id) === String(assignmentId)) || list[0] || null;
   }, [context, assignmentId]);
+
+  const isBoardingProgram = useMemo(() => {
+    const prog = String(
+      currentAssignment?.program_type ||
+      context?.calendar_context?.program_type ||
+      context?.program_type ||
+      ''
+    ).toLowerCase();
+    if (prog === 'boarding' || prog === 'pesantren' || prog === 'asrama') return true;
+    if (prog === 'fullday' || prog === 'regular') return false;
+    const unitName = String(
+      currentAssignment?.education_unit_name ||
+      currentAssignment?.unit_name ||
+      currentAssignment?.rombel_name ||
+      ''
+    ).toLowerCase();
+    return (
+      unitName.includes('ponpes') ||
+      unitName.includes('pesantren') ||
+      unitName.includes('mahad') ||
+      unitName.includes('boarding') ||
+      unitName.includes('smait')
+    );
+  }, [currentAssignment, context]);
+
+  const isFulldayHoliday = useMemo(() => {
+    if (context?.calendar_context && typeof context.calendar_context.is_full_home === 'boolean') {
+      return context.calendar_context.is_full_home;
+    }
+    if (isBoardingProgram) return false;
+    const [y, m, d] = String(selectedDate).split('-').map(Number);
+    if (y && m && d) {
+      const day = new Date(y, m - 1, d).getDay();
+      if (day === 0 || day === 6) return true;
+    }
+    return false;
+  }, [isBoardingProgram, context?.calendar_context, selectedDate]);
+
+  const [bulkSavingClass, setBulkSavingClass] = useState<boolean>(false);
 
   // Filtered Students
   const filteredStudents = useMemo(() => {
@@ -395,6 +429,15 @@ export default function TeacherMutabaahWorkspace({
   // Save Single Cell
   const handleSaveCell = async (templateItemId: string, statusValue: string) => {
     if (!inputStudent || !assignmentId) return;
+    if (isFulldayHoliday) {
+      setFeedback({
+        visible: true,
+        type: 'error',
+        title: 'Hari Libur Fullday',
+        message: `${context?.calendar_context?.reason || 'Hari Libur'} — Unit Fullday sedang libur / di rumah.`,
+      });
+      return;
+    }
     setSavingItemKey(templateItemId);
     const prev = inputValues[templateItemId];
     setInputValues((curr) => ({ ...curr, [templateItemId]: statusValue }));
@@ -418,6 +461,109 @@ export default function TeacherMutabaahWorkspace({
       });
     } finally {
       setSavingItemKey(null);
+    }
+  };
+
+  // Checklist Semua Baik untuk 1 Santri di Modal
+  const handleBulkStudentMarkGood = async () => {
+    if (!inputStudent || !assignmentId || isFulldayHoliday) return;
+    const unitId = currentAssignment?.education_unit_id || inputStudent?.unit_id;
+    const editableItems = (template?.items || []).filter((it: any) => isBoardingProgram || it.scope !== 'home');
+    if (editableItems.length === 0) return;
+
+    const nextVals: Record<string, string> = { ...inputValues };
+    editableItems.forEach((it: any) => {
+      nextVals[it.id] = 'good';
+    });
+    setInputValues(nextVals);
+    setBulkSavingClass(true);
+
+    try {
+      if (unitId) {
+        await mobileApiService.saveMutabaahClassSheet({
+          education_unit_id: unitId,
+          activity_date: inputDate,
+          entries: editableItems.map((it: any) => ({
+            student_id: inputStudent.id,
+            template_item_id: it.id,
+            status_value: 'good',
+          })),
+        });
+      } else {
+        await Promise.all(
+          editableItems.map((it: any) =>
+            mobileApiService.saveMutabaahDailyCell({
+              student_id: inputStudent.id,
+              activity_date: inputDate,
+              supervisor_assignment_id: assignmentId,
+              template_item_id: it.id,
+              status_value: 'good',
+            })
+          )
+        );
+      }
+      await loadStudents();
+    } catch (err: any) {
+      setFeedback({
+        visible: true,
+        type: 'error',
+        title: 'Gagal Checklist Semua',
+        message: getApiErrorMessage(err, 'Gagal menyimpan semua amalan.'),
+      });
+    } finally {
+      setBulkSavingClass(false);
+    }
+  };
+
+  // Tandai 1 Kelas Baik Semua (Exception-Based Batch)
+  const handleBulkClassMarkGood = async () => {
+    if (isFulldayHoliday || filteredStudents.length === 0) return;
+    const unitId = currentAssignment?.education_unit_id || filteredStudents[0]?.unit_id;
+    const editableItems = (template?.items || []).filter((it: any) => isBoardingProgram || it.scope !== 'home');
+    if (!unitId || editableItems.length === 0) {
+      setFeedback({
+        visible: true,
+        type: 'error',
+        title: 'Data Belum Siap',
+        message: 'Pastikan rombel binaan dan template agenda sudah termuat.',
+      });
+      return;
+    }
+
+    setBulkSavingClass(true);
+    try {
+      const entries: Array<{ student_id: string; template_item_id: string; status_value: string }> = [];
+      filteredStudents.forEach((st: any) => {
+        editableItems.forEach((it: any) => {
+          entries.push({
+            student_id: st.id,
+            template_item_id: it.id,
+            status_value: 'good',
+          });
+        });
+      });
+
+      await mobileApiService.saveMutabaahClassSheet({
+        education_unit_id: unitId,
+        activity_date: selectedDate,
+        entries,
+      });
+      await loadStudents();
+      setFeedback({
+        visible: true,
+        type: 'success',
+        title: 'Berhasil Disimpan',
+        message: `${filteredStudents.length} santri berhasil ditandai Baik Semua untuk tanggal ${selectedDate}.`,
+      });
+    } catch (err: any) {
+      setFeedback({
+        visible: true,
+        type: 'error',
+        title: 'Gagal Simpan Massal',
+        message: getApiErrorMessage(err, 'Gagal menyimpan mutabaah 1 kelas.'),
+      });
+    } finally {
+      setBulkSavingClass(false);
     }
   };
 
@@ -599,7 +745,7 @@ export default function TeacherMutabaahWorkspace({
                     {currentAssignment?.rombel_name || currentAssignment?.kelas_name || 'Semua Rombel Binaan'}
                   </Text>
                   <Text style={styles.bodyRombelCountText}>
-                    {filteredStudents.length} Santri Binaan · {new Date(selectedDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    {filteredStudents.length} Santri Binaan · {isBoardingProgram ? 'Boarding' : 'Fullday'} · {new Date(selectedDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </Text>
                 </View>
               </View>
@@ -639,6 +785,28 @@ export default function TeacherMutabaahWorkspace({
                 <MaterialCommunityIcons name="chevron-right" size={18} color="#064E3B" />
               </TouchableOpacity>
             </View>
+
+            {/* Banner Libur Fullday & Tombol Cepat 1 Kelas */}
+            {isFulldayHoliday ? (
+              <View style={{ backgroundColor: '#FEF3C7', borderColor: '#F59E0B', borderWidth: 1, borderRadius: 12, padding: 10, marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <MaterialCommunityIcons name="calendar-remove" size={18} color="#B45309" />
+                <Text style={{ flex: 1, fontSize: 12, fontWeight: '700', color: '#92400E' }}>
+                  {context?.calendar_context?.reason || 'Hari Libur / Di Rumah'} — Pengisian guru/musyrif dinonaktifkan pada tanggal ini.
+                </Text>
+              </View>
+            ) : filteredStudents.length > 0 && (template?.items?.length || 0) > 0 ? (
+              <TouchableOpacity
+                onPress={handleBulkClassMarkGood}
+                disabled={bulkSavingClass}
+                activeOpacity={0.85}
+                style={{ backgroundColor: '#059669', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: bulkSavingClass ? 0.6 : 1 }}
+              >
+                <MaterialCommunityIcons name="check-all" size={18} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
+                  {bulkSavingClass ? 'Menyimpan 1 Kelas...' : `Tandai ${filteredStudents.length} Santri Baik Semua`}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
 
           {/* KPI Stats Summary Bar (Warna Aktif Full Solid Sesuai Pilihan) */}
@@ -928,6 +1096,27 @@ export default function TeacherMutabaahWorkspace({
               </TouchableOpacity>
             </View>
 
+            {/* Banner Libur / Tombol Checklist Semua di Modal */}
+            {isFulldayHoliday ? (
+              <View style={{ backgroundColor: '#FEF3C7', borderColor: '#F59E0B', borderWidth: 1, borderRadius: 10, padding: 10, marginBottom: 8 }}>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400E' }}>
+                  {context?.calendar_context?.reason || 'Hari Libur / Di Rumah'} — Pengisian guru/musyrif dinonaktifkan.
+                </Text>
+              </View>
+            ) : (
+              <TouchableOpacity
+                onPress={handleBulkStudentMarkGood}
+                disabled={bulkSavingClass}
+                activeOpacity={0.85}
+                style={{ backgroundColor: '#059669', borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: bulkSavingClass ? 0.6 : 1 }}
+              >
+                <MaterialCommunityIcons name="check-all" size={16} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
+                  {bulkSavingClass ? 'Menyimpan...' : 'Checklist Semua Baik'}
+                </Text>
+              </TouchableOpacity>
+            )}
+
             {/* Agenda Items List */}
             <ScrollView style={styles.inputItemsScroll} showsVerticalScrollIndicator={false}>
               {loadingInputModal ? (
@@ -983,9 +1172,11 @@ export default function TeacherMutabaahWorkspace({
                       <View style={styles.statusOptionsRow}>
                         {STATUS_OPTIONS.map((opt) => {
                           const isActive = currentVal === opt.value;
+                          const isLockedForTeacher = isFulldayHoliday || (!isBoardingProgram && item.scope === 'home');
                           return (
                             <TouchableOpacity
                               key={opt.value}
+                              disabled={isLockedForTeacher}
                               onPress={() => {
                                 const nextVal = isActive ? '' : opt.value;
                                 handleSaveCell(item.id, nextVal);
@@ -993,6 +1184,7 @@ export default function TeacherMutabaahWorkspace({
                               style={[
                                 styles.statusOptBtn,
                                 isActive && { backgroundColor: opt.color, borderColor: opt.color },
+                                isLockedForTeacher && { opacity: 0.4 },
                               ]}
                               activeOpacity={0.8}
                             >

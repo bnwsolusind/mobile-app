@@ -7,6 +7,9 @@ export interface PortalGateState {
   sipdei_status?: string;
   payment_status?: string;
   current_period?: string;
+  cbt_enabled?: boolean;
+  unlocked_menus?: string[];
+  manual_partial_unlock?: boolean;
   reason?: string | null;
   message?: string | null;
   student?: {
@@ -47,19 +50,84 @@ export const usePortalGateStore = create<PortalGateStore>((set, get) => ({
   clearAll: () => set({ gatesByStudent: {} }),
 }));
 
-const GATE_EXEMPT_ROUTES = new Set([
-  'Tagihan',
-  'Quran',
-  'DoaDzikir',
-  'Informasi',
-  'ProfilSekolah',
-  'Bantuan',
-  'Profil',
-  'Notifikasi',
-]);
+const ROUTE_TO_MENU_KEY: Record<string, string> = {
+  Tagihan: 'bills',
+  Bills: 'bills',
+  Quran: 'quran',
+  DoaDzikir: 'doa',
+  HomeScreen: 'ringkasan',
+  Profil: 'profile',
+  Informasi: 'announcements',
+  Jadwal: 'schedules',
+  Materi: 'materials',
+  Tugas: 'assignments',
+  Tahfizh: 'tahfizh',
+  Nilai: 'grades',
+  KomentarGuru: 'student-notes',
+  Komentar: 'student-notes',
+  Pelanggaran: 'discipline',
+  Mutabaah: 'mutabaah',
+  Absensi: 'attendance',
+  Perizinan: 'attendance',
+  KisiKisi: 'kisi',
+  BankSoal: 'kisi',
+  Ujian: 'ujian',
+  CbtExams: 'ujian',
+  Hasil: 'hasil',
+  Chat: 'student-notes',
+  Kalender: 'schedules',
+};
 
-export const isGateExemptRoute = (route: string): boolean =>
-  GATE_EXEMPT_ROUTES.has(String(route));
+const UTILITY_ROUTES = new Set(['Bantuan', 'ProfilSekolah', 'Notifikasi', 'Pengaturan']);
+
+export const isNisMissingGate = (gate?: PortalGateState | null): boolean => {
+  if (!gate || gate.allowed !== false) return false;
+  if (gate.manual_partial_unlock) return false;
+  const gateCode = String(gate.gate_code || '').toUpperCase();
+  const sipdeiStatus = String(gate.sipdei_status || '').toUpperCase();
+  return (
+    gateCode === 'CHILD_NIS_NOT_FOUND' ||
+    gateCode === 'CHILD_NIS_AMBIGUOUS' ||
+    sipdeiStatus === 'NIS_NOT_FOUND' ||
+    sipdeiStatus === 'AMBIGUOUS_NIS'
+  );
+};
+
+export const isRouteLockedByGate = (
+  route: string,
+  gate?: PortalGateState | null
+): boolean => {
+  if (!gate || gate.allowed !== false) {
+    return false;
+  }
+
+  // 1. Cek NIS tidak ada di SIPDEI lebih dulu: kunci SEMUA menu siswa (tidak ada pengecualian)
+  if (isNisMissingGate(gate)) {
+    return true;
+  }
+
+  const routeName = String(route);
+  if (UTILITY_ROUTES.has(routeName)) {
+    return false;
+  }
+
+  // 2. Jika SPP tertunggak, baca daftar menu yang dibuka dari Pengaturan backend (unlocked_menus)
+  // Default: Tagihan SPP ('bills'), Al-Qur'an ('quran'), Doa & Dzikir Harian ('doa') tetap dibuka
+  const unlockedMenus =
+    Array.isArray(gate.unlocked_menus) && gate.unlocked_menus.length > 0
+      ? gate.unlocked_menus
+      : ['bills', 'quran', 'doa'];
+  const menuKey = ROUTE_TO_MENU_KEY[routeName];
+  if (!menuKey) {
+    return true;
+  }
+  return !unlockedMenus.includes(menuKey);
+};
+
+export const isGateExemptRoute = (
+  route: string,
+  gate?: PortalGateState | null
+): boolean => !isRouteLockedByGate(route, gate);
 
 /**
  * Memeriksa apakah akses ke route siswa terkunci oleh payment gate.
@@ -73,24 +141,14 @@ export const checkPortalGateAccess = (
   onNavigateToBills?: () => void,
   onDismiss?: () => void
 ): boolean => {
-  if (isGateExemptRoute(route)) {
-    return true;
-  }
-
   const storedGate = studentId ? usePortalGateStore.getState().getGate(studentId) : null;
   const gate = storedGate || fallbackGate || null;
 
-  if (!gate || gate.allowed !== false) {
+  if (!isRouteLockedByGate(route, gate) || !gate) {
     return true;
   }
 
-  const gateCode = String(gate.gate_code || '').toUpperCase();
-  const sipdeiStatus = String(gate.sipdei_status || '').toUpperCase();
-  const isNisMissing =
-    gateCode === 'CHILD_NIS_NOT_FOUND' ||
-    gateCode === 'CHILD_NIS_AMBIGUOUS' ||
-    sipdeiStatus === 'NIS_NOT_FOUND' ||
-    sipdeiStatus === 'AMBIGUOUS_NIS';
+  const isNisMissing = isNisMissingGate(gate);
 
   if (isNisMissing) {
     const nisMsg =

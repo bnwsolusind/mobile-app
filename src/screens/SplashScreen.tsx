@@ -16,6 +16,7 @@ import { useMobileConfigStore } from '../stores/mobileConfigStore';
 
 const PARENT_HOME_BG = require('../../assets/parent_home_bg.jpg');
 const DEFAULT_SPLASH_LOGO = require('../../assets/launcher_source.png');
+const DARELIMAN_EDU_TEXT = require('../../assets/dareliman_edu_text_v2.png');
 
 interface SplashScreenProps {
   onFinish?: () => void;
@@ -98,8 +99,8 @@ export default function SplashScreen({ onFinish, duration = 1600 }: SplashScreen
         style={StyleSheet.absoluteFill}
       />
 
-      {/* Center Branding Content */}
-      <View style={styles.content}>
+      {/* Top Branding Content */}
+      <View style={[styles.content, { paddingTop: Math.max(insets.top + 32, 56) }]}>
         {/* White Rounded Card with Yayasan Dar el-Iman Logo (Matching native splash icon) */}
         <View style={styles.logoCardOuter}>
           <Image
@@ -115,7 +116,11 @@ export default function SplashScreen({ onFinish, duration = 1600 }: SplashScreen
 
         {/* Title, Organization Name & Tagline fade in smoothly */}
         <Animated.View style={[styles.subTextContainer, { opacity: subContentAnim }]}>
-          <Text style={styles.appNameText}>SIMSIT</Text>
+          <Image
+            source={DARELIMAN_EDU_TEXT}
+            style={styles.brandTextImage}
+            resizeMode="contain"
+          />
           <Text style={styles.subTitleText}>Sistem Manajemen Sekolah Terpadu</Text>
           <Text style={styles.orgNameText}>{config?.branding?.school_name || config?.branding?.app_name || ''}</Text>
 
@@ -176,7 +181,7 @@ const styles = StyleSheet.create({
     flex: 1,
     position: 'relative',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     backgroundColor: '#18A165',
   },
   bgImage: {
@@ -217,17 +222,17 @@ const styles = StyleSheet.create({
   },
   content: {
     alignItems: 'center',
+    width: '100%',
     paddingHorizontal: 24,
-    marginTop: -30,
   },
   subTextContainer: {
     alignItems: 'center',
     width: '100%',
   },
   logoCardOuter: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
+    width: 116,
+    height: 116,
+    borderRadius: 58,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -236,14 +241,19 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.22,
     shadowRadius: 14,
     elevation: 8,
-    borderWidth: 2,
+    borderWidth: 2.5,
     borderColor: 'rgba(255, 255, 255, 0.95)',
     overflow: 'hidden',
   },
   logoImage: {
-    width: 156,
-    height: 156,
-    borderRadius: 78,
+    width: 108,
+    height: 108,
+    borderRadius: 54,
+  },
+  brandTextImage: {
+    width: 228,
+    height: 40,
+    marginTop: 16,
   },
   appNameText: {
     fontSize: 34,
@@ -257,20 +267,20 @@ const styles = StyleSheet.create({
     textShadowRadius: 6,
   },
   subTitleText: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '600',
     color: 'rgba(255, 255, 255, 0.98)',
-    marginTop: 8,
+    marginTop: 6,
     textAlign: 'center',
     textShadowColor: 'rgba(0, 0, 0, 0.35)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
   },
   orgNameText: {
-    fontSize: 14.5,
+    fontSize: 13.5,
     fontWeight: '500',
     color: 'rgba(255, 255, 255, 0.92)',
-    marginTop: 4,
+    marginTop: 3,
     textAlign: 'center',
     textShadowColor: 'rgba(0, 0, 0, 0.35)',
     textShadowOffset: { width: 0, height: 1 },
@@ -280,10 +290,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(24, 161, 101, 0.70)',
-    borderRadius: 20,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    marginTop: 22,
+    borderRadius: 999,
+    paddingVertical: 8,
+    paddingHorizontal: 18,
+    marginTop: 14,
     borderWidth: 1.5,
     borderColor: 'rgba(255, 255, 255, 0.50)',
     shadowColor: '#000000',

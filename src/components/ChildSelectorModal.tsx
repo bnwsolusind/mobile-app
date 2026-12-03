@@ -169,21 +169,13 @@ export function ChildSelectorModal({
                 (typeof c?.kelas === 'string' && c.kelas) ||
                 '';
 
-              const childGate = gatesByStudent[cId] || c?.portal_gate || null;
-              const isLocked = !exempt && Boolean(childGate && childGate.allowed === false);
+              const isLocked = false;
 
               return (
                 <TouchableOpacity
                   key={cId || idx}
                   activeOpacity={0.82}
                   onPress={() => {
-                    if (isLocked) {
-                      onClose();
-                      setTimeout(() => {
-                        checkPortalGateAccess(routeName, cId, childGate, navigation, onClose);
-                      }, 220);
-                      return;
-                    }
                     onClose();
                     onSelectChild(cId, idx, c);
                   }}

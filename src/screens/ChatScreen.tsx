@@ -612,27 +612,36 @@ function ParentChatScreen({ navigation, route }: any) {
     }
   }, [messages.length]);
 
+  const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024; // 20 MB
+
   const resolveAttachmentUrl = (urlOrPath?: string) => {
     if (!urlOrPath) return '';
+    if (urlOrPath.startsWith('file://') || urlOrPath.startsWith('content://') || urlOrPath.startsWith('data:')) {
+      return urlOrPath;
+    }
+    const apiOrigin = API_BASE_URL.replace(/\/api(\/v1)?\/?$/i, '');
+    const storageMatch = urlOrPath.match(/\/storage\/.+$/);
+    if (storageMatch) {
+      return `${apiOrigin}${storageMatch[0]}`;
+    }
     if (urlOrPath.startsWith('http://') || urlOrPath.startsWith('https://')) {
-      const apiHost = API_BASE_URL.replace(/\/api\/?$/, '');
-      try {
-        const parsed = new URL(urlOrPath);
-        if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
-          return `${apiHost}${parsed.pathname}${parsed.search}`;
-        }
-      } catch {}
       return urlOrPath;
     }
-    if (urlOrPath.startsWith('file://') || urlOrPath.startsWith('content://')) {
-      return urlOrPath;
-    }
-    const apiHost = API_BASE_URL.replace(/\/api\/?$/, '');
     const clean = urlOrPath.startsWith('/') ? urlOrPath : `/${urlOrPath}`;
-    if (clean.startsWith('/storage/')) {
-      return `${apiHost}${clean}`;
+    return `${apiOrigin}/storage${clean}`;
+  };
+
+  const validateAttachmentSize = (sizeBytes?: number | null) => {
+    if (typeof sizeBytes === 'number' && sizeBytes > MAX_ATTACHMENT_BYTES) {
+      setFeedbackModal({
+        visible: true,
+        type: 'warning',
+        title: 'Ukuran Berkas Terlalu Besar',
+        message: 'Ukuran berkas maksimal yang dapat dikirim adalah 20 MB.',
+      });
+      return false;
     }
-    return `${apiHost}/storage${clean}`;
+    return true;
   };
 
   const handlePickCamera = async () => {
@@ -649,11 +658,12 @@ function ParentChatScreen({ navigation, route }: any) {
       }
       const res = await ImagePicker.launchCameraAsync({
         mediaTypes: ['images'],
-        quality: 0.8,
+        quality: 0.65,
         allowsEditing: false,
       });
       if (!res.canceled && res.assets && res.assets[0]) {
         const asset = res.assets[0];
+        if (!validateAttachmentSize((asset as any).fileSize)) return;
         const name = asset.fileName || `foto_${Date.now()}.jpg`;
         setSelectedAttachment({
           uri: asset.uri,
@@ -688,11 +698,12 @@ function ParentChatScreen({ navigation, route }: any) {
       }
       const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
-        quality: 0.8,
+        quality: 0.65,
         allowsEditing: false,
       });
       if (!res.canceled && res.assets && res.assets[0]) {
         const asset = res.assets[0];
+        if (!validateAttachmentSize((asset as any).fileSize)) return;
         const name = asset.fileName || `gambar_${Date.now()}.jpg`;
         setSelectedAttachment({
           uri: asset.uri,
@@ -722,6 +733,7 @@ function ParentChatScreen({ navigation, route }: any) {
       });
       if (!res.canceled && res.assets && res.assets[0]) {
         const asset = res.assets[0];
+        if (!validateAttachmentSize(asset.size)) return;
         const isImg = (asset.mimeType || '').startsWith('image/');
         setSelectedAttachment({
           uri: asset.uri,
@@ -986,7 +998,17 @@ function ParentChatScreen({ navigation, route }: any) {
                             <TouchableOpacity
                               key={att.id || attIdx}
                               activeOpacity={0.8}
-                              onPress={() => Linking.openURL(resolvedUrl).catch(() => {})}
+                              onPress={() => {
+                                if (!resolvedUrl) return;
+                                Linking.openURL(resolvedUrl).catch(() => {
+                                  setFeedbackModal({
+                                    visible: true,
+                                    type: 'error',
+                                    title: 'Gagal Membuka Berkas',
+                                    message: 'Tidak dapat membuka berkas lampiran pada perangkat ini.',
+                                  });
+                                });
+                              }}
                               style={[styles.bubbleDocCard, isOwn ? styles.ownDocCard : styles.otherDocCard]}
                             >
                               <View style={[styles.docIconCircle, isOwn ? styles.ownDocIconCircle : styles.otherDocIconCircle]}>

@@ -438,6 +438,7 @@ export default function TeacherAssignmentWorkspace({
   const [editingAssignment, setEditingAssignment] = useState<any | null>(null);
   const [gradeModalVisible, setGradeModalVisible] = useState<boolean>(false);
   const [selectedSubmission, setSelectedSubmission] = useState<any | null>(null);
+  const [essayScores, setEssayScores] = useState<Record<string, string>>({});
 
   // Form State: Buat / Ubah Tugas (Selaras 100% dengan Web Dashboard)
   const [formTitle, setFormTitle] = useState<string>('');
@@ -1521,6 +1522,7 @@ export default function TeacherAssignmentWorkspace({
         await mobileApiService.gradeTeacherSubmission(String(selectedSubmission.id), {
           nilai: scoreNum,
           catatan_guru: gradeNotes.trim() || undefined,
+          essay_scores: Object.keys(essayScores).length > 0 ? essayScores : undefined,
         });
       }
 
@@ -2621,6 +2623,15 @@ export default function TeacherAssignmentWorkspace({
                           activeOpacity={0.8}
                           onPress={() => {
                             setSelectedSubmission(sub);
+                            const initEssay: Record<string, string> = {};
+                            if (Array.isArray(sub?.metadata?.detail_jawaban)) {
+                              sub.metadata.detail_jawaban.forEach((d: any) => {
+                                if (d.grading_mode === 'manual' && d.earned_points !== null && d.earned_points !== undefined) {
+                                  initEssay[String(d.index)] = String(d.earned_points);
+                                }
+                              });
+                            }
+                            setEssayScores(initEssay);
                             setGradeScore(String(sub.nilai_guru ?? sub.nilai ?? ''));
                             setGradeNotes(String(sub.catatan_guru ?? ''));
                             setGradeModalVisible(true);
@@ -3846,6 +3857,93 @@ export default function TeacherAssignmentWorkspace({
             </View>
 
             <View style={styles.gradeModalBody}>
+              {Array.isArray(selectedSubmission?.metadata?.detail_jawaban) && selectedSubmission.metadata.detail_jawaban.length > 0 && (
+                <View style={{ marginBottom: 12 }}>
+                  <Text style={styles.inputLabel}>
+                    Rincian Jawaban ({selectedSubmission.metadata.detail_jawaban.length} Soal)
+                  </Text>
+                  <ScrollView style={{ maxHeight: 210, marginTop: 4 }} nestedScrollEnabled>
+                    {selectedSubmission.metadata.detail_jawaban.map((d: any, idx: number) => {
+                      const isManual = d.grading_mode === 'manual';
+                      const tipeLabel = d.tipe === 'pg' ? 'PG' : d.tipe === 'esai' ? 'Esai' : d.tipe === 'benar_salah' || d.tipe === 'tf' ? 'B/S' : 'Jodoh';
+                      const ansDisplay = typeof d.student_answer === 'object' && d.student_answer !== null
+                        ? Object.entries(d.student_answer).map(([k, v]) => `${k} → ${v}`).join(' | ')
+                        : (d.student_answer || '-');
+                      return (
+                        <View
+                          key={idx}
+                          style={{
+                            backgroundColor: '#F8FAFC',
+                            borderWidth: 1,
+                            borderColor: '#E2E8F0',
+                            borderRadius: 10,
+                            padding: 8,
+                            marginBottom: 8,
+                          }}
+                        >
+                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                            <Text style={{ fontSize: 11, fontWeight: '800', color: '#0F172A' }}>
+                              No. {Number(d.index ?? idx) + 1} ({tipeLabel})
+                            </Text>
+                            {isManual ? (
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <Text style={{ fontSize: 10, fontWeight: '700', color: '#B45309' }}>
+                                  Skor (maks {d.max_points}):
+                                </Text>
+                                <TextInput
+                                  keyboardType="numeric"
+                                  value={essayScores[String(d.index)] ?? ''}
+                                  onChangeText={(val) => {
+                                    const next = { ...essayScores, [String(d.index)]: val };
+                                    setEssayScores(next);
+                                    let earned = 0;
+                                    let maxSum = 0;
+                                    selectedSubmission.metadata.detail_jawaban.forEach((item: any) => {
+                                      const m = Number(item.max_points || 0);
+                                      maxSum += m;
+                                      if (item.grading_mode === 'manual') {
+                                        const v = parseFloat(next[String(item.index)] || '0');
+                                        earned += Number.isNaN(v) ? 0 : Math.max(0, Math.min(m > 0 ? m : 100, v));
+                                      } else {
+                                        earned += Number(item.earned_points || 0);
+                                      }
+                                    });
+                                    if (maxSum > 0) {
+                                      setGradeScore(String(Math.min(100, Math.max(0, Math.round((earned / maxSum) * 1000) / 10))));
+                                    }
+                                  }}
+                                  style={{
+                                    width: 52,
+                                    height: 28,
+                                    borderWidth: 1,
+                                    borderColor: '#10B981',
+                                    borderRadius: 6,
+                                    textAlign: 'center',
+                                    fontSize: 12,
+                                    fontWeight: '800',
+                                    backgroundColor: '#FFFFFF',
+                                  }}
+                                />
+                              </View>
+                            ) : (
+                              <Text style={{ fontSize: 10, fontWeight: '800', color: d.is_correct ? '#047857' : '#BE123C' }}>
+                                {d.is_correct ? 'Benar' : 'Salah'} ({d.earned_points ?? 0}/{d.max_points ?? 0})
+                              </Text>
+                            )}
+                          </View>
+                          {Boolean(d.pertanyaan) && (
+                            <Text style={{ fontSize: 11, fontWeight: '600', color: '#334155', marginBottom: 2 }}>
+                              {d.pertanyaan}
+                            </Text>
+                          )}
+                          <Text style={{ fontSize: 11, color: '#475569' }}>Jawaban: {ansDisplay}</Text>
+                        </View>
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+              )}
+
               <Text style={styles.inputLabel}>Nilai Akhir (Skala 0 - 100) *</Text>
               <TextInput
                 placeholder="Misal: 95"

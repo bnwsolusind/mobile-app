@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { HERO_COLORS, HERO_RADII, HERO_CARD_SHADOW } from '../../theme/heroTokens';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { mobileApiService, unwrapApiData } from '../../services/mobileApiService';
 import { getProfileImageUrl, DEFAULT_PARENT_AVATAR } from '../../utils/profile';
@@ -711,7 +712,38 @@ export default function PrincipalHomeScreenView({
             {todaySessions.length > 0 ? (
               <View style={styles.sessionListWrap}>
                 {todaySessions.slice(0, 3).map((ses: any, idx: number) => {
+                  const isLateNoShow = ses?.status === 'late_no_show' || ses?.is_late_no_show;
+                  const isMissed = ses?.status === 'missed';
+                  const isSubstituted = ses?.kbm_status === 'substituted' || ses?.status === 'substituted';
+                  const isCompleted = ses?.status === 'completed';
                   const isOngoing = ses?.is_ongoing || ses?.status === 'ongoing' || ses?.status === 'in_progress';
+                  const badgeBg = (isLateNoShow || isMissed)
+                    ? { backgroundColor: '#FFE4E6', borderColor: '#FDA4AF' }
+                    : isSubstituted
+                      ? { backgroundColor: '#EDE9FE', borderColor: '#C4B5FD' }
+                      : isCompleted
+                        ? { backgroundColor: '#DCFCE7', borderColor: '#86EFAC' }
+                        : undefined;
+                  const badgeTxtColor = (isLateNoShow || isMissed)
+                    ? { color: '#BE123C' }
+                    : isSubstituted
+                      ? { color: '#6D28D9' }
+                      : isCompleted
+                        ? { color: '#15803D' }
+                        : undefined;
+                  const statusLabel = isLateNoShow
+                    ? `Belum >${ses?.elapsed_minutes || 15}m`
+                    : isMissed
+                      ? 'Jam Kosong'
+                      : isSubstituted
+                        ? 'Digantikan'
+                        : isCompleted
+                          ? 'Selesai'
+                          : isOngoing
+                            ? 'Sedang KBM'
+                            : ses?.status === 'waiting_checkin'
+                              ? 'Menunggu'
+                              : 'Terjadwal';
                   return (
                     <TouchableOpacity
                       key={ses?.id || idx}
@@ -729,9 +761,9 @@ export default function PrincipalHomeScreenView({
                           <Text numberOfLines={1} style={styles.sessionSubjectText}>
                             {ses?.subject_name || ses?.mata_pelajaran || ses?.subject?.name || 'Mata Pelajaran'}
                           </Text>
-                          <View style={[styles.sessionStatusBadge, isOngoing ? styles.sessionBadgeOngoing : styles.sessionBadgeScheduled]}>
-                            <Text style={[styles.sessionStatusText, isOngoing ? styles.sessionTextOngoing : styles.sessionTextScheduled]}>
-                              {isOngoing ? 'Sedang KBM' : 'Terjadwal'}
+                          <View style={[styles.sessionStatusBadge, isOngoing ? styles.sessionBadgeOngoing : styles.sessionBadgeScheduled, badgeBg]}>
+                            <Text style={[styles.sessionStatusText, isOngoing ? styles.sessionTextOngoing : styles.sessionTextScheduled, badgeTxtColor]}>
+                              {statusLabel}
                             </Text>
                           </View>
                         </View>
@@ -1341,13 +1373,11 @@ const styles = StyleSheet.create({
 
   /* Section Card Themed Containers */
   sectionCard: {
-    borderRadius: 22,
+    borderRadius: HERO_RADII.card,
     overflow: 'hidden',
-    borderWidth: 1.5,
-    backgroundColor: '#FFFFFF',
-    shadowOffset: { width: 0, height: 3 },
-    shadowRadius: 8,
-    elevation: 3,
+    borderWidth: 2,
+    backgroundColor: HERO_COLORS.cardBg,
+    ...HERO_CARD_SHADOW,
   },
   cardTopAccentBar: {
     height: 3.5,
@@ -1357,13 +1387,13 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   kpiSectionCard: {
-    borderColor: '#A7F3D0',
-    shadowColor: '#059669',
+    borderColor: HERO_COLORS.mintBorder,
+    shadowColor: HERO_COLORS.emeraldPrimary,
     shadowOpacity: 0.08,
   },
   menuSectionCard: {
-    borderColor: '#6EE7B7',
-    shadowColor: '#0D9488',
+    borderColor: HERO_COLORS.mintBorder,
+    shadowColor: HERO_COLORS.tealPrimary,
     shadowOpacity: 0.09,
   },
   supervisiSectionCard: {

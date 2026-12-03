@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { isLocalApiUrl } from '../services/api';
 import { getSimNow, useSimulationClockStore } from '../stores/simulationClockStore';
 
 export const SimulationClockBanner: React.FC = () => {
+  const isLocal = isLocalApiUrl();
   const enabled = useSimulationClockStore((s) => s.enabled);
   const paused = useSimulationClockStore((s) => s.paused);
   const speed = useSimulationClockStore((s) => s.speed);
@@ -12,13 +14,17 @@ export const SimulationClockBanner: React.FC = () => {
   const [displayTime, setDisplayTime] = useState<Date>(() => getSimNow());
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!isLocal || !enabled) return;
     setDisplayTime(getSimNow());
     const timer = setInterval(() => {
       setDisplayTime(getSimNow());
     }, 1000);
     return () => clearInterval(timer);
-  }, [enabled, paused, speed, lastIso]);
+  }, [isLocal, enabled, paused, speed, lastIso]);
+
+  if (!isLocal) {
+    return null;
+  }
 
   if (!enabled) {
     if (isLoading && !hasSyncedOnce) {

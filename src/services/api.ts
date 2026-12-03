@@ -4,6 +4,31 @@ import { useAuthStore } from '../stores/authStore';
 import { useNetworkStore } from '../stores/networkStore';
 import { useSimulationClockStore } from '../stores/simulationClockStore';
 
+export const isLocalHostName = (hostname: string): boolean => {
+  const lower = hostname.toLowerCase();
+  return (
+    lower === '127.0.0.1' ||
+    lower === '10.0.2.2' ||
+    lower === 'localhost' ||
+    lower.startsWith('192.168.') ||
+    lower.startsWith('10.') ||
+    (lower.startsWith('172.') && (() => {
+      const parts = lower.split('.');
+      const second = parseInt(parts[1] || '0', 10);
+      return second >= 16 && second <= 31;
+    })())
+  );
+};
+
+export const isLocalApiUrl = (url: string = activeBaseUrl): boolean => {
+  try {
+    const parsed = new URL(url);
+    return isLocalHostName(parsed.hostname);
+  } catch {
+    return false;
+  }
+};
+
 export const normalizeApiUrl = (
   inputUrl?: string | null,
   isDev: boolean = typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production'
@@ -40,18 +65,7 @@ export const normalizeApiUrl = (
   }
 
   const hostname = parsed.hostname.toLowerCase();
-  const isLocalHost = (
-    hostname === '127.0.0.1' ||
-    hostname === '10.0.2.2' ||
-    hostname === 'localhost' ||
-    hostname.startsWith('192.168.') ||
-    hostname.startsWith('10.') ||
-    (hostname.startsWith('172.') && (() => {
-      const parts = hostname.split('.');
-      const second = parseInt(parts[1] || '0', 10);
-      return second >= 16 && second <= 31;
-    })())
-  );
+  const isLocalHost = isLocalHostName(hostname);
 
   if (!isLocalHost && protocol === 'http:' && !isDev) {
     throw new Error(`Non-local production API URL must use HTTPS: ${trimmed}`);

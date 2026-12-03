@@ -558,34 +558,56 @@ export default function AcademicCalendarScreen({ route, navigation }: any) {
       let data: any = null;
       let freshStudent: any = null;
 
-      if (isTeacherMode || isTu) {
-        const res = await mobileApiService.getTeacherAcademicCalendar({
-          range: calendarRange,
-          date: calendarDate,
-        });
-        const rawList = unwrapApiData<any>(res) || [];
-        const rawItems = Array.isArray(rawList?.data) ? rawList.data : (Array.isArray(rawList) ? rawList : []);
-        const mappedEvents = rawItems.map((item: any) => ({
+      const mapCentralItem = (item: any) => {
+        const startStr = String(item.start_date || item.date || item.mulai_tampil || '').slice(0, 10);
+        const endStr = String(item.end_date || item.selesai_tampil || startStr).slice(0, 10);
+        const catCode = item.category_code || item.kategori || item.category || 'kegiatan';
+        const colorHex =
+          item.color === 'emerald' ? '#059669'
+          : item.color === 'rose' ? '#E11D48'
+          : item.color === 'purple' ? '#7C3AED'
+          : item.color === 'amber' ? '#D97706'
+          : item.color === 'sky' ? '#0284C7'
+          : (typeof item.color === 'string' && item.color.startsWith('#') ? item.color : '#0284C7');
+        return {
           id: String(item.id),
+          source: 'central',
           title: item.title || item.judul_pengumuman || 'Agenda Sekolah',
           description: item.description || item.isi_pengumuman || '',
           notes: item.notes || item.description || item.isi_pengumuman || '',
-          date: String(item.date || item.start_date || item.mulai_tampil || '').slice(0, 10),
-          start_date: item.start_date || item.mulai_tampil,
-          end_date: item.end_date || item.selesai_tampil || item.akhir_tampil,
+          date: startStr,
+          start_date: startStr,
+          end_date: endStr,
           time_display: item.time_display || (item.time_start ? `${item.time_start} - ${item.time_end || ''}` : 'Sepanjang Hari'),
           time_start: item.time_start,
           time_end: item.time_end,
           location: item.location || 'Kampus Sekolah',
-          type: item.type || item.kategori || 'akademik',
-          category: item.category || 'Kegiatan Sekolah',
-          kategori: item.kategori || 'kegiatan',
-          color: item.color || '#0284C7',
-          color_name: item.color_name || 'sky',
+          unit: item.education_unit?.name || (item.scope === 'foundation' ? 'Yayasan (Semua Unit)' : 'Unit Sekolah'),
+          scope: item.scope || 'foundation',
+          program_type: item.program_type || 'all',
+          event_kind: item.event_kind || 'school_agenda',
+          audience: item.audience || 'Semua Civitas',
+          approval_status: item.approval_status || 'approved',
+          rejection_reason: item.rejection_reason || '',
+          type: item.type || catCode || 'akademik',
+          category: item.category || catCode || 'Kegiatan Sekolah',
+          kategori: catCode,
+          color: colorHex,
+          color_name: item.color || 'sky',
           prioritas: item.prioritas || 1,
           raw: item,
-        }));
+        };
+      };
 
+      // Sumber utama: Central Calendar API (Web & Mobile satu sumber)
+      try {
+        const centralRes = await mobileApiService.getCentralCalendarEvents({
+          per_page: 100,
+        });
+        const centralItems = Array.isArray(centralRes?.data)
+          ? centralRes.data
+          : (Array.isArray(unwrapApiData<any>(centralRes)) ? unwrapApiData<any>(centralRes) : []);
+        const mappedEvents = centralItems.map(mapCentralItem);
         data = {
           events: mappedEvents,
           upcoming_events: mappedEvents.slice(0, 5),
@@ -593,16 +615,38 @@ export default function AcademicCalendarScreen({ route, navigation }: any) {
           date: calendarDate,
           total_events: mappedEvents.length,
         };
-      } else {
-        const res = await mobileApiService.getAcademicCalendar({
-          range: calendarRange,
-          date: calendarDate,
-          child_id: selectedChildId,
-        });
-        data = unwrapApiData<any>(res) || {};
-        freshStudent = res?.student || data?.student || null;
-        if (freshStudent) {
-          setStudentInfo(freshStudent);
+      } catch (centralErr: any) {
+        const status = centralErr?.response?.status;
+        if (status !== 403 && status !== 404) {
+          throw centralErr;
+        }
+        // Fallback kompatibilitas endpoint lama jika Central Calendar belum tersedia/aktif
+        if (isTeacherMode || isTu) {
+          const res = await mobileApiService.getTeacherAcademicCalendar({
+            range: calendarRange,
+            date: calendarDate,
+          });
+          const rawList = unwrapApiData<any>(res) || [];
+          const rawItems = Array.isArray(rawList?.data) ? rawList.data : (Array.isArray(rawList) ? rawList : []);
+          const mappedEvents = rawItems.map(mapCentralItem);
+          data = {
+            events: mappedEvents,
+            upcoming_events: mappedEvents.slice(0, 5),
+            range: calendarRange,
+            date: calendarDate,
+            total_events: mappedEvents.length,
+          };
+        } else {
+          const res = await mobileApiService.getAcademicCalendar({
+            range: calendarRange,
+            date: calendarDate,
+            child_id: selectedChildId,
+          });
+          data = unwrapApiData<any>(res) || {};
+          freshStudent = res?.student || data?.student || null;
+          if (freshStudent) {
+            setStudentInfo(freshStudent);
+          }
         }
       }
 
@@ -624,31 +668,58 @@ export default function AcademicCalendarScreen({ route, navigation }: any) {
     }
     setSavingEvent(true);
     try {
+      const startDate = String(eventForm.mulai_tampil || new Date().toISOString().slice(0, 10)).slice(0, 10);
+      const endDate = String(eventForm.selesai_tampil || startDate).slice(0, 10);
+      const yearsRes = await mobileApiService.getAcademicYears();
+      const yearsList = Array.isArray(yearsRes?.data) ? yearsRes.data : (Array.isArray(yearsRes) ? yearsRes : []);
+      const matchedYear = yearsList.find((y: any) => y.is_active) || yearsList[0];
+
+      const userUnitId = (user as any)?.education_unit_id || (user as any)?.unit?.id || null;
+      const isUnitScope = eventForm.target_unit && eventForm.target_unit !== 'all' && userUnitId;
+      const isHoliday = eventForm.kategori === 'libur_sekolah';
+
+      const centralPayload: Record<string, any> = {
+        academic_year_id: matchedYear?.id,
+        education_unit_id: isUnitScope ? userUnitId : null,
+        scope: isUnitScope ? 'unit' : 'foundation',
+        program_type: 'all',
+        event_kind: isHoliday ? 'national_holiday' : (eventForm.kategori === 'ujian' || eventForm.kategori === 'mulai_kbm' || eventForm.kategori === 'terima_rapor' ? 'academic_agenda' : 'school_agenda'),
+        category_code: eventForm.kategori || 'kegiatan',
+        title: eventForm.judul_pengumuman.trim(),
+        description: eventForm.isi_pengumuman || null,
+        start_date: startDate,
+        end_date: endDate < startDate ? startDate : endDate,
+        time_start: eventForm.jam_mulai || null,
+        time_end: eventForm.jam_selesai || null,
+        location: eventForm.lokasi || null,
+        color: eventForm.color || 'emerald',
+      };
+
       if (editingEvent?.id) {
-        await mobileApiService.updateTeacherAcademicCalendar(String(editingEvent.id), eventForm);
+        await mobileApiService.updateCentralCalendarEvent(String(editingEvent.id), centralPayload);
       } else {
-        await mobileApiService.createTeacherAcademicCalendar(eventForm);
+        await mobileApiService.createCentralCalendarEvent(centralPayload);
       }
       setEventModalVisible(false);
       setEditingEvent(null);
       void loadCalendar();
     } catch (err: any) {
-      // Failed to save
+      setError(getApiErrorMessage(err, 'Gagal menyimpan agenda ke Central Calendar.'));
     } finally {
       setSavingEvent(false);
     }
-  }, [eventForm, editingEvent, loadCalendar]);
+  }, [eventForm, editingEvent, loadCalendar, user]);
 
   const handleDeleteEvent = useCallback(async (evtId: string) => {
     if (!evtId) return;
     setDeletingEvent(true);
     try {
-      await mobileApiService.deleteTeacherAcademicCalendar(String(evtId));
+      await mobileApiService.archiveCentralCalendarEvent(String(evtId));
       setDeleteConfirmModal(null);
       setSelectedEvent(null);
       void loadCalendar();
     } catch (err: any) {
-      // Failed to delete
+      setError(getApiErrorMessage(err, 'Gagal mengarsipkan agenda kalender.'));
     } finally {
       setDeletingEvent(false);
     }
@@ -902,6 +973,25 @@ export default function AcademicCalendarScreen({ route, navigation }: any) {
     });
   }, [events, agendaFilterMonth]);
 
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const stickyBackdropOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [240, 330],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [scrollY],
+  );
+  const handleMainScroll = useMemo(
+    () =>
+      Animated.event(
+        [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+        { useNativeDriver: true },
+      ),
+    [scrollY],
+  );
+
 
   return (
     <View style={styles.rootContainer}>
@@ -955,6 +1045,9 @@ export default function AcademicCalendarScreen({ route, navigation }: any) {
             styles.cleanMainScrollContent,
             { paddingBottom: isTeacherMode ? Math.max(bottomInset + 130, 150) : Math.max(bottomInset + 72, 94) },
           ]}
+          stickyHeaderIndices={[1]}
+          onScroll={handleMainScroll}
+          scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -1154,9 +1247,20 @@ export default function AcademicCalendarScreen({ route, navigation }: any) {
                   </TouchableOpacity>
                 </View>
               ) : null}
+            </View>
+          </View>
 
-      {/* 2. SECTION: Pilihan Rentang Waktu (Pill Bar Modern) */}
-      <View style={styles.quickRangeSectionNew}>
+      {/* 2. STICKY SECTION: Pilihan Periode Kalender */}
+      <View style={styles.stickyCalendarHeaderShell}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.stickyCalendarBackdrop,
+            { opacity: stickyBackdropOpacity },
+          ]}
+        />
+        <View style={styles.stickyCalendarHeaderCard}>
+      <View style={[styles.quickRangeSectionNew, { marginBottom: 0 }]}>
         <View style={styles.quickRangeHeaderRow}>
           <MaterialCommunityIcons name="clock-time-four-outline" size={14} color="#059669" />
           <Text style={styles.quickRangeTitleNew}>Pilihan Periode Kalender</Text>
@@ -1199,7 +1303,10 @@ export default function AcademicCalendarScreen({ route, navigation }: any) {
           })}
         </ScrollView>
       </View>
+        </View>
+      </View>
 
+      <View style={styles.stickyCalendarContentWrapper}>
       {/* 3. KALENDER BULANAN (CARD DIPERBESAR & FULL WIDTH) */}
       <View style={styles.calendarFullCard}>
         {/* Header Month < Month Year > */}
@@ -1614,6 +1721,48 @@ export default function AcademicCalendarScreen({ route, navigation }: any) {
 
                   <Text style={styles.eventTitle}>{evt.title}</Text>
 
+                  {(evt.approval_status || evt.audience) && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+                      {evt.approval_status && (
+                        <View
+                          style={{
+                            paddingHorizontal: 6,
+                            paddingVertical: 2,
+                            borderRadius: 6,
+                            backgroundColor:
+                              evt.approval_status === 'approved' ? '#ECFDF5'
+                              : evt.approval_status === 'pending_approval' ? '#FFFBEB'
+                              : '#FFF1F2',
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 10,
+                              fontWeight: '700',
+                              color:
+                                evt.approval_status === 'approved' ? '#065F46'
+                                : evt.approval_status === 'pending_approval' ? '#92400E'
+                                : '#9F1239',
+                            }}
+                          >
+                            {evt.approval_status === 'approved'
+                              ? 'Disetujui'
+                              : evt.approval_status === 'pending_approval'
+                              ? 'Menunggu Persetujuan'
+                              : evt.approval_status === 'rejected'
+                              ? 'Ditolak'
+                              : evt.approval_status}
+                          </Text>
+                        </View>
+                      )}
+                      {evt.audience ? (
+                        <Text style={{ fontSize: 10, color: '#64748B', fontWeight: '600' }}>
+                          {evt.audience}
+                        </Text>
+                      ) : null}
+                    </View>
+                  )}
+
                   <View style={styles.eventFooterRow}>
                     <View style={styles.eventLocationWrapper}>
                       <MaterialCommunityIcons name="map-marker-outline" size={13} color="#64748B" />
@@ -1874,7 +2023,6 @@ export default function AcademicCalendarScreen({ route, navigation }: any) {
           </View>
         </View>
       </Modal>
-            </View>
           </View>
         </Animated.ScrollView>
       </View>
@@ -4018,6 +4166,36 @@ const styles = StyleSheet.create({
   },
 
   // Rentang Cepat Modern Pill Bar
+  stickyCalendarHeaderShell: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 10,
+    zIndex: 20,
+  },
+  stickyCalendarBackdrop: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: '#ECFDF5',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(182, 246, 217, 0.75)',
+  },
+  stickyCalendarHeaderCard: {
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    padding: 10,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  stickyCalendarContentWrapper: {
+    paddingHorizontal: 16,
+    minHeight: 480,
+    paddingTop: 4,
+  },
   quickRangeSectionNew: {
     marginBottom: 14,
   },

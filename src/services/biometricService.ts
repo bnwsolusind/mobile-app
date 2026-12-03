@@ -6,6 +6,7 @@ const BIOMETRIC_STORAGE_KEY = '@simsit_biometric_session';
 export interface BiometricSessionData {
   identifier: string;
   token: string;
+  biometricToken?: string;
   user: any;
   roles: string[];
   permissions: string[];
@@ -122,7 +123,22 @@ export const biometricService = {
         fallbackLabel: 'Gunakan Kata Sandi',
         disableDeviceFallback: false,
       });
-      return { success: result.success };
+      if (!result.success) {
+        const errCode = (result as any)?.error;
+        if (errCode === 'lockout' || errCode === 'lockout_permanent') {
+          return {
+            success: false,
+            message: 'Biometrik terkunci sementara karena terlalu banyak percobaan. Gunakan kata sandi.',
+          };
+        }
+        if (errCode === 'not_enrolled') {
+          return {
+            success: false,
+            message: 'Sidik jari atau pengenalan wajah belum terdaftar di pengaturan perangkat ini.',
+          };
+        }
+      }
+      return { success: Boolean(result.success) };
     } catch (error: any) {
       return {
         success: false,

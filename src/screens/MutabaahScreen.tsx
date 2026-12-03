@@ -270,6 +270,15 @@ export default function MutabaahScreen({ route, navigation }: any) {
   // ── Sticky header bersama (StudentStickyHeader, sama dengan Tugas/Jadwal/Materi/Nilai) ──
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? 24 : 0);
   const { scrollY, handleMainScroll } = useStickyScroll();
+  const stickyBackdropOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [260, 350],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [scrollY],
+  );
   const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
 
   const handleBack = () => {
@@ -286,7 +295,7 @@ export default function MutabaahScreen({ route, navigation }: any) {
       try {
         navigation.goBack();
         return;
-      } catch {}
+      } catch { }
     }
     navigation?.navigate('Beranda' as any);
   };
@@ -466,10 +475,123 @@ export default function MutabaahScreen({ route, navigation }: any) {
   const [isTableModalVisible, setIsTableModalVisible] = useState(false);
   const [modalTableScopeTab, setModalTableScopeTab] = useState<'all' | 'home' | 'school'>('all');
 
+  // PDF Preview & Filter Modal
+  const [pdfPreviewVisible, setPdfPreviewVisible] = useState(false);
+  const [pdfFilterRange, setPdfFilterRange] = useState<'harian' | 'pekanan' | 'bulanan'>('pekanan');
+  const [pdfFilterScope, setPdfFilterScope] = useState<'all' | 'school' | 'home'>('all');
+  const [pdfFilterDate, setPdfFilterDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [pdfPreviewLoading, setPdfPreviewLoading] = useState(false);
+  const [pdfPreviewData, setPdfPreviewData] = useState<any>(null);
+
+  const pdfDateRange = useMemo(() => {
+    const base = new Date(`${pdfFilterDate}T00:00:00`);
+    const fmtIso = (d: Date) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+    const fmtShort = (d: Date) =>
+      d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    if (pdfFilterRange === 'harian') {
+      const iso = fmtIso(base);
+      return {
+        from: iso,
+        to: iso,
+        displayLabel: formatDateIndo(iso),
+        subLabel: 'Laporan 1 Hari',
+      };
+    }
+    if (pdfFilterRange === 'bulanan') {
+      const start = new Date(base.getFullYear(), base.getMonth(), 1);
+      const end = new Date(base.getFullYear(), base.getMonth() + 1, 0);
+      const monthTitle = start.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+      return {
+        from: fmtIso(start),
+        to: fmtIso(end),
+        displayLabel: monthTitle,
+        subLabel: `${fmtShort(start)} – ${fmtShort(end)}`,
+      };
+    }
+    // Pekanan (Senin - Ahad)
+    const day = base.getDay();
+    const diffToMon = day === 0 ? -6 : 1 - day;
+    const monday = new Date(base);
+    monday.setDate(base.getDate() + diffToMon);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    return {
+      from: fmtIso(monday),
+      to: fmtIso(sunday),
+      displayLabel: `${fmtShort(monday)} – ${fmtShort(sunday)}`,
+      subLabel: 'Senin s.d. Ahad (7 Hari)',
+    };
+  }, [pdfFilterDate, pdfFilterRange]);
+
+  useEffect(() => {
+    if (!pdfPreviewVisible) return;
+    const sId = selectedChildId || childrenRef.current?.[0]?.id || (user as any)?.student?.id || (user as any)?.id;
+    if (!sId) return;
+
+    let cancelled = false;
+    setPdfPreviewLoading(true);
+    mobileApiService
+      .getParentMutabaahReportPreview(String(sId), {
+        date: pdfFilterDate,
+        range: pdfFilterRange,
+        date_from: pdfDateRange.from,
+        date_to: pdfDateRange.to,
+        scope: pdfFilterScope,
+      })
+      .then((res) => {
+        if (!cancelled) {
+          setPdfPreviewData(unwrapApiData<any>(res) || res?.data || res);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPdfPreviewData(null);
+      })
+      .finally(() => {
+        if (!cancelled) setPdfPreviewLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pdfPreviewVisible, pdfFilterDate, pdfFilterRange, pdfFilterScope, pdfDateRange.from, pdfDateRange.to, selectedChildId, user]);
+
   // Single Agenda Item Edit Modal (Hanya menampilkan item yang di-klik)
   const [singleEditItem, setSingleEditItem] = useState<any | null>(null);
   const [singleStatus, setSingleStatus] = useState<string>('good');
   const [singleNotes, setSingleNotes] = useState<string>('');
+  const [singleNumericValue, setSingleNumericValue] = useState<string>('');
+  const [singleTextValue, setSingleTextValue] = useState<string>('');
+  const [quranSurahs, setQuranSurahs] = useState<any[]>([]);
+  const [quranLoading, setQuranLoading] = useState(false);
+  const [quranSearch, setQuranSearch] = useState('');
+  const [selectedSurah, setSelectedSurah] = useState<any | null>(null);
+  const [ayatStart, setAyatStart] = useState<number>(1);
+  const [ayatEnd, setAyatEnd] = useState<number>(1);
+
+  const loadQuranSurahsIfNeeded = async () => {
+    if (quranSurahs.length > 0 || quranLoading) return;
+    setQuranLoading(true);
+    try {
+      const res = await mobileApiService.getQuranSurahs();
+      const list = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+      setQuranSurahs(list);
+      if (list.length > 0 && !selectedSurah) {
+        setSelectedSurah(list[0]);
+        setAyatStart(1);
+        setAyatEnd(Math.min(7, Number(list[0]?.jumlah_ayat || 7)));
+      }
+    } catch {
+      // Abaikan jika offline
+    } finally {
+      setQuranLoading(false);
+    }
+  };
   const [singleSaving, setSingleSaving] = useState(false);
 
   // Period Mode & Date Strip (Harian, Mingguan, Bulanan, Semester)
@@ -809,6 +931,12 @@ export default function MutabaahScreen({ route, navigation }: any) {
         setSingleEditItem(item);
         setSingleStatus(item.status_value && item.status_value !== 'na' ? item.status_value : 'good');
         setSingleNotes(item.notes || '');
+        setSingleNumericValue(item.numeric_value !== null && item.numeric_value !== undefined ? String(item.numeric_value) : '');
+        setSingleTextValue(item.text_value || '');
+        if (item.input_type === 'verses') {
+          setQuranSearch('');
+          void loadQuranSurahsIfNeeded();
+        }
       } else {
         setFeedbackModal({
           visible: true,
@@ -857,6 +985,18 @@ export default function MutabaahScreen({ route, navigation }: any) {
 
     setSingleSaving(true);
     const savedName = singleEditItem.name;
+    const itemInputType = String(singleEditItem.input_type || 'status');
+    const isVersesType = itemInputType === 'verses';
+    const isNumericType = ['number', 'duration', 'pages', 'verses'].includes(itemInputType);
+    const isTextType = itemInputType === 'text';
+    const parsedNumeric = isVersesType && selectedSurah
+      ? Math.max(1, ayatEnd - ayatStart + 1)
+      : (isNumericType && singleNumericValue.trim() !== '' && !Number.isNaN(Number(singleNumericValue))
+          ? Number(singleNumericValue)
+          : null);
+    const trimmedText = isVersesType && selectedSurah
+      ? `${selectedSurah.nama_latin} (${selectedSurah.nomor}): Ayat ${ayatStart}–${ayatEnd}`
+      : (isTextType && singleTextValue.trim() !== '' ? singleTextValue.trim() : null);
     const targetStatus = singleStatus;
     const targetNotes = singleNotes.trim() ? singleNotes.trim() : null;
 
@@ -868,6 +1008,8 @@ export default function MutabaahScreen({ route, navigation }: any) {
           return {
             ...d,
             status_value: targetStatus,
+            numeric_value: parsedNumeric,
+            text_value: trimmedText,
             input_source: 'parent',
             notes: targetNotes,
             updated_at: new Date().toISOString(),
@@ -895,6 +1037,8 @@ export default function MutabaahScreen({ route, navigation }: any) {
           {
             agenda_item_id: targetId,
             status_value: targetStatus,
+            numeric_value: parsedNumeric,
+            text_value: trimmedText,
             notes: targetNotes,
           },
         ],
@@ -1092,22 +1236,41 @@ export default function MutabaahScreen({ route, navigation }: any) {
     );
   }, [overview, headerStudent]);
 
+  const isFullHomeCalendar = useMemo(() => {
+    if (overview?.calendar_context && typeof overview.calendar_context.is_full_home === 'boolean') {
+      return overview.calendar_context.is_full_home;
+    }
+    // Fallback aman saat membaca cache lama sebelum payload calendar_context diterima dari server
+    if (!isBoarding && selectedDate) {
+      const [y, m, d] = String(selectedDate).split('-').map(Number);
+      if (y && m && d) {
+        const day = new Date(y, m - 1, d).getDay();
+        if (day === 0 || day === 6) return true;
+      }
+    }
+    return false;
+  }, [overview?.calendar_context, isBoarding, selectedDate]);
   const careLocation = overview?.care_location || (isBoarding ? 'boarding' : 'home');
 
-  // Jika siswa bertipe boarding, fallback scopeTab dari 'home' ke 'all'
+  // Jika siswa bertipe boarding (kecuali sedang libur kalender di rumah), fallback scopeTab dari 'home' ke 'all'
+  // Jika sedang libur kalender (isFullHomeCalendar), otomatis pindahkan dari 'school'/'boarding' ke 'home'
   useEffect(() => {
-    if (isBoarding && scopeTab === 'home') {
+    if (isFullHomeCalendar && (scopeTab === 'school' || (scopeTab as any) === 'boarding')) {
+      setScopeTab('home');
+    } else if (isBoarding && !isFullHomeCalendar && scopeTab === 'home') {
       setScopeTab('all');
     }
-  }, [isBoarding, scopeTab]);
+  }, [isBoarding, isFullHomeCalendar, scopeTab]);
 
   const homeDetails = useMemo(() => {
+    if (isFullHomeCalendar) return details;
     return details.filter((d: any) => d.scope === 'home' || d.input_location === 'home' || d.is_parent_item);
-  }, [details]);
+  }, [details, isFullHomeCalendar]);
 
   const schoolDetails = useMemo(() => {
+    if (isFullHomeCalendar) return [];
     return details.filter((d: any) => d.scope === 'school' || d.input_location === 'school' || d.scope === 'boarding' || d.input_location === 'boarding');
-  }, [details]);
+  }, [details, isFullHomeCalendar]);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -1351,12 +1514,20 @@ export default function MutabaahScreen({ route, navigation }: any) {
     return getStudentAttendanceStatus(headerStudent || currentChild);
   }, [headerStudent, currentChild]);
 
-  const handleExportWeeklyPdf = useCallback(async () => {
+  const handleExportWeeklyPdf = useCallback(async (
+    targetDate?: string,
+    targetRange: 'harian' | 'pekanan' | 'bulanan' = 'pekanan',
+    targetScope: 'all' | 'school' | 'home' = 'all',
+    targetFrom?: string,
+    targetTo?: string
+  ) => {
     const sId = selectedChildId || currentChild?.id || (user as any)?.student?.id || (user as any)?.id;
     const token = useAuthStore.getState().token;
     const baseUrl = getActiveBaseUrl().replace(/\/api\/?$/, '');
+    const effectiveDate = targetDate || selectedDate;
+    const rangeParams = targetFrom && targetTo ? `&date_from=${targetFrom}&date_to=${targetTo}` : '';
     const downloadUrl = sId
-      ? `${baseUrl}/api/parent/mutabaah/${sId}/weekly-pdf?date=${selectedDate}&token=${encodeURIComponent(token || '')}`
+      ? `${baseUrl}/api/parent/mutabaah/${sId}/weekly-pdf?date=${effectiveDate}&range=${targetRange}&scope=${targetScope}${rangeParams}&token=${encodeURIComponent(token || '')}`
       : null;
 
     if (downloadUrl) {
@@ -1384,7 +1555,7 @@ export default function MutabaahScreen({ route, navigation }: any) {
         message: shareContent,
         url: downloadUrl || undefined,
       });
-    } catch {}
+    } catch { }
   }, [selectedChildId, currentChild?.id, user, selectedDate, studentFullName, studentUnit, studentClass]);
 
   const monthlyStats = useMemo(() => {
@@ -1516,8 +1687,8 @@ export default function MutabaahScreen({ route, navigation }: any) {
       filledDays === 0
         ? 'Belum Ada Evaluasi'
         : scoreVal > 0
-        ? `${scoreVal}%`
-        : 'Evaluasi Sedang Berjalan'
+          ? `${scoreVal}%`
+          : 'Evaluasi Sedang Berjalan'
     );
     const statusDesc = raw?.status_desc || (
       filledDays === 0
@@ -1556,8 +1727,8 @@ export default function MutabaahScreen({ route, navigation }: any) {
       filledDays === 0
         ? 'Belum Ada Evaluasi'
         : scoreVal > 0
-        ? `${scoreVal}%`
-        : 'Evaluasi Sedang Berjalan'
+          ? `${scoreVal}%`
+          : 'Evaluasi Sedang Berjalan'
     );
     const statusDesc = raw?.status_desc || (
       filledDays === 0
@@ -1595,8 +1766,8 @@ export default function MutabaahScreen({ route, navigation }: any) {
       filledDays === 0
         ? 'Belum Ada Evaluasi'
         : scoreVal > 0
-        ? `${scoreVal}%`
-        : 'Evaluasi Sedang Berjalan'
+          ? `${scoreVal}%`
+          : 'Evaluasi Sedang Berjalan'
     );
     const statusDesc = raw?.status_desc || (
       filledDays > 0
@@ -1690,32 +1861,32 @@ export default function MutabaahScreen({ route, navigation }: any) {
                   const statusLabel = isPeriodSummary
                     ? (it.scope === 'home' ? '🏠 Rumah' : isBoarding ? '🕌 Asrama' : '🏫 Sekolah')
                     : isGood
-                    ? 'Terlaksana'
-                    : isLess
-                    ? 'Kurang'
-                    : isNotDone
-                    ? 'Belum'
-                    : isNa
-                    ? 'Uzur'
-                    : 'Belum Diisi';
+                      ? 'Terlaksana'
+                      : isLess
+                        ? 'Kurang'
+                        : isNotDone
+                          ? 'Belum'
+                          : isNa
+                            ? 'Uzur'
+                            : 'Belum Diisi';
                   const badgeBg = isPeriodSummary
                     ? '#F0FDF4'
                     : isGood
-                    ? '#ECFDF5'
-                    : isLess
-                    ? '#FEF3C7'
-                    : isNotDone
-                    ? '#FFE4E6'
-                    : '#F1F5F9';
+                      ? '#ECFDF5'
+                      : isLess
+                        ? '#FEF3C7'
+                        : isNotDone
+                          ? '#FFE4E6'
+                          : '#F1F5F9';
                   const badgeText = isPeriodSummary
                     ? '#166534'
                     : isGood
-                    ? '#065F46'
-                    : isLess
-                    ? '#D97706'
-                    : isNotDone
-                    ? '#E11D48'
-                    : '#64748B';
+                      ? '#065F46'
+                      : isLess
+                        ? '#D97706'
+                        : isNotDone
+                          ? '#E11D48'
+                          : '#64748B';
 
                   return (
                     <View key={it.id || it.agenda_item_id || itIdx} style={styles.pillarItem}>
@@ -1949,18 +2120,18 @@ export default function MutabaahScreen({ route, navigation }: any) {
                 isParentFilled
                   ? (item.verification_status === 'verified' ? 'shield-check' : 'check-circle-outline')
                   : (isItemHome
-                      ? 'clock-alert-outline'
-                      : (hasValue
-                          ? (item.verification_status === 'verified' ? 'shield-check' : (isBoarding ? 'mosque' : 'check-circle-outline'))
-                          : 'minus-circle-outline'))
+                    ? 'clock-alert-outline'
+                    : (hasValue
+                      ? (item.verification_status === 'verified' ? 'shield-check' : (isBoarding ? 'mosque' : 'check-circle-outline'))
+                      : 'minus-circle-outline'))
               }
               size={13}
               color={
                 isParentFilled
                   ? '#059669'
                   : (isItemHome
-                      ? '#D97706'
-                      : (hasValue ? (item.verification_status === 'verified' ? '#059669' : (isBoarding ? '#0D9488' : '#0284C7')) : '#94A3B8'))
+                    ? '#D97706'
+                    : (hasValue ? (item.verification_status === 'verified' ? '#059669' : (isBoarding ? '#0D9488' : '#0284C7')) : '#94A3B8'))
               }
             />
             <Text
@@ -1970,20 +2141,20 @@ export default function MutabaahScreen({ route, navigation }: any) {
                   color: isParentFilled
                     ? '#059669'
                     : (isItemHome
-                        ? '#D97706'
-                        : (hasValue ? (item.verification_status === 'verified' ? '#059669' : (isBoarding ? '#0D9488' : '#0284C7')) : '#94A3B8')),
+                      ? '#D97706'
+                      : (hasValue ? (item.verification_status === 'verified' ? '#059669' : (isBoarding ? '#0D9488' : '#0284C7')) : '#94A3B8')),
                 },
               ]}
             >
               {isParentFilled
                 ? (item.verification_status === 'verified' ? 'Diisi Orang Tua · Terverifikasi' : 'Diisi Orang Tua · Siap Diparaf')
                 : (isItemHome
-                    ? 'Menunggu Input Orang Tua'
-                    : (isBoarding || item.scope === 'boarding'
-                        ? (hasValue ? 'Dicatat oleh Musyrif Asrama' : 'Belum diisi di asrama')
-                        : (hasValue
-                            ? (item.verification_status === 'verified' ? 'Diisi Guru · Terverifikasi' : 'Diisi Guru di Sekolah')
-                            : 'Belum diisi di sekolah')))}
+                  ? 'Menunggu Input Orang Tua'
+                  : (isBoarding || item.scope === 'boarding'
+                    ? (hasValue ? 'Dicatat oleh Musyrif Asrama' : 'Belum diisi di asrama')
+                    : (hasValue
+                      ? (item.verification_status === 'verified' ? 'Diisi Guru · Terverifikasi' : 'Diisi Guru di Sekolah')
+                      : 'Belum diisi di sekolah')))}
             </Text>
           </View>
           {canParentEditThis && (
@@ -2031,10 +2202,13 @@ export default function MutabaahScreen({ route, navigation }: any) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <TouchableOpacity
             activeOpacity={0.75}
-            onPress={handleExportWeeklyPdf}
+            onPress={() => {
+              setPdfFilterDate(selectedDate);
+              setPdfPreviewVisible(true);
+            }}
             style={styles.cleanHeaderIconBtn}
             accessibilityRole="button"
-            accessibilityLabel="Unduh PDF Pekanan"
+            accessibilityLabel="Preview & Unduh PDF"
           >
             <MaterialCommunityIcons name="file-pdf-box" size={22} color="#059669" />
           </TouchableOpacity>
@@ -2052,10 +2226,13 @@ export default function MutabaahScreen({ route, navigation }: any) {
         </View>
       </View>
 
-      <ScrollView
-        ref={mainScrollRef}
+      <Animated.ScrollView
+        ref={mainScrollRef as any}
         style={styles.screen}
         contentContainerStyle={[styles.cleanMainScrollContent, { paddingBottom: Math.max(bottomInset + 140, 160) }]}
+        stickyHeaderIndices={[1]}
+        onScroll={handleMainScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -2074,17 +2251,38 @@ export default function MutabaahScreen({ route, navigation }: any) {
         <View style={styles.cleanScrollInner}>
           {/* 1. STUDENT PROFILE SECTION (TERBUKA, INDAH, DENGAN TOMBOL GANTI SISWA AKTIF) */}
           <View style={styles.studentProfileRow}>
-            {/* Circular Avatar dengan mint ring */}
+            {/* Circular Avatar dengan mint ring + icon switcher */}
             <TouchableOpacity
               activeOpacity={children && children.length > 1 ? 0.75 : 1}
               onPress={children && children.length > 1 ? () => setShowChildSelectorModal(true) : undefined}
-              style={styles.studentAvatarRing}
+              style={{ position: 'relative' }}
             >
-              <Image
-                source={studentAvatarSource}
-                style={styles.studentAvatarImg}
-                resizeMode="cover"
-              />
+              <View style={styles.studentAvatarRing}>
+                <Image
+                  source={studentAvatarSource}
+                  style={styles.studentAvatarImg}
+                  resizeMode="cover"
+                />
+              </View>
+              {children && children.length > 1 && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    right: -2,
+                    bottom: -2,
+                    width: 22,
+                    height: 22,
+                    borderRadius: 11,
+                    backgroundColor: '#059669',
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <MaterialCommunityIcons name="swap-horizontal" size={13} color="#FFFFFF" />
+                </View>
+              )}
             </TouchableOpacity>
 
             {/* Profile Info */}
@@ -2109,28 +2307,16 @@ export default function MutabaahScreen({ route, navigation }: any) {
                 </View>
               ) : null}
 
-              {/* Baris 3: Kelas Siswa tepat di bawah Unit Pendidikan */}
-              {studentClass ? (
-                <View style={styles.studentMetaRow}>
-                  <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
-                  <Text numberOfLines={1} style={styles.studentProfileClassText}>
-                    {studentClass}
-                  </Text>
-                </View>
-              ) : null}
-
-              {/* Baris Aksi: Tombol Ganti Siswa + Lencana Status Kehadiran di Sebelahnya */}
-              <View style={styles.studentActionBadgeRow}>
-                {children && children.length > 1 && (
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setShowChildSelectorModal(true)}
-                    style={styles.parentGantiAnakBtn}
-                  >
-                    <Text style={styles.parentGantiAnakBtnText}>Ganti Siswa</Text>
-                    <MaterialCommunityIcons name="chevron-down" size={15} color="#FFFFFF" />
-                  </TouchableOpacity>
-                )}
+              {/* Baris 3: Kelas Siswa + Lencana Status Kehadiran di Sebelahnya */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                {studentClass ? (
+                  <View style={styles.studentMetaRow}>
+                    <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
+                    <Text numberOfLines={1} style={styles.studentProfileClassText}>
+                      {studentClass}
+                    </Text>
+                  </View>
+                ) : null}
 
                 <View
                   style={[
@@ -2215,12 +2401,22 @@ export default function MutabaahScreen({ route, navigation }: any) {
                 </View>
               </View>
             </View>
+          </View>
+          </View>
 
             {/* ============================================================ */}
-            {/* SECTION 3: SEGMENTED SWITCHER (LEMBAR HARI INI VS RIWAYAT & EVALUASI) */}
+            {/* SECTION 3: STICKY SEGMENTED SWITCHER (LEMBAR HARI INI VS RIWAYAT & EVALUASI) */}
             {/* ============================================================ */}
-            <View style={styles.containerBlock}>
-              <View style={styles.segmentedTabWrapper}>
+            <View style={styles.stickyMutabaahHeaderShell}>
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.stickyMutabaahBackdrop,
+                  { opacity: stickyBackdropOpacity },
+                ]}
+              />
+              <View style={styles.stickyMutabaahHeaderCard}>
+              <View style={[styles.segmentedTabWrapper, { marginBottom: 0 }]}>
                 <TouchableOpacity
                   activeOpacity={0.85}
                   onPress={() => {
@@ -2279,6 +2475,10 @@ export default function MutabaahScreen({ route, navigation }: any) {
                   </View>
                 </TouchableOpacity>
               </View>
+              </View>
+            </View>
+
+            <View style={styles.stickyMutabaahContentWrapper}>
             </View>
 
             {/* Loading Indicator - Hanya tampil full jika benar-benar belum ada data sama sekali */}
@@ -2357,48 +2557,48 @@ export default function MutabaahScreen({ route, navigation }: any) {
                       <Text style={styles.sectionTitle}>Evaluasi Terpadu Kumulatif (Semester)</Text>
                     </View>
 
-                {/* Kartu Rangkuman Capaian Semester */}
-                <View style={[styles.weeklySummaryCard, { marginBottom: 16 }]}>
-                  <View style={styles.weeklyScoreRow}>
-                    <View style={styles.weeklyScoreBadge}>
-                      <Text style={styles.weeklyScoreVal}>
-                        {semesterPeriodData?.score != null && Number(semesterPeriodData.score) > 0
-                          ? `${Math.round(Number(semesterPeriodData.score))}%`
-                          : '-'}
-                      </Text>
-                      <Text style={styles.weeklyScoreLabel}>Indeks Skor</Text>
-                    </View>
-                    <View style={{ flex: 1, marginLeft: 14 }}>
-                      <Text style={styles.weeklyStatusTitle}>
-                        {semesterPeriodData.status_label}
-                      </Text>
-                      <Text style={styles.weeklyStatusDesc}>
-                        {semesterPeriodData.status_desc}
-                      </Text>
-                    </View>
-                  </View>
+                    {/* Kartu Rangkuman Capaian Semester */}
+                    <View style={[styles.weeklySummaryCard, { marginBottom: 16 }]}>
+                      <View style={styles.weeklyScoreRow}>
+                        <View style={styles.weeklyScoreBadge}>
+                          <Text style={styles.weeklyScoreVal}>
+                            {semesterPeriodData?.score != null && Number(semesterPeriodData.score) > 0
+                              ? `${Math.round(Number(semesterPeriodData.score))}%`
+                              : '-'}
+                          </Text>
+                          <Text style={styles.weeklyScoreLabel}>Indeks Skor</Text>
+                        </View>
+                        <View style={{ flex: 1, marginLeft: 14 }}>
+                          <Text style={styles.weeklyStatusTitle}>
+                            {semesterPeriodData.status_label}
+                          </Text>
+                          <Text style={styles.weeklyStatusDesc}>
+                            {semesterPeriodData.status_desc}
+                          </Text>
+                        </View>
+                      </View>
 
-                  {/* Tombol Preview Laporan Semester Lengkap */}
-                  <TouchableOpacity
-                    style={[styles.weeklyFullReportBtn, { marginTop: 14 }]}
-                    onPress={() => {
-                      const targetStudent = headerStudent || studentData || (user as any)?.student || user;
-                      setSelectedMonthlyStudent(targetStudent);
-                    }}
-                    activeOpacity={0.85}
-                  >
-                    <LinearGradient
-                      colors={['#047857', '#059669']}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                      style={styles.weeklyFullReportGrad}
-                    >
-                      <MaterialCommunityIcons name="file-chart-outline" size={18} color="#FFFFFF" />
-                      <Text style={styles.weeklyFullReportText}>Preview Rekap Rapor Mutaba'ah Semester</Text>
-                      <MaterialCommunityIcons name="chevron-right" size={18} color="#FFFFFF" />
-                    </LinearGradient>
-                  </TouchableOpacity>
-                </View>
+                      {/* Tombol Preview Laporan Semester Lengkap */}
+                      <TouchableOpacity
+                        style={[styles.weeklyFullReportBtn, { marginTop: 14 }]}
+                        onPress={() => {
+                          const targetStudent = headerStudent || studentData || (user as any)?.student || user;
+                          setSelectedMonthlyStudent(targetStudent);
+                        }}
+                        activeOpacity={0.85}
+                      >
+                        <LinearGradient
+                          colors={['#047857', '#059669']}
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 1, y: 0 }}
+                          style={styles.weeklyFullReportGrad}
+                        >
+                          <MaterialCommunityIcons name="file-chart-outline" size={18} color="#FFFFFF" />
+                          <Text style={styles.weeklyFullReportText}>Preview Rekap Rapor Mutaba'ah Semester</Text>
+                          <MaterialCommunityIcons name="chevron-right" size={18} color="#FFFFFF" />
+                        </LinearGradient>
+                      </TouchableOpacity>
+                    </View>
 
                     {/* 4 Kartu KPI Kategori Semester */}
                     {renderKpiCategoryCards()}
@@ -2414,76 +2614,74 @@ export default function MutabaahScreen({ route, navigation }: any) {
                   /* MODE RIWAYAT MUTABAAH BULANAN (SCREEN 1 & 8) */
                   /* ============================================================ */
                   <View style={{ marginBottom: 16 }}>
-                {/* 1. KARTU RANGKUMAN CAPAIAN BULANAN */}
-                <View style={[styles.weeklySummaryCard, { marginBottom: 16 }]}>
-                  <View style={styles.weeklyScoreRow}>
-                    <View style={styles.weeklyScoreBadge}>
-                      <Text style={styles.weeklyScoreVal}>
-                        {monthlyPeriodData?.score != null && Number(monthlyPeriodData.score) > 0
-                          ? `${Math.round(Number(monthlyPeriodData.score))}%`
-                          : monthlyStats.score > 0
-                          ? `${monthlyStats.score}%`
-                          : overview?.today?.score != null && Number(overview.today.score) > 0
-                          ? `${Math.round(Number(overview.today.score))}%`
-                          : '-'}
-                      </Text>
-                      <Text style={styles.weeklyScoreLabel}>Rata-rata Skor</Text>
-                    </View>
-                    <View style={{ flex: 1, marginLeft: 14 }}>
-                      <Text style={styles.weeklyStatusTitle}>
-                        {monthlyPeriodData.status_label}
-                      </Text>
-                      <Text style={styles.weeklyStatusDesc}>
-                        {monthlyPeriodData.status_desc}
-                      </Text>
-                    </View>
-                  </View>
+                    {/* 1. KARTU RANGKUMAN CAPAIAN BULANAN */}
+                    <View style={[styles.weeklySummaryCard, { marginBottom: 16 }]}>
+                      <View style={styles.weeklyScoreRow}>
+                        <View style={styles.weeklyScoreBadge}>
+                          <Text style={styles.weeklyScoreVal}>
+                            {monthlyPeriodData?.score != null && Number(monthlyPeriodData.score) > 0
+                              ? `${Math.round(Number(monthlyPeriodData.score))}%`
+                              : monthlyStats.score > 0
+                                ? `${monthlyStats.score}%`
+                                : '-'}
+                          </Text>
+                          <Text style={styles.weeklyScoreLabel}>Rata-rata Skor</Text>
+                        </View>
+                        <View style={{ flex: 1, marginLeft: 14 }}>
+                          <Text style={styles.weeklyStatusTitle}>
+                            {monthlyPeriodData.status_label}
+                          </Text>
+                          <Text style={styles.weeklyStatusDesc}>
+                            {monthlyPeriodData.status_desc}
+                          </Text>
+                        </View>
+                      </View>
 
-                  {/* 4 Akumulasi Mini Pills: Baik, Kurang, Belum, Uzur */}
-                  <View style={[styles.historyStatsRow, { marginTop: 14, marginBottom: 4 }]}>
-                    <View style={[styles.historyStatPill, { backgroundColor: '#D1FAE5', flex: 1, paddingVertical: 6 }]}>
-                      <Text style={[styles.historyStatText, { color: '#059669', textAlign: 'center', fontSize: 12, fontWeight: '700' }]}>
-                        {monthlyStats.good} Baik
-                      </Text>
-                    </View>
-                    <View style={[styles.historyStatPill, { backgroundColor: '#FEF3C7', flex: 1, paddingVertical: 6 }]}>
-                      <Text style={[styles.historyStatText, { color: '#D97706', textAlign: 'center', fontSize: 12, fontWeight: '700' }]}>
-                        {monthlyStats.less} Kurang
-                      </Text>
-                    </View>
-                    <View style={[styles.historyStatPill, { backgroundColor: '#FFE4E6', flex: 1, paddingVertical: 6 }]}>
-                      <Text style={[styles.historyStatText, { color: '#E11D48', textAlign: 'center', fontSize: 12, fontWeight: '700' }]}>
-                        {monthlyStats.not_done} Belum
-                      </Text>
-                    </View>
-                    <View style={[styles.historyStatPill, { backgroundColor: '#F1F5F9', flex: 1, paddingVertical: 6 }]}>
-                      <Text style={[styles.historyStatText, { color: '#64748B', textAlign: 'center', fontSize: 12, fontWeight: '700' }]}>
-                        {monthlyStats.na} Uzur
-                      </Text>
-                    </View>
-                  </View>
+                      {/* 4 Akumulasi Mini Pills: Baik, Kurang, Belum, Uzur */}
+                      <View style={[styles.historyStatsRow, { marginTop: 14, marginBottom: 4 }]}>
+                        <View style={[styles.historyStatPill, { backgroundColor: '#D1FAE5', flex: 1, paddingVertical: 6 }]}>
+                          <Text style={[styles.historyStatText, { color: '#059669', textAlign: 'center', fontSize: 12, fontWeight: '700' }]}>
+                            {monthlyStats.good} Baik
+                          </Text>
+                        </View>
+                        <View style={[styles.historyStatPill, { backgroundColor: '#FEF3C7', flex: 1, paddingVertical: 6 }]}>
+                          <Text style={[styles.historyStatText, { color: '#D97706', textAlign: 'center', fontSize: 12, fontWeight: '700' }]}>
+                            {monthlyStats.less} Kurang
+                          </Text>
+                        </View>
+                        <View style={[styles.historyStatPill, { backgroundColor: '#FFE4E6', flex: 1, paddingVertical: 6 }]}>
+                          <Text style={[styles.historyStatText, { color: '#E11D48', textAlign: 'center', fontSize: 12, fontWeight: '700' }]}>
+                            {monthlyStats.not_done} Belum
+                          </Text>
+                        </View>
+                        <View style={[styles.historyStatPill, { backgroundColor: '#F1F5F9', flex: 1, paddingVertical: 6 }]}>
+                          <Text style={[styles.historyStatText, { color: '#64748B', textAlign: 'center', fontSize: 12, fontWeight: '700' }]}>
+                            {monthlyStats.na} Uzur
+                          </Text>
+                        </View>
+                      </View>
 
-                  {/* Tombol Preview Laporan Bulanan Lengkap */}
-                  <TouchableOpacity
-                    style={[styles.weeklyFullReportBtn, { marginTop: 12 }]}
-                    onPress={() => {
-                      const targetStudent = headerStudent || studentData || (user as any)?.student || user;
-                      setSelectedMonthlyStudent(targetStudent);
-                    }}
-                    activeOpacity={0.85}
-                  >
-                    <LinearGradient
-                      colors={['#047857', '#059669']}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                      style={styles.weeklyFullReportGrad}
-                    >
-                      <MaterialCommunityIcons name="file-chart-outline" size={18} color="#FFFFFF" />
-                      <Text style={styles.weeklyFullReportText}>Preview Laporan Bulanan Lengkap</Text>
-                      <MaterialCommunityIcons name="chevron-right" size={18} color="#FFFFFF" />
-                    </LinearGradient>
-                  </TouchableOpacity>
-                </View>
+                      {/* Tombol Preview Laporan Bulanan Lengkap */}
+                      <TouchableOpacity
+                        style={[styles.weeklyFullReportBtn, { marginTop: 12 }]}
+                        onPress={() => {
+                          const targetStudent = headerStudent || studentData || (user as any)?.student || user;
+                          setSelectedMonthlyStudent(targetStudent);
+                        }}
+                        activeOpacity={0.85}
+                      >
+                        <LinearGradient
+                          colors={['#047857', '#059669']}
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 1, y: 0 }}
+                          style={styles.weeklyFullReportGrad}
+                        >
+                          <MaterialCommunityIcons name="file-chart-outline" size={18} color="#FFFFFF" />
+                          <Text style={styles.weeklyFullReportText}>Preview Laporan Bulanan Lengkap</Text>
+                          <MaterialCommunityIcons name="chevron-right" size={18} color="#FFFFFF" />
+                        </LinearGradient>
+                      </TouchableOpacity>
+                    </View>
 
                     {/* 4 Kartu KPI Kategori Bulanan */}
                     {renderKpiCategoryCards()}
@@ -2491,216 +2689,216 @@ export default function MutabaahScreen({ route, navigation }: any) {
                     {/* Rincian Komprehensif Target Pembiasaan Karakter */}
                     {renderPillarsBreakdown('Bulan Ini', true)}
 
-                {/* Riwayat Setoran Tahfizh 30 Hari Terakhir */}
-                {renderTahfizhLogs(monthlyPeriodData?.tahfizh_logs, 'Bulan Ini')}
+                    {/* Riwayat Setoran Tahfizh 30 Hari Terakhir */}
+                    {renderTahfizhLogs(monthlyPeriodData?.tahfizh_logs, 'Bulan Ini')}
 
-                {/* 2. DAFTAR RIWAYAT 30 HARI */}
-                <View style={styles.sectionHeaderRow}>
-                  <MaterialCommunityIcons name="format-list-bulleted" size={18} color="#18A165" />
-                  <Text style={styles.sectionTitle}>Riwayat Evaluasi (30 Hari Terakhir)</Text>
-                </View>
+                    {/* 2. DAFTAR RIWAYAT 30 HARI */}
+                    <View style={styles.sectionHeaderRow}>
+                      <MaterialCommunityIcons name="format-list-bulleted" size={18} color="#18A165" />
+                      <Text style={styles.sectionTitle}>Riwayat Evaluasi (30 Hari Terakhir)</Text>
+                    </View>
 
-                {historyLoading ? (
-                  <ActivityIndicator color="#18A165" style={{ marginVertical: 32 }} />
-                ) : historyRows.length === 0 ? (
-                  <View style={styles.emptyCard}>
-                    <View style={styles.emptyIconBox}>
-                      <MaterialCommunityIcons name="calendar-clock-outline" size={38} color="#0D6B42" />
-                    </View>
-                    <View style={styles.emptyPillBadge}>
-                      <Text style={styles.emptyPillBadgeText}>Riwayat 30 Hari</Text>
-                    </View>
-                    <Text style={styles.emptyTitle}>Belum Ada Riwayat Evaluasi</Text>
-                    <Text style={styles.emptyDesc}>
-                      Riwayat checklist dan hasil evaluasi harian ananda akan tercatat dan tersusun rapi di sini setelah kegiatan dievaluasi.
-                    </Text>
+                    {historyLoading ? (
+                      <ActivityIndicator color="#18A165" style={{ marginVertical: 32 }} />
+                    ) : historyRows.length === 0 ? (
+                      <View style={styles.emptyCard}>
+                        <View style={styles.emptyIconBox}>
+                          <MaterialCommunityIcons name="calendar-clock-outline" size={38} color="#0D6B42" />
+                        </View>
+                        <View style={styles.emptyPillBadge}>
+                          <Text style={styles.emptyPillBadgeText}>Riwayat 30 Hari</Text>
+                        </View>
+                        <Text style={styles.emptyTitle}>Belum Ada Riwayat Evaluasi</Text>
+                        <Text style={styles.emptyDesc}>
+                          Riwayat checklist dan hasil evaluasi harian ananda akan tercatat dan tersusun rapi di sini setelah kegiatan dievaluasi.
+                        </Text>
+                      </View>
+                    ) : (
+                      historyRows.map((row: any) => {
+                        const score = row.score != null ? Math.round(Number(row.score)) : null;
+                        const isSigned = row.signed_at != null;
+                        return (
+                          <View key={row.id} style={styles.historyCard}>
+                            <View style={styles.historyTop}>
+                              <View>
+                                <Text style={styles.historyDate}>{formatDateIndo(row.activity_date)}</Text>
+                                <Text style={styles.historySub}>
+                                  Status: <Text style={{ fontWeight: '800', color: '#0F172A' }}>{row.status || 'Draft'}</Text>
+                                </Text>
+                              </View>
+                              <View style={styles.historyScoreBox}>
+                                <Text style={styles.historyScoreVal}>{score != null ? `${score}%` : '-'}</Text>
+                                <Text style={styles.historyScoreLabel}>Skor</Text>
+                              </View>
+                            </View>
+
+                            <View style={styles.historyStatsRow}>
+                              <View style={[styles.historyStatPill, { backgroundColor: '#D1FAE5' }]}>
+                                <Text style={[styles.historyStatText, { color: '#059669' }]}>
+                                  {row.good_count || 0} Baik
+                                </Text>
+                              </View>
+                              <View style={[styles.historyStatPill, { backgroundColor: '#FEF3C7' }]}>
+                                <Text style={[styles.historyStatText, { color: '#D97706' }]}>
+                                  {row.less_count || 0} Kurang
+                                </Text>
+                              </View>
+                              <View style={[styles.historyStatPill, { backgroundColor: '#FFE4E6' }]}>
+                                <Text style={[styles.historyStatText, { color: '#E11D48' }]}>
+                                  {row.not_done_count || 0} Belum
+                                </Text>
+                              </View>
+                              <View style={[styles.historyStatPill, { backgroundColor: '#F1F5F9' }]}>
+                                <Text style={[styles.historyStatText, { color: '#64748B' }]}>
+                                  {row.na_count || 0} Uzur
+                                </Text>
+                              </View>
+                            </View>
+
+                            <View style={styles.historyFooter}>
+                              <View style={styles.historySignStatus}>
+                                <MaterialCommunityIcons
+                                  name={isSigned ? 'draw' : 'draw-pen'}
+                                  size={16}
+                                  color={isSigned ? '#059669' : '#94A3B8'}
+                                />
+                                <Text style={[styles.historySignText, isSigned && { color: '#059669', fontWeight: '800' }]}>
+                                  {isSigned
+                                    ? `Diparaf (${row.signature_status === 'approved' ? 'Setuju' : 'Klarifikasi'})`
+                                    : 'Belum diparaf'}
+                                </Text>
+                              </View>
+                              <TouchableOpacity
+                                style={styles.historyDetailBtn}
+                                onPress={() => {
+                                  const cleanDate = typeof row.activity_date === 'string'
+                                    ? row.activity_date.split('T')[0].split(' ')[0]
+                                    : getLocalDateString();
+                                  setSelectedDate(cleanDate);
+                                  setPeriodMode('daily');
+                                  setMainTab('today');
+                                  setIsTableModalVisible(true);
+                                  mainScrollRef.current?.scrollTo?.({ y: 0, animated: false });
+                                }}
+                              >
+                                <Text style={styles.historyDetailBtnText}>Buka Lembar</Text>
+                                <MaterialCommunityIcons name="chevron-right" size={16} color="#18A165" />
+                              </TouchableOpacity>
+                            </View>
+                          </View>
+                        );
+                      })
+                    )}
                   </View>
                 ) : (
-                  historyRows.map((row: any) => {
-                    const score = row.score != null ? Math.round(Number(row.score)) : null;
-                    const isSigned = row.signed_at != null;
-                    return (
-                      <View key={row.id} style={styles.historyCard}>
-                        <View style={styles.historyTop}>
-                          <View>
-                            <Text style={styles.historyDate}>{formatDateIndo(row.activity_date)}</Text>
-                            <Text style={styles.historySub}>
-                              Status: <Text style={{ fontWeight: '800', color: '#0F172A' }}>{row.status || 'Draft'}</Text>
-                            </Text>
-                          </View>
-                          <View style={styles.historyScoreBox}>
-                            <Text style={styles.historyScoreVal}>{score != null ? `${score}%` : '-'}</Text>
-                            <Text style={styles.historyScoreLabel}>Skor</Text>
-                          </View>
-                        </View>
-
-                        <View style={styles.historyStatsRow}>
-                          <View style={[styles.historyStatPill, { backgroundColor: '#D1FAE5' }]}>
-                            <Text style={[styles.historyStatText, { color: '#059669' }]}>
-                              {row.good_count || 0} Baik
-                            </Text>
-                          </View>
-                          <View style={[styles.historyStatPill, { backgroundColor: '#FEF3C7' }]}>
-                            <Text style={[styles.historyStatText, { color: '#D97706' }]}>
-                              {row.less_count || 0} Kurang
-                            </Text>
-                          </View>
-                          <View style={[styles.historyStatPill, { backgroundColor: '#FFE4E6' }]}>
-                            <Text style={[styles.historyStatText, { color: '#E11D48' }]}>
-                              {row.not_done_count || 0} Belum
-                            </Text>
-                          </View>
-                          <View style={[styles.historyStatPill, { backgroundColor: '#F1F5F9' }]}>
-                            <Text style={[styles.historyStatText, { color: '#64748B' }]}>
-                              {row.na_count || 0} Uzur
-                            </Text>
-                          </View>
-                        </View>
-
-                        <View style={styles.historyFooter}>
-                          <View style={styles.historySignStatus}>
-                            <MaterialCommunityIcons
-                              name={isSigned ? 'draw' : 'draw-pen'}
-                              size={16}
-                              color={isSigned ? '#059669' : '#94A3B8'}
-                            />
-                            <Text style={[styles.historySignText, isSigned && { color: '#059669', fontWeight: '800' }]}>
-                              {isSigned
-                                ? `Diparaf (${row.signature_status === 'approved' ? 'Setuju' : 'Klarifikasi'})`
-                                : 'Belum diparaf'}
-                            </Text>
-                          </View>
-                          <TouchableOpacity
-                            style={styles.historyDetailBtn}
-                            onPress={() => {
-                              const cleanDate = typeof row.activity_date === 'string'
-                                ? row.activity_date.split('T')[0].split(' ')[0]
-                                : getLocalDateString();
-                              setSelectedDate(cleanDate);
-                              setPeriodMode('daily');
-                              setMainTab('today');
-                              setIsTableModalVisible(true);
-                              mainScrollRef.current?.scrollTo?.({ y: 0, animated: false });
-                            }}
-                          >
-                            <Text style={styles.historyDetailBtnText}>Buka Lembar</Text>
-                            <MaterialCommunityIcons name="chevron-right" size={16} color="#18A165" />
-                          </TouchableOpacity>
-                        </View>
-                      </View>
-                    );
-                  })
-                )}
-              </View>
-            ) : (
                   /* ============================================================ */
                   /* MODE MINGGUAN (SCREEN 5 & 6) */
                   /* ============================================================ */
                   <View style={{ marginBottom: 16 }}>
-                <View style={styles.sectionHeaderRow}>
-                  <MaterialCommunityIcons name="calendar-week" size={18} color="#059669" />
-                  <Text style={styles.sectionTitle}>Evaluasi Mingguan (Pekan Ini)</Text>
-                </View>
-
-                <View style={[styles.weeklySummaryCard, { marginBottom: 16 }]}>
-                  <View style={styles.weeklyScoreRow}>
-                    <View style={styles.weeklyScoreBadge}>
-                      <Text style={styles.weeklyScoreVal}>
-                        {weeklyPeriodData?.score != null && Number(weeklyPeriodData.score) > 0
-                          ? `${Math.round(Number(weeklyPeriodData.score))}%`
-                          : overview?.weekly?.score != null && Number(overview.weekly.score) > 0
-                          ? `${Math.round(Number(overview.weekly.score))}%`
-                          : '-'}
-                      </Text>
-                      <Text style={styles.weeklyScoreLabel}>Rata-rata Skor</Text>
+                    <View style={styles.sectionHeaderRow}>
+                      <MaterialCommunityIcons name="calendar-week" size={18} color="#059669" />
+                      <Text style={styles.sectionTitle}>Evaluasi Mingguan (Pekan Ini)</Text>
                     </View>
-                    <View style={{ flex: 1, marginLeft: 14 }}>
-                      <Text style={styles.weeklyStatusTitle}>
-                        {weeklyPeriodData.status_label}
-                      </Text>
-                      <Text style={styles.weeklyStatusDesc}>
-                        {weeklyPeriodData.status_desc}
-                      </Text>
-                    </View>
-                  </View>
 
-                  {/* 7 Hari Mingguan */}
-                  <View style={styles.weeklyDaysTrack}>
-                    {dateStripDays.map((d) => {
-                      const dayRecord = historyRows.find((r: any) => r.activity_date === d.dateStr || r.date === d.dateStr);
-                      const dayScore = dayRecord?.score != null ? Math.round(Number(dayRecord.score)) : (d.dateStr === selectedDate ? todayScore : 0);
-                      const barHeight = dayScore > 0 ? `${Math.min(100, Math.max(12, dayScore))}%` : '4%';
-                      return (
+                    <View style={[styles.weeklySummaryCard, { marginBottom: 16 }]}>
+                      <View style={styles.weeklyScoreRow}>
+                        <View style={styles.weeklyScoreBadge}>
+                          <Text style={styles.weeklyScoreVal}>
+                            {weeklyPeriodData?.score != null && Number(weeklyPeriodData.score) > 0
+                              ? `${Math.round(Number(weeklyPeriodData.score))}%`
+                              : overview?.weekly?.score != null && Number(overview.weekly.score) > 0
+                                ? `${Math.round(Number(overview.weekly.score))}%`
+                                : '-'}
+                          </Text>
+                          <Text style={styles.weeklyScoreLabel}>Rata-rata Skor</Text>
+                        </View>
+                        <View style={{ flex: 1, marginLeft: 14 }}>
+                          <Text style={styles.weeklyStatusTitle}>
+                            {weeklyPeriodData.status_label}
+                          </Text>
+                          <Text style={styles.weeklyStatusDesc}>
+                            {weeklyPeriodData.status_desc}
+                          </Text>
+                        </View>
+                      </View>
+
+                      {/* 7 Hari Mingguan */}
+                      <View style={styles.weeklyDaysTrack}>
+                        {dateStripDays.map((d) => {
+                          const dayRecord = historyRows.find((r: any) => r.activity_date === d.dateStr || r.date === d.dateStr);
+                          const dayScore = dayRecord?.score != null ? Math.round(Number(dayRecord.score)) : (d.dateStr === selectedDate ? todayScore : 0);
+                          const barHeight = dayScore > 0 ? `${Math.min(100, Math.max(12, dayScore))}%` : '4%';
+                          return (
+                            <TouchableOpacity
+                              key={d.dateStr}
+                              style={[styles.weeklyDayCol, d.isSelected && styles.weeklyDayColActive]}
+                              onPress={() => {
+                                setSelectedDate(d.dateStr);
+                                setPeriodMode('daily');
+                                setMainTab('today');
+                                setIsTableModalVisible(true);
+                                mainScrollRef.current?.scrollTo?.({ y: 0, animated: false });
+                              }}
+                              activeOpacity={0.75}
+                            >
+                              <View style={styles.weeklyDayBarTrack}>
+                                <View
+                                  style={[
+                                    styles.weeklyDayBarFill,
+                                    { height: barHeight as any },
+                                    d.isToday && { backgroundColor: '#059669' },
+                                  ]}
+                                />
+                              </View>
+                              <Text style={[styles.weeklyDayText, d.isSelected && styles.weeklyDayTextActive]}>
+                                {d.dayName}
+                              </Text>
+                              <Text style={[styles.weeklyDayNumText, d.isSelected && styles.weeklyDayNumTextActive]}>
+                                {d.dayNum}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+
+                      <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
                         <TouchableOpacity
-                          key={d.dateStr}
-                          style={[styles.weeklyDayCol, d.isSelected && styles.weeklyDayColActive]}
+                          style={[styles.weeklyFullReportBtn, { flex: 1, marginTop: 0 }]}
                           onPress={() => {
-                            setSelectedDate(d.dateStr);
                             setPeriodMode('daily');
                             setMainTab('today');
                             setIsTableModalVisible(true);
                             mainScrollRef.current?.scrollTo?.({ y: 0, animated: false });
                           }}
-                          activeOpacity={0.75}
+                          activeOpacity={0.85}
                         >
-                          <View style={styles.weeklyDayBarTrack}>
-                            <View
-                              style={[
-                                styles.weeklyDayBarFill,
-                                { height: barHeight as any },
-                                d.isToday && { backgroundColor: '#059669' },
-                              ]}
-                            />
+                          <View style={styles.weeklyOpenDailyInner}>
+                            <MaterialCommunityIcons name="table-large" size={17} color="#059669" />
+                            <Text style={styles.weeklyOpenDailyText}>Buka Lembar</Text>
                           </View>
-                          <Text style={[styles.weeklyDayText, d.isSelected && styles.weeklyDayTextActive]}>
-                            {d.dayName}
-                          </Text>
-                          <Text style={[styles.weeklyDayNumText, d.isSelected && styles.weeklyDayNumTextActive]}>
-                            {d.dayNum}
-                          </Text>
                         </TouchableOpacity>
-                      );
-                    })}
-                  </View>
 
-                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-                    <TouchableOpacity
-                      style={[styles.weeklyFullReportBtn, { flex: 1, marginTop: 0 }]}
-                      onPress={() => {
-                        setPeriodMode('daily');
-                        setMainTab('today');
-                        setIsTableModalVisible(true);
-                        mainScrollRef.current?.scrollTo?.({ y: 0, animated: false });
-                      }}
-                      activeOpacity={0.85}
-                    >
-                      <View style={styles.weeklyOpenDailyInner}>
-                        <MaterialCommunityIcons name="table-large" size={17} color="#059669" />
-                        <Text style={styles.weeklyOpenDailyText}>Buka Lembar</Text>
+                        <TouchableOpacity
+                          style={[styles.weeklyFullReportBtn, { flex: 1.4, marginTop: 0 }]}
+                          onPress={() => {
+                            const targetStudent = headerStudent || studentData || (user as any)?.student || user;
+                            setSelectedWeeklyStudent(targetStudent);
+                          }}
+                          activeOpacity={0.85}
+                        >
+                          <LinearGradient
+                            colors={['#047857', '#059669']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            style={styles.weeklyFullReportGrad}
+                          >
+                            <MaterialCommunityIcons name="file-chart-outline" size={17} color="#FFFFFF" />
+                            <Text style={styles.weeklyFullReportText}>Laporan Pekanan</Text>
+                            <MaterialCommunityIcons name="chevron-right" size={17} color="#FFFFFF" />
+                          </LinearGradient>
+                        </TouchableOpacity>
                       </View>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[styles.weeklyFullReportBtn, { flex: 1.4, marginTop: 0 }]}
-                      onPress={() => {
-                        const targetStudent = headerStudent || studentData || (user as any)?.student || user;
-                        setSelectedWeeklyStudent(targetStudent);
-                      }}
-                      activeOpacity={0.85}
-                    >
-                      <LinearGradient
-                        colors={['#047857', '#059669']}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
-                        style={styles.weeklyFullReportGrad}
-                      >
-                        <MaterialCommunityIcons name="file-chart-outline" size={17} color="#FFFFFF" />
-                        <Text style={styles.weeklyFullReportText}>Laporan Pekanan</Text>
-                        <MaterialCommunityIcons name="chevron-right" size={17} color="#FFFFFF" />
-                      </LinearGradient>
-                    </TouchableOpacity>
-                  </View>
-                </View>
+                    </View>
 
                     {/* 4 Kartu KPI Kategori Mingguan */}
                     {renderKpiCategoryCards()}
@@ -2842,6 +3040,46 @@ export default function MutabaahScreen({ route, navigation }: any) {
 
                 {/* Scope & Dynamic Category Filter Chips */}
                 <View style={[styles.containerBlock, { marginBottom: 12 }]}>
+                  {isFullHomeCalendar ? (
+                    <View
+                      style={{
+                        backgroundColor: '#ECFDF5',
+                        borderColor: '#6EE7B7',
+                        borderWidth: 1,
+                        borderRadius: 12,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        marginBottom: 10,
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46' }}>
+                        Mode Mutabaah Di Rumah (Otomatis Kalender Akademik)
+                      </Text>
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: '#047857', marginTop: 2 }}>
+                        {overview?.calendar_context?.reason || 'Hari libur sesuai kalender akademik'}
+                      </Text>
+                    </View>
+                  ) : ['unit_event', 'foundation_event'].includes(overview?.calendar_context?.source_type || '') && overview?.calendar_context?.reason ? (
+                    <View
+                      style={{
+                        backgroundColor: '#EFF6FF',
+                        borderColor: '#93C5FD',
+                        borderWidth: 1,
+                        borderRadius: 12,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        marginBottom: 10,
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#1E3A8A' }}>
+                        Kegiatan Terbimbing Hari Ini
+                      </Text>
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: '#1D4ED8', marginTop: 2 }}>
+                        {overview?.calendar_context?.reason} — Dipantau oleh {isBoarding ? 'Musyrif / Pembina Asrama' : 'Guru / Sekolah'}
+                      </Text>
+                    </View>
+                  ) : null}
+
                   {/* Lingkup Tabs (Semua, Rumah, Sekolah/Asrama) */}
                   <View style={[styles.periodTabsCapsule, { marginBottom: 10 }]}>
                     <TouchableOpacity
@@ -2854,8 +3092,8 @@ export default function MutabaahScreen({ route, navigation }: any) {
                       </Text>
                     </TouchableOpacity>
 
-                    {/* Jika Fullday: tampilkan tab Rumah; Jika Boarding: tab Rumah disembunyikan */}
-                    {!isBoarding && (
+                    {/* Jika Fullday atau sedang libur kalender di rumah: tampilkan tab Rumah */}
+                    {(!isBoarding || isFullHomeCalendar) && (
                       <TouchableOpacity
                         style={[styles.periodTabBtn, scopeTab === 'home' && styles.periodTabBtnActive]}
                         onPress={() => setScopeTab('home')}
@@ -2867,16 +3105,18 @@ export default function MutabaahScreen({ route, navigation }: any) {
                       </TouchableOpacity>
                     )}
 
-                    {/* Jika Fullday tampilkan Sekolah, jika Boarding tampilkan Asrama */}
-                    <TouchableOpacity
-                      style={[styles.periodTabBtn, (scopeTab === 'school' || (scopeTab as any) === 'boarding') && styles.periodTabBtnActive]}
-                      onPress={() => setScopeTab('school')}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={[styles.periodTabText, (scopeTab === 'school' || (scopeTab as any) === 'boarding') && styles.periodTabTextActive]}>
-                        {isBoarding ? '🕌 Asrama' : '🏫 Sekolah'}
-                      </Text>
-                    </TouchableOpacity>
+                    {/* Jika tidak sedang libur penuh di rumah: Fullday tampilkan Sekolah, Boarding tampilkan Asrama */}
+                    {!isFullHomeCalendar && (
+                      <TouchableOpacity
+                        style={[styles.periodTabBtn, (scopeTab === 'school' || (scopeTab as any) === 'boarding') && styles.periodTabBtnActive]}
+                        onPress={() => setScopeTab('school')}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.periodTabText, (scopeTab === 'school' || (scopeTab as any) === 'boarding') && styles.periodTabTextActive]}>
+                          {isBoarding ? '🕌 Asrama' : '🏫 Sekolah'}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
 
                   {/* Dynamic Category Chips (Tahfizh Style: juzFilterTrack) */}
@@ -3296,9 +3536,7 @@ export default function MutabaahScreen({ route, navigation }: any) {
                 )}
               </>
             )}
-          </View>
-        </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* MODAL KARTU SISWA / QR / MENU / LAPORAN (dibuka dari header & card bodi) */}
       <StudentIdCardModal
@@ -3329,6 +3567,239 @@ export default function MutabaahScreen({ route, navigation }: any) {
         historyRows={historyRows}
         onClose={() => setSelectedMonthlyStudent(null)}
       />
+
+      {/* MODAL PREVIEW & FILTER LAPORAN PDF */}
+      <Modal
+        visible={pdfPreviewVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setPdfPreviewVisible(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.6)', justifyContent: 'flex-end' }}>
+          <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '88%' }}>
+            <LinearGradient
+              colors={['#047857', '#059669']}
+              style={{ padding: 16, borderTopLeftRadius: 24, borderTopRightRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+            >
+              <View style={{ flex: 1, marginRight: 10 }}>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: '#FFFFFF' }}>Preview Laporan PDF Mutaba’ah</Text>
+                <Text style={{ fontSize: 12, color: '#D1FAE5', marginTop: 2 }} numberOfLines={1}>
+                  {studentFullName} • {studentUnit || 'Unit Pendidikan'}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setPdfPreviewVisible(false)}
+                style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <MaterialCommunityIcons name="close" size={20} color="#FFFFFF" />
+              </TouchableOpacity>
+            </LinearGradient>
+
+            <ScrollView style={{ padding: 16 }} contentContainerStyle={{ paddingBottom: 20 }}>
+              {/* Filter Periode */}
+              <Text style={{ fontSize: 12, fontWeight: '800', color: '#334155', marginBottom: 8 }}>Filter Periode Laporan</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+                {[
+                  { key: 'harian', label: 'Harian' },
+                  { key: 'pekanan', label: 'Pekanan' },
+                  { key: 'bulanan', label: 'Bulanan' },
+                ].map((opt) => {
+                  const active = pdfFilterRange === opt.key;
+                  return (
+                    <TouchableOpacity
+                      key={opt.key}
+                      onPress={() => setPdfFilterRange(opt.key as any)}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 9,
+                        borderRadius: 12,
+                        alignItems: 'center',
+                        backgroundColor: active ? '#059669' : '#F1F5F9',
+                        borderWidth: 1,
+                        borderColor: active ? '#059669' : '#CBD5E1',
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: active ? '#FFFFFF' : '#334155' }}>
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {/* Filter Lingkup */}
+              <Text style={{ fontSize: 12, fontWeight: '800', color: '#334155', marginBottom: 8 }}>Filter Lingkup Amalan</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+                {[
+                  { key: 'all', label: 'Semua' },
+                  { key: 'school', label: isBoarding ? 'Asrama' : 'Sekolah' },
+                  { key: 'home', label: 'Rumah' },
+                ].map((opt) => {
+                  const active = pdfFilterScope === opt.key;
+                  return (
+                    <TouchableOpacity
+                      key={opt.key}
+                      onPress={() => setPdfFilterScope(opt.key as any)}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 9,
+                        borderRadius: 12,
+                        alignItems: 'center',
+                        backgroundColor: active ? '#059669' : '#F1F5F9',
+                        borderWidth: 1,
+                        borderColor: active ? '#059669' : '#CBD5E1',
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: active ? '#FFFFFF' : '#334155' }}>
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {/* Filter Tanggal / Rentang / Bulan Acuan */}
+              <Text style={{ fontSize: 12, fontWeight: '800', color: '#334155', marginBottom: 8 }}>
+                {pdfFilterRange === 'harian' ? 'Tanggal Laporan' : pdfFilterRange === 'bulanan' ? 'Bulan & Tahun Laporan' : 'Rentang Tanggal Pekanan'}
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#ECFDF5', borderRadius: 12, borderWidth: 1.5, borderColor: '#A7F3D0', paddingHorizontal: 10, paddingVertical: 8, marginBottom: 16 }}>
+                <TouchableOpacity
+                  onPress={() => {
+                    const d = new Date(`${pdfFilterDate}T00:00:00`);
+                    if (pdfFilterRange === 'bulanan') d.setMonth(d.getMonth() - 1);
+                    else d.setDate(d.getDate() - (pdfFilterRange === 'harian' ? 1 : 7));
+                    setPdfFilterDate(d.toISOString().slice(0, 10));
+                  }}
+                  style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#FFFFFF', borderRadius: 8 }}
+                >
+                  <MaterialCommunityIcons name="chevron-left" size={18} color="#047857" />
+                </TouchableOpacity>
+                <View style={{ alignItems: 'center', flex: 1, paddingHorizontal: 8 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: '#047857', textAlign: 'center' }}>
+                    {pdfDateRange.displayLabel}
+                  </Text>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: '#059669', marginTop: 2 }}>
+                    {pdfDateRange.subLabel}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => {
+                    const d = new Date(`${pdfFilterDate}T00:00:00`);
+                    if (pdfFilterRange === 'bulanan') d.setMonth(d.getMonth() + 1);
+                    else d.setDate(d.getDate() + (pdfFilterRange === 'harian' ? 1 : 7));
+                    setPdfFilterDate(d.toISOString().slice(0, 10));
+                  }}
+                  style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#FFFFFF', borderRadius: 8 }}
+                >
+                  <MaterialCommunityIcons name="chevron-right" size={18} color="#047857" />
+                </TouchableOpacity>
+              </View>
+
+              {/* Ringkasan & Rincian Data Riil dari Backend (Single Source of Truth dengan PDF) */}
+              {pdfPreviewLoading ? (
+                <View style={{ padding: 24, alignItems: 'center' }}>
+                  <ActivityIndicator color="#059669" />
+                  <Text style={{ fontSize: 12, color: '#64748B', marginTop: 8, fontWeight: '600' }}>Memuat preview laporan...</Text>
+                </View>
+              ) : (
+                <>
+                  <View style={{ backgroundColor: '#F8FAFC', borderRadius: 14, borderWidth: 1.5, borderColor: '#E2E8F0', padding: 12, marginBottom: 14 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A', marginBottom: 8 }}>
+                      Ringkasan Preview ({pdfFilterRange.toUpperCase()})
+                    </Text>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                      <Text style={{ fontSize: 12, color: '#64748B' }}>Periode</Text>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>{pdfPreviewData?.period_text || pdfDateRange.displayLabel}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                      <Text style={{ fontSize: 12, color: '#64748B' }}>Skor / Ketercapaian</Text>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#059669' }}>
+                        {Math.round(Number(pdfPreviewData?.summary?.score ?? 0))}% ({pdfPreviewData?.summary?.days ?? 0} hari tercatat)
+                      </Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                      <Text style={{ fontSize: 12, color: '#64748B' }}>Tahfizh Terakhir</Text>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
+                        {pdfPreviewData?.tahfizh_data?.last_surah || '-'} ({pdfPreviewData?.tahfizh_data?.total_lines || '0 Baris'})
+                      </Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <Text style={{ fontSize: 12, color: '#64748B' }}>Rincian Butir Amalan</Text>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#047857' }}>
+                        {Array.isArray(pdfPreviewData?.item_breakdown) ? pdfPreviewData.item_breakdown.length : 0} Butir
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A', marginBottom: 8 }}>
+                    Rincian Per Butir Amalan
+                  </Text>
+                  {!Array.isArray(pdfPreviewData?.item_breakdown) || pdfPreviewData.item_breakdown.length === 0 ? (
+                    <View style={{ padding: 16, borderRadius: 12, backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' }}>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400E', textAlign: 'center' }}>
+                        Belum ada butir amalan pada template/filter ini di database. Output PDF akan menampilkan status kosong ("—") tanpa data palsu.
+                      </Text>
+                    </View>
+                  ) : (
+                    pdfPreviewData.item_breakdown.map((it: any, idx: number) => (
+                      <View
+                        key={it.agenda_item_id || idx}
+                        style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}
+                      >
+                        <View style={{ flex: 1, marginRight: 10 }}>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#1E293B' }} numberOfLines={2}>
+                            {idx + 1}. {it.name}
+                          </Text>
+                          <Text style={{ fontSize: 10, color: '#64748B', marginTop: 2 }}>
+                            {it.category} • {it.scope === 'home' ? 'Rumah' : it.scope === 'boarding' ? 'Asrama' : 'Sekolah'}
+                          </Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          {pdfFilterRange === 'harian' ? (
+                            <Text style={{ fontSize: 11, fontWeight: '800', color: it.latest_status === 'good' ? '#059669' : it.latest_status === 'not_done' ? '#DC2626' : '#64748B' }}>
+                              {it.latest_status === 'good' ? 'Baik (✓)' : it.latest_status === 'less' ? 'Kurang' : it.latest_status === 'not_done' ? 'Belum' : '—'}
+                            </Text>
+                          ) : (
+                            <>
+                              <Text style={{ fontSize: 12, fontWeight: '800', color: it.total_filled > 0 ? '#059669' : '#64748B' }}>
+                                {it.total_filled > 0 ? `${it.good_count}/${it.total_filled} (${it.percentage}%)` : '—'}
+                              </Text>
+                              {it.total_filled > 0 && (
+                                <Text style={{ fontSize: 10, color: '#64748B' }}>
+                                  B:{it.good_count} K:{it.less_count} X:{it.not_done_count}
+                                </Text>
+                              )}
+                            </>
+                          )}
+                        </View>
+                      </View>
+                    ))
+                  )}
+                </>
+              )}
+            </ScrollView>
+
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10, padding: 16, backgroundColor: '#F1F5F9', borderTopWidth: 1, borderTopColor: '#E2E8F0' }}>
+              <TouchableOpacity
+                onPress={() => setPdfPreviewVisible(false)}
+                style={{ paddingHorizontal: 18, height: 42, borderRadius: 12, backgroundColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '800', color: '#334155' }}>Tutup</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  setPdfPreviewVisible(false);
+                  void handleExportWeeklyPdf(pdfFilterDate, pdfFilterRange, pdfFilterScope, pdfDateRange.from, pdfDateRange.to);
+                }}
+                style={{ paddingHorizontal: 20, height: 42, borderRadius: 12, backgroundColor: '#059669', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+              >
+                <MaterialCommunityIcons name="file-pdf-box" size={18} color="#FFFFFF" />
+                <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>Unduh PDF</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* MODAL PEMILIH ANANDA (JIKA ORANG TUA MEMILIKI >1 ANAK) */}
       <ChildSelectorModal
@@ -3557,13 +4028,182 @@ export default function MutabaahScreen({ route, navigation }: any) {
 
                 {/* Pemilih Status Pelaksanaan */}
                 <Text style={styles.singleFieldLabel}>Status Pelaksanaan Hari Ini:</Text>
+                {singleEditItem.input_type === 'verses' && (
+                  <View style={{ marginBottom: 14, backgroundColor: '#F0FDF4', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#BBF7D0' }}>
+                    <Text style={styles.singleFieldLabel}>Pilih Surah & Ayat Al-Qur'an (Tanpa Ketik):</Text>
+                    {quranLoading ? (
+                      <ActivityIndicator color="#059669" style={{ marginVertical: 12 }} />
+                    ) : quranSurahs.length > 0 ? (
+                      <>
+                        <TextInput
+                          style={[styles.singleNotesInput, { minHeight: 38, marginBottom: 8, backgroundColor: '#FFFFFF' }]}
+                          placeholder="Cari nama / nomor surah..."
+                          placeholderTextColor="#94A3B8"
+                          value={quranSearch}
+                          onChangeText={setQuranSearch}
+                        />
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                          <View style={{ flexDirection: 'row', gap: 6 }}>
+                            {quranSurahs
+                              .filter((sr: any) => {
+                                const q = quranSearch.trim().toLowerCase();
+                                if (!q) return true;
+                                return String(sr.nama_latin || '').toLowerCase().includes(q) || String(sr.nomor || '').includes(q);
+                              })
+                              .slice(0, 30)
+                              .map((sr: any) => {
+                                const active = Number(selectedSurah?.nomor) === Number(sr.nomor);
+                                return (
+                                  <TouchableOpacity
+                                    key={sr.nomor}
+                                    onPress={() => {
+                                      setSelectedSurah(sr);
+                                      setAyatStart(1);
+                                      setAyatEnd(Math.min(10, Number(sr.jumlah_ayat || 1)));
+                                      setSingleStatus('good');
+                                    }}
+                                    style={{
+                                      paddingHorizontal: 10,
+                                      paddingVertical: 7,
+                                      borderRadius: 10,
+                                      backgroundColor: active ? '#059669' : '#FFFFFF',
+                                      borderWidth: 1,
+                                      borderColor: active ? '#059669' : '#CBD5E1',
+                                    }}
+                                  >
+                                    <Text style={{ fontSize: 12, fontWeight: '700', color: active ? '#FFFFFF' : '#1E293B' }}>
+                                      {sr.nomor}. {sr.nama_latin}
+                                    </Text>
+                                    <Text style={{ fontSize: 10, color: active ? '#D1FAE5' : '#64748B' }}>
+                                      {sr.jumlah_ayat} ayat
+                                    </Text>
+                                  </TouchableOpacity>
+                                );
+                              })}
+                          </View>
+                        </ScrollView>
+
+                        {selectedSurah && (
+                          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                            <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 10, padding: 8, borderWidth: 1, borderColor: '#BBF7D0' }}>
+                              <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600', marginBottom: 4 }}>Ayat Mulai</Text>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <TouchableOpacity
+                                  onPress={() => setAyatStart((v) => Math.max(1, v - 1))}
+                                  style={{ padding: 6, backgroundColor: '#ECFDF5', borderRadius: 8 }}
+                                >
+                                  <MaterialCommunityIcons name="minus" size={16} color="#059669" />
+                                </TouchableOpacity>
+                                <Text style={{ fontSize: 15, fontWeight: '800', color: '#065F46' }}>{ayatStart}</Text>
+                                <TouchableOpacity
+                                  onPress={() => setAyatStart((v) => Math.min(ayatEnd, v + 1))}
+                                  style={{ padding: 6, backgroundColor: '#ECFDF5', borderRadius: 8 }}
+                                >
+                                  <MaterialCommunityIcons name="plus" size={16} color="#059669" />
+                                </TouchableOpacity>
+                              </View>
+                            </View>
+
+                            <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 10, padding: 8, borderWidth: 1, borderColor: '#BBF7D0' }}>
+                              <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600', marginBottom: 4 }}>Ayat Selesai</Text>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <TouchableOpacity
+                                  onPress={() => setAyatEnd((v) => Math.max(ayatStart, v - 1))}
+                                  style={{ padding: 6, backgroundColor: '#ECFDF5', borderRadius: 8 }}
+                                >
+                                  <MaterialCommunityIcons name="minus" size={16} color="#059669" />
+                                </TouchableOpacity>
+                                <Text style={{ fontSize: 15, fontWeight: '800', color: '#065F46' }}>{ayatEnd}</Text>
+                                <TouchableOpacity
+                                  onPress={() => setAyatEnd((v) => Math.min(Number(selectedSurah.jumlah_ayat || 1), v + 1))}
+                                  style={{ padding: 6, backgroundColor: '#ECFDF5', borderRadius: 8 }}
+                                >
+                                  <MaterialCommunityIcons name="plus" size={16} color="#059669" />
+                                </TouchableOpacity>
+                              </View>
+                            </View>
+                          </View>
+                        )}
+
+                        {selectedSurah && (
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#047857', marginTop: 8 }}>
+                            Terpilih: {selectedSurah.nama_latin} ({selectedSurah.nomor}): Ayat {ayatStart}–{ayatEnd} ({Math.max(1, ayatEnd - ayatStart + 1)} ayat)
+                          </Text>
+                        )}
+                      </>
+                    ) : (
+                      <Text style={{ fontSize: 12, color: '#64748B' }}>Data surah belum tersedia.</Text>
+                    )}
+                  </View>
+                )}
+
+                {['number', 'duration', 'pages'].includes(String(singleEditItem.input_type || 'status')) && (
+                  <View style={{ marginBottom: 14 }}>
+                    <Text style={styles.singleFieldLabel}>
+                      {singleEditItem.input_type === 'duration'
+                        ? 'Durasi Pelaksanaan (menit):'
+                        : singleEditItem.input_type === 'pages'
+                          ? 'Jumlah Halaman:'
+                          : singleEditItem.input_type === 'verses'
+                            ? 'Jumlah Ayat:'
+                            : 'Nilai / Jumlah:'}
+                    </Text>
+                    <TextInput
+                      style={[styles.singleNotesInput, { minHeight: 46, textAlignVertical: 'center' }]}
+                      placeholder="Masukkan angka..."
+                      placeholderTextColor="#94A3B8"
+                      keyboardType="numeric"
+                      value={singleNumericValue}
+                      onChangeText={(val) => {
+                        const clean = val.replace(/[^0-9.]/g, '');
+                        setSingleNumericValue(clean);
+                        if (clean !== '' && Number(clean) > 0 && singleStatus === 'not_done') {
+                          setSingleStatus('good');
+                        }
+                      }}
+                    />
+                  </View>
+                )}
+
+                {singleEditItem.input_type === 'text' && (
+                  <View style={{ marginBottom: 14 }}>
+                    <Text style={styles.singleFieldLabel}>Isian Teks / Jawaban:</Text>
+                    <TextInput
+                      style={[styles.singleNotesInput, { minHeight: 72 }]}
+                      placeholder="Tuliskan isian amalan..."
+                      placeholderTextColor="#94A3B8"
+                      multiline
+                      value={singleTextValue}
+                      onChangeText={(val) => {
+                        setSingleTextValue(val);
+                        if (val.trim() !== '' && singleStatus === 'not_done') {
+                          setSingleStatus('good');
+                        }
+                      }}
+                    />
+                  </View>
+                )}
+
                 <View style={styles.singleStatusGrid}>
-                  {[
-                    { key: 'good', label: 'Terlaksana', sub: 'Dilakukan dengan baik', color: '#059669', bg: '#D1FAE5', icon: 'check-circle' },
-                    { key: 'less', label: 'Kurang', sub: 'Terlaksana sebagian / telat', color: '#D97706', bg: '#FEF3C7', icon: 'clock-alert-outline' },
-                    { key: 'not_done', label: 'Belum', sub: 'Tidak dilaksanakan', color: '#E11D48', bg: '#FFE4E6', icon: 'close-circle' },
-                    { key: 'na', label: 'Uzur / NA', sub: 'Sakit, safar, halangan syar’i', color: '#64748B', bg: '#F1F5F9', icon: 'minus-circle-outline' },
-                  ].map((opt) => {
+                  {(singleEditItem.input_type === 'yes_no'
+                    ? [
+                        { key: 'good', label: 'Ya', sub: 'Dilaksanakan', color: '#059669', bg: '#D1FAE5', icon: 'check-circle' },
+                        { key: 'not_done', label: 'Tidak', sub: 'Tidak dilaksanakan', color: '#E11D48', bg: '#FFE4E6', icon: 'close-circle' },
+                        { key: 'na', label: 'Uzur / NA', sub: 'Halangan syar’i', color: '#64748B', bg: '#F1F5F9', icon: 'minus-circle-outline' },
+                      ]
+                    : singleEditItem.input_type === 'checklist'
+                      ? [
+                          { key: 'good', label: 'Selesai', sub: 'Sudah dicentang', color: '#059669', bg: '#D1FAE5', icon: 'checkbox-marked-circle' },
+                          { key: 'not_done', label: 'Belum', sub: 'Belum selesai', color: '#E11D48', bg: '#FFE4E6', icon: 'checkbox-blank-circle-outline' },
+                          { key: 'na', label: 'Uzur / NA', sub: 'Halangan syar’i', color: '#64748B', bg: '#F1F5F9', icon: 'minus-circle-outline' },
+                        ]
+                      : [
+                          { key: 'good', label: 'Terlaksana', sub: 'Dilakukan dengan baik', color: '#059669', bg: '#D1FAE5', icon: 'check-circle' },
+                          { key: 'less', label: 'Kurang', sub: 'Terlaksana sebagian / telat', color: '#D97706', bg: '#FEF3C7', icon: 'clock-alert-outline' },
+                          { key: 'not_done', label: 'Belum', sub: 'Tidak dilaksanakan', color: '#E11D48', bg: '#FFE4E6', icon: 'close-circle' },
+                          { key: 'na', label: 'Uzur / NA', sub: 'Sakit, safar, halangan syar’i', color: '#64748B', bg: '#F1F5F9', icon: 'minus-circle-outline' },
+                        ]
+                  ).map((opt) => {
                     const isSelected = singleStatus === opt.key;
                     return (
                       <TouchableOpacity
@@ -4154,8 +4794,8 @@ export default function MutabaahScreen({ route, navigation }: any) {
                   const statusInfo = (itemStatus && STATUS_CONFIG[itemStatus])
                     ? STATUS_CONFIG[itemStatus]
                     : (!isItemHome
-                        ? { label: 'Belum Diisi', color: '#64748B', bg: '#F1F5F9', icon: 'minus-circle-outline' }
-                        : STATUS_CONFIG.unfilled);
+                      ? { label: 'Belum Diisi', color: '#64748B', bg: '#F1F5F9', icon: 'minus-circle-outline' }
+                      : STATUS_CONFIG.unfilled);
                   return (
                     <TouchableOpacity
                       key={item.id || item.agenda_item_id || idx}
@@ -4167,6 +4807,12 @@ export default function MutabaahScreen({ route, navigation }: any) {
                           setSingleEditItem(item);
                           setSingleStatus(item.status_value && item.status_value !== 'na' ? item.status_value : 'good');
                           setSingleNotes(item.notes || '');
+                          setSingleNumericValue(item.numeric_value !== null && item.numeric_value !== undefined ? String(item.numeric_value) : '');
+                          setSingleTextValue(item.text_value || '');
+                          if (item.input_type === 'verses') {
+                            setQuranSearch('');
+                            void loadQuranSurahsIfNeeded();
+                          }
                         }
                       }}
                     >
@@ -4809,6 +5455,36 @@ const styles = StyleSheet.create({
     backgroundColor: '#EF4444',
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
+  },
+  stickyMutabaahHeaderShell: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 10,
+    zIndex: 20,
+  },
+  stickyMutabaahBackdrop: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: '#F0FDF4',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(182, 246, 217, 0.75)',
+  },
+  stickyMutabaahHeaderCard: {
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#B6F6D9',
+    padding: 6,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  stickyMutabaahContentWrapper: {
+    paddingHorizontal: 16,
+    minHeight: 520,
+    paddingTop: 4,
   },
   containerBlock: {
     marginBottom: 10,
@@ -8312,7 +8988,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   tahfizhGroupCardEmerald: {
-    borderColor: '#A7F3D0',
+    borderColor: '#B6F6D9',
     shadowColor: '#059669',
   },
   tahfizhGroupCardHeaderRow: {

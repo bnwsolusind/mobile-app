@@ -232,23 +232,34 @@ export default function TeacherChatWorkspace({ navigation, route }: any) {
 
       const rawEmpList = unwrapApiData<any[]>(empRes) || (empRes as any)?.data || [];
       const cleanEmpList: TeacherConversation[] = Array.isArray(rawEmpList)
-        ? rawEmpList.map((emp: any) => ({
-            id: String(emp.user_id || emp.id),
-            student_id: emp.student_id ? String(emp.student_id) : '',
-            student_name: emp.student_name || '',
-            parent_user_id: String(emp.user_id || emp.id),
-            parent_name: emp.name || emp.parent_name || 'Rekan Pegawai',
-            class_name: emp.position_name || emp.role || 'Pegawai',
-            unit_name: emp.unit_name || '-',
-            unit_id: emp.unit_id,
-            teacher_type: 'pegawai',
-            role_label: emp.position_name || emp.role || 'Pegawai',
-            last_message: emp.last_message,
-            last_message_at: emp.last_message_at,
-            unread_count: emp.unread_count || 0,
-            is_online: Boolean(emp.is_online),
-            is_employee: true,
-          }))
+        ? rawEmpList
+            .filter((emp: any) => {
+              // Exclude parent-student chats here; getTeacherChatConversations already handles them
+              // so they don't appear twice under both parent_user_id and studentId_parentUserId.
+              const roleStr = String(emp.role || '').toLowerCase();
+              const posStr = String(emp.position_name || '').toLowerCase();
+              if (emp.student_id) return false;
+              if (roleStr === 'orang tua murid' || roleStr === 'orang tua' || roleStr === 'wali murid') return false;
+              if (posStr.startsWith('wali dari ')) return false;
+              return true;
+            })
+            .map((emp: any) => ({
+              id: String(emp.user_id || emp.id),
+              student_id: '',
+              student_name: '',
+              parent_user_id: String(emp.user_id || emp.id),
+              parent_name: emp.name || emp.parent_name || 'Rekan Pegawai',
+              class_name: emp.position_name || emp.role || 'Pegawai',
+              unit_name: emp.unit_name || '-',
+              unit_id: emp.unit_id,
+              teacher_type: 'pegawai',
+              role_label: emp.position_name || emp.role || 'Pegawai',
+              last_message: emp.last_message,
+              last_message_at: emp.last_message_at,
+              unread_count: emp.unread_count || 0,
+              is_online: Boolean(emp.is_online),
+              is_employee: true,
+            }))
         : [];
 
       // Combine both lists with deduplication
@@ -734,11 +745,16 @@ export default function TeacherChatWorkspace({ navigation, route }: any) {
 
       const saved = unwrapApiData<ChatMessage>(res) || (res as any)?.data;
       if (saved && saved.id) {
-        setMessages((prev) => prev.map((m) => (m.id === tempId ? saved : m)));
+        const dedupeReplace = (list: ChatMessage[]) => {
+          const withoutDup = list.filter((m) => m.id !== saved.id);
+          const hasTemp = withoutDup.some((m) => m.id === tempId);
+          return hasTemp
+            ? withoutDup.map((m) => (m.id === tempId ? saved : m))
+            : [...withoutDup, saved];
+        };
+        setMessages(dedupeReplace);
         if (messagesCacheRef.current[cacheKey]) {
-          messagesCacheRef.current[cacheKey] = messagesCacheRef.current[cacheKey].map((m) =>
-            m.id === tempId ? saved : m
-          );
+          messagesCacheRef.current[cacheKey] = dedupeReplace(messagesCacheRef.current[cacheKey]);
         }
       }
       loadConversations(true);

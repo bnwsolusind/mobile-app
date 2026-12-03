@@ -4,7 +4,9 @@ import {
   Animated,
   Dimensions,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -79,6 +81,28 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+
+  // Jurnal Akhir Pertemuan (Catatan KBM + Poin Islami) & Evaluasi Absensi Jadwal
+  const [pendingJournals, setPendingJournals] = useState<any[]>([]);
+  const [journalModalVisible, setJournalModalVisible] = useState(false);
+  const [selectedJournalSession, setSelectedJournalSession] = useState<any>(null);
+  const [journalTopic, setJournalTopic] = useState('');
+  const [journalNotes, setJournalNotes] = useState('');
+  const [journalIslamicPoints, setJournalIslamicPoints] = useState('');
+  const [savingJournal, setSavingJournal] = useState(false);
+
+  const [evalModalVisible, setEvalModalVisible] = useState(false);
+  const [evalSchedule, setEvalSchedule] = useState<any>(null);
+  const [evalLoading, setEvalLoading] = useState(false);
+  const [evalStudents, setEvalStudents] = useState<any[]>([]);
+  const [evalAttendanceMap, setEvalAttendanceMap] = useState<Record<string, string>>({});
+  const [evalSearch, setEvalSearch] = useState('');
+  const [evalSessionMeta, setEvalSessionMeta] = useState<{ date: string; meeting_number: number; topic: string }>({
+    date: '',
+    meeting_number: 1,
+    topic: '',
+  });
+  const [savingEvalAttendance, setSavingEvalAttendance] = useState(false);
 
   // Searches & Multi-Filters (Selaras dengan Web-Dashboard)
   const [studentSearch, setStudentSearch] = useState('');
@@ -224,6 +248,7 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
       materialsResult,
       notesResult,
       modulAjarResult,
+      pendingJournalsResult,
     ] = await Promise.allSettled([
       mobileApiService.getTeacherDashboard(),
       mobileApiService.getTeacherSchedules(),
@@ -231,6 +256,7 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
       mobileApiService.getTeacherMaterials({ per_page: 50 }),
       mobileApiService.getTeacherStudentNotes({ per_page: 50 }),
       mobileApiService.getTeacherModulAjar({ per_page: 50 }),
+      mobileApiService.getTeacherPendingJournals(),
     ]);
 
     let freshDash = dashboard;
@@ -263,6 +289,9 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
     if (modulAjarResult.status === 'fulfilled') {
       freshModul = unwrapCollection(modulAjarResult.value);
       setModulAjars(freshModul);
+    }
+    if (pendingJournalsResult.status === 'fulfilled') {
+      setPendingJournals(unwrapCollection(pendingJournalsResult.value));
     }
 
     const failures = [
@@ -312,21 +341,234 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
     setFormVisible(true);
   };
 
-  // Open material modal (buat baru)
-  const openMaterial = () => {
+  // Open material modal (buat baru, mendukung prefill dari kartu jadwal)
+  const openMaterial = (scheduleContext?: any) => {
     setFormType('material');
     setEditingMaterial(null);
     setFormError('');
-    const firstSchedule = schedules[0] || {};
+    const targetSchedule = scheduleContext || schedules[0] || {};
+    const subjId = targetSchedule.subject_id || targetSchedule.subject?.id || '';
+    const clsId = targetSchedule.kelas_id || targetSchedule.class_id || targetSchedule.kelas?.id || '';
+    const mapelTitle = targetSchedule.subject?.name || targetSchedule.subject_name || '';
+    const clsTitle = targetSchedule.kelas?.nama_kelas || targetSchedule.kelas?.name || targetSchedule.class_name || '';
+    const timeStart = targetSchedule.time_start || targetSchedule.start_time ? String(targetSchedule.time_start || targetSchedule.start_time).substring(0, 5) : '';
+    const timeEnd = targetSchedule.time_end || targetSchedule.end_time ? String(targetSchedule.time_end || targetSchedule.end_time).substring(0, 5) : '';
+    const autoSummary = scheduleContext && timeStart
+      ? `Materi ${mapelTitle} • ${clsTitle} (${targetSchedule.hari || ''} ${timeStart}–${timeEnd} WIB)`.trim()
+      : '';
+
     setForm({
       judul: '',
-      subject_id: text(firstSchedule.subject_id),
-      class_id: text(firstSchedule.kelas_id || firstSchedule.class_id),
-      ringkasan: '',
+      subject_id: text(subjId),
+      class_id: text(clsId),
+      ringkasan: autoSummary,
       isi: '',
       status: 'published',
     });
     setFormVisible(true);
+  };
+
+  // Open Modal Jurnal Akhir Pertemuan (+ Poin-Poin Islami)
+  const openJournalModal = (sess: any) => {
+    if (!sess) return;
+    setSelectedJournalSession(sess);
+    setJournalTopic(sess.topic || sess.learning_material || (sess.schedule?.subject?.name ? `Materi ${sess.schedule.subject.name}` : ''));
+    setJournalNotes(sess.meeting_notes || '');
+    setJournalIslamicPoints(sess.metadata?.islamic_points || sess.islamic_points || '');
+    setJournalModalVisible(true);
+  };
+
+  const handleSaveJournal = async () => {
+    if (!selectedJournalSession) return;
+    if (!journalNotes.trim() || journalNotes.trim().length < 3) {
+      setFeedbackModal({
+        visible: true,
+        type: 'warning',
+        title: 'Catatan Belum Lengkap',
+        message: 'Catatan rangkuman akhir pertemuan minimal 3 karakter.',
+      });
+      return;
+    }
+
+    try {
+      setSavingJournal(true);
+      await mobileApiService.saveTeacherSessionJournal(String(selectedJournalSession.id), {
+        topic: journalTopic.trim() || 'Pembelajaran Tematik & KBM',
+        meeting_notes: journalNotes.trim(),
+        learning_material: journalTopic.trim() || null,
+        islamic_points: journalIslamicPoints.trim() || null,
+      });
+      setJournalModalVisible(false);
+      setSelectedJournalSession(null);
+      setPendingJournals((prev) => prev.filter((item) => String(item.id) !== String(selectedJournalSession.id)));
+      setFeedbackModal({
+        visible: true,
+        type: 'success',
+        title: 'Jurnal Pertemuan Tersimpan',
+        message: 'Catatan akhir pertemuan & poin Islami berhasil disimpan dan disinkronkan ke orang tua/siswa.',
+      });
+      void load();
+    } catch (err: any) {
+      setFeedbackModal({
+        visible: true,
+        type: 'error',
+        title: 'Gagal Menyimpan Jurnal',
+        message: getApiErrorMessage(err, 'Gagal menyimpan catatan akhir pertemuan.'),
+      });
+    } finally {
+      setSavingJournal(false);
+    }
+  };
+
+  // Open Modal Evaluasi Absensi Rombel & Kelas untuk Jadwal tertentu
+  const openScheduleEvaluation = async (schedule: any) => {
+    if (!schedule) return;
+    const clsId = schedule.kelas_id || schedule.class_id || schedule.rombel_id || schedule.kelas?.id || schedule.class?.id;
+    const clsName = String(schedule.kelas?.nama_kelas || schedule.kelas?.name || schedule.class_name || '').trim().toLowerCase();
+    setEvalSchedule(schedule);
+    setEvalSearch('');
+    setEvalStudents([]);
+    setEvalAttendanceMap({});
+    setEvalModalVisible(true);
+    setEvalLoading(true);
+
+    const matchStudentToSchedule = (st: any) => {
+      const candidateIds = [
+        st.kelas_id,
+        st.class_id,
+        st.rombel_id,
+        st.kelas?.id,
+        st.class?.id,
+      ].filter(Boolean).map(String);
+      const targetIds = [
+        schedule.kelas_id,
+        schedule.class_id,
+        schedule.rombel_id,
+        schedule.kelas?.id,
+        schedule.class?.id,
+      ].filter(Boolean).map(String);
+
+      if (targetIds.some((id) => candidateIds.includes(id))) {
+        return true;
+      }
+      if (clsName) {
+        const stClassName = String(st.kelas?.nama_kelas || st.kelas?.name || st.class_name || st.nama_kelas || '').trim().toLowerCase();
+        if (stClassName && stClassName === clsName) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    try {
+      const now = new Date();
+      const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const defaultTopic = schedule.subject?.name || schedule.subject_name || 'Pembelajaran KBM';
+
+      setEvalSessionMeta({
+        date: localDate,
+        meeting_number: 1,
+        topic: defaultTopic,
+      });
+
+      const [studRes, attRes] = await Promise.allSettled([
+        clsId ? mobileApiService.getTeacherStudents({ class_id: String(clsId), per_page: 100 }) : mobileApiService.getTeacherStudents({ per_page: 100 }),
+        clsId ? mobileApiService.getTeacherAttendance({ class_id: String(clsId), date: localDate }) : Promise.resolve({ data: [] }),
+      ]);
+
+      let classStudents: any[] = studRes.status === 'fulfilled' ? unwrapCollection(studRes.value) : [];
+      if (classStudents.length === 0) {
+        classStudents = students.filter(matchStudentToSchedule);
+      }
+      if (classStudents.length === 0) {
+        // Fallback: ambil seluruh siswa bimbingan guru tanpa filter class_id lalu cocokkan di client
+        const allStudRes = await mobileApiService.getTeacherStudents({ per_page: 150 }).catch(() => null);
+        if (allStudRes) {
+          const allList = unwrapCollection(allStudRes);
+          classStudents = allList.filter(matchStudentToSchedule);
+        }
+      }
+      setEvalStudents(classStudents);
+
+      const attMap: Record<string, string> = {};
+      if (attRes.status === 'fulfilled') {
+        const sessions = unwrapCollection(attRes.value);
+        const matchedSession = sessions.find((s: any) => String(s.schedule_id) === String(schedule.id)) || sessions[0];
+        if (matchedSession) {
+          setEvalSessionMeta({
+            date: localDate,
+            meeting_number: Number(matchedSession.meeting_number) || 1,
+            topic: matchedSession.topic || matchedSession.learning_material || defaultTopic,
+          });
+        }
+        const attRows = Array.isArray(matchedSession?.attendances) ? matchedSession.attendances : [];
+        attRows.forEach((att: any) => {
+          const sid = att.siswa_id || att.student_id;
+          if (sid) {
+            attMap[String(sid)] = String(att.status_hadir || att.status || 'hadir').toLowerCase();
+          }
+        });
+      }
+      setEvalAttendanceMap(attMap);
+    } catch {
+      setEvalStudents(students.filter(matchStudentToSchedule));
+    } finally {
+      setEvalLoading(false);
+    }
+  };
+
+  const handleSaveEvaluationAttendance = async () => {
+    if (!evalSchedule || evalStudents.length === 0) return;
+
+    const now = new Date();
+    const fallbackDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const payloadStudents = evalStudents
+      .filter((st) => Boolean(evalAttendanceMap[String(st.id)]))
+      .map((st) => ({
+        student_id: st.id,
+        status: evalAttendanceMap[String(st.id)],
+      }));
+
+    if (payloadStudents.length === 0) {
+      setFeedbackModal({
+        visible: true,
+        type: 'warning',
+        title: 'Belum Ada Perubahan',
+        message: 'Pilih status kehadiran minimal 1 siswa sebelum menyimpan evaluasi absensi.',
+      });
+      return;
+    }
+
+    try {
+      setSavingEvalAttendance(true);
+      await mobileApiService.saveTeacherAttendance({
+        schedule_id: evalSchedule.id,
+        class_schedule_id: evalSchedule.id,
+        date: evalSessionMeta.date || fallbackDate,
+        meeting_number: evalSessionMeta.meeting_number || 1,
+        topic: evalSessionMeta.topic || evalSchedule.subject?.name || 'Pembelajaran KBM',
+        method: 'manual',
+        students: payloadStudents,
+      });
+
+      setEvalModalVisible(false);
+      setFeedbackModal({
+        visible: true,
+        type: 'success',
+        title: 'Evaluasi Absensi Tersimpan',
+        message: `Status kehadiran ${payloadStudents.length} siswa pada rombel ini berhasil diperbarui.`,
+      });
+      void load();
+    } catch (err: any) {
+      setFeedbackModal({
+        visible: true,
+        type: 'error',
+        title: 'Gagal Menyimpan Absensi',
+        message: getApiErrorMessage(err, 'Gagal menyimpan perubahan evaluasi absensi.'),
+      });
+    } finally {
+      setSavingEvalAttendance(false);
+    }
   };
 
   // Open material modal untuk Ubah (Edit)
@@ -492,14 +734,35 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
   };
 
   // Helper check if schedule is right now
-  const isScheduleActiveNow = useCallback((s: any) => {
-    if (!s.time_start || !s.time_end) return false;
+  const getScheduleStatus = useCallback((s: any) => {
+    const startRaw = s.time_start || s.start_time;
+    const endRaw = s.time_end || s.end_time;
+    if (!startRaw || !endRaw) return { isActive: false, label: 'Tutup' };
+
     const now = new Date();
-    const curTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:00`;
-    const start = String(s.time_start).substring(0, 8);
-    const end = String(s.time_end).substring(0, 8);
-    return curTime >= start && curTime <= end;
+    const dayMap: Record<number, string> = { 0: 'ahad', 1: 'senin', 2: 'selasa', 3: 'rabu', 4: 'kamis', 5: 'jumat', 6: 'sabtu' };
+    const todayNum = now.getDay() === 0 ? 7 : now.getDay();
+    const todayName = dayMap[now.getDay()];
+
+    const schedDayNum = s.day_of_week ? Number(s.day_of_week) : null;
+    const schedDayName = String(s.hari || s.day_name || s.day || '').trim().toLowerCase();
+    if (schedDayNum && schedDayNum !== todayNum) {
+      return { isActive: false, label: 'Bukan Hari Ini' };
+    }
+    if (!schedDayNum && schedDayName && schedDayName !== todayName && !(todayName === 'ahad' && schedDayName === 'minggu')) {
+      return { isActive: false, label: 'Bukan Hari Ini' };
+    }
+
+    const curHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const start = String(startRaw).substring(0, 5);
+    const end = String(endRaw).substring(0, 5);
+
+    if (curHHMM < start) return { isActive: false, label: 'Belum Mulai' };
+    if (curHHMM > end) return { isActive: false, label: 'Selesai' };
+    return { isActive: true, label: 'Sedang Berlangsung' };
   }, []);
+
+  const isScheduleActiveNow = useCallback((s: any) => getScheduleStatus(s).isActive, [getScheduleStatus]);
 
   // Filtered Students
   const filteredStudents = useMemo(() => {
@@ -688,12 +951,12 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
     'Ustadz / Pendidik';
 
   const teacherNip =
-    dashboard?.teacher?.nip_niy ||
-    user?.nip ||
+    (user as any)?.employee?.niy ||
     user?.niy ||
-    (user?.metadata as any)?.nip ||
-    (user?.metadata as any)?.niy ||
-    user?.email ||
+    dashboard?.teacher?.niy ||
+    dashboard?.teacher?.nip_niy ||
+    (user as any)?.employee?.nip ||
+    user?.nip ||
     '-';
 
   const teacherUnit =
@@ -1427,22 +1690,27 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                 description="Tidak ada penugasan KBM terjadwal untuk hari ini. Silakan cek tab Jadwal untuk melihat seluruh jadwal mengajar."
               />
             ) : (
-              schedules.slice(0, 4).map((sc, idx) => (
-                <ModernScheduleCard
-                  key={`sc-ov-${sc.id || idx}`}
-                  item={sc}
-                  isActive={isScheduleActiveNow(sc)}
-                  onOpenPresensi={() =>
-                    nav?.navigate('QR Code', {
-                      schedule_id: sc.id,
-                      kelas_id: sc.kelas_id || sc.class_id,
-                      class_name: sc.kelas?.nama_kelas || sc.class_name,
-                      mode: 'manual',
-                    })
-                  }
-                  onOpenMateri={() => setTab('materials')}
-                />
-              ))
+              schedules.slice(0, 4).map((sc, idx) => {
+                const stStatus = getScheduleStatus(sc);
+                return (
+                  <ModernScheduleCard
+                    key={`sc-ov-${sc.id || idx}`}
+                    item={sc}
+                    isActive={stStatus.isActive}
+                    statusLabel={stStatus.label}
+                    onOpenPresensi={() =>
+                      nav?.navigate('QR Code', {
+                        schedule_id: sc.id,
+                        kelas_id: sc.kelas_id || sc.class_id,
+                        class_name: sc.kelas?.nama_kelas || sc.class_name,
+                        mode: 'manual',
+                      })
+                    }
+                    onOpenMateri={() => openMaterial(sc)}
+                    onEvaluateAttendance={() => openScheduleEvaluation(sc)}
+                  />
+                );
+              })
             )}
           </View>
         )}
@@ -1462,6 +1730,67 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
               </View>
             </View>
 
+            {/* Banner Jurnal Akhir Pertemuan Tertunda */}
+            {pendingJournals.length > 0 && (
+              <View
+                style={{
+                  backgroundColor: '#FFFBEB',
+                  borderRadius: 18,
+                  borderWidth: 1.5,
+                  borderColor: '#FCD34D',
+                  padding: 14,
+                  marginBottom: 12,
+                  elevation: 2,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                    <View
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 10,
+                        backgroundColor: '#F59E0B',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <MaterialCommunityIcons name="notebook-edit-outline" size={18} color="#FFFFFF" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#78350F' }}>
+                        {pendingJournals.length} Catatan Akhir Pertemuan Belum Diisi
+                      </Text>
+                      <Text style={{ fontSize: 11, color: '#92400E' }}>
+                        Lengkapi rangkuman &amp; poin Islami agar terbaca orang tua
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => openJournalModal(pendingJournals[0])}
+                  style={{
+                    marginTop: 6,
+                    backgroundColor: '#059669',
+                    borderRadius: 12,
+                    paddingVertical: 10,
+                    paddingHorizontal: 14,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <MaterialCommunityIcons name="pencil-plus-outline" size={16} color="#FFFFFF" />
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
+                    Isi Jurnal ({pendingJournals[0]?.schedule?.subject?.name || 'Pertemuan'})
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
             {schedules.length === 0 ? (
               <EmptyStateCard
                 icon="calendar-remove-outline"
@@ -1469,22 +1798,27 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                 description="Server belum mengalokasikan jadwal mengajar untuk akun Anda. Silakan hubungi bagian kurikulum atau tata usaha."
               />
             ) : (
-              schedules.map((sc, idx) => (
-                <ModernScheduleCard
-                  key={`sc-full-${sc.id || idx}`}
-                  item={sc}
-                  isActive={isScheduleActiveNow(sc)}
-                  onOpenPresensi={() =>
-                    nav?.navigate('QR Code', {
-                      schedule_id: sc.id,
-                      kelas_id: sc.kelas_id || sc.class_id,
-                      class_name: sc.kelas?.nama_kelas || sc.class_name,
-                      mode: 'manual',
-                    })
-                  }
-                  onOpenMateri={() => setTab('materials')}
-                />
-              ))
+              schedules.map((sc, idx) => {
+                const stStatus = getScheduleStatus(sc);
+                return (
+                  <ModernScheduleCard
+                    key={`sc-full-${sc.id || idx}`}
+                    item={sc}
+                    isActive={stStatus.isActive}
+                    statusLabel={stStatus.label}
+                    onOpenPresensi={() =>
+                      nav?.navigate('QR Code', {
+                        schedule_id: sc.id,
+                        kelas_id: sc.kelas_id || sc.class_id,
+                        class_name: sc.kelas?.nama_kelas || sc.class_name,
+                        mode: 'manual',
+                      })
+                    }
+                    onOpenMateri={() => openMaterial(sc)}
+                    onEvaluateAttendance={() => openScheduleEvaluation(sc)}
+                  />
+                );
+              })
             )}
           </View>
         )}
@@ -3389,6 +3723,370 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
         </View>
       </Modal>
 
+      {/* ════════════════════════════════════════════════════════════════ */}
+      {/* MODAL JURNAL AKHIR PERTEMUAN + POIN-POIN ISLAMI                 */}
+      {/* ════════════════════════════════════════════════════════════════ */}
+      <Modal
+        visible={journalModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => !savingJournal && setJournalModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalOverlay}
+        >
+          <View style={[styles.modalSheet, { maxHeight: '88%', paddingBottom: insets.bottom + 20 }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalHeaderTitle}>Catatan Akhir Pertemuan KBM</Text>
+                <Text style={{ fontSize: 11, color: '#047857', fontWeight: '700', marginTop: 2 }}>
+                  {selectedJournalSession?.schedule?.subject?.name || 'Mata Pelajaran'} • {selectedJournalSession?.schedule?.kelas?.nama_kelas || 'Rombel'} • Pertemuan ke-{selectedJournalSession?.meeting_number || 1}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => !savingJournal && setJournalModalVisible(false)}
+                style={styles.modalCloseCircle}
+              >
+                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 12 }}>
+              <View style={{ gap: 12 }}>
+                <View>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#1E293B', marginBottom: 6 }}>
+                    Topik / Pokok Bahasan
+                  </Text>
+                  <TextInput
+                    value={journalTopic}
+                    onChangeText={setJournalTopic}
+                    placeholder="Contoh: Bab 4 - Persamaan Linier"
+                    placeholderTextColor="#94A3B8"
+                    style={{
+                      borderWidth: 1.5,
+                      borderColor: '#A7F3D0',
+                      borderRadius: 12,
+                      paddingHorizontal: 12,
+                      paddingVertical: 10,
+                      fontSize: 13,
+                      color: '#0F172A',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  />
+                </View>
+
+                <View>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#1E293B', marginBottom: 6 }}>
+                    Catatan Rangkuman Akhir Pertemuan *
+                  </Text>
+                  <TextInput
+                    value={journalNotes}
+                    onChangeText={setJournalNotes}
+                    multiline
+                    numberOfLines={4}
+                    textAlignVertical="top"
+                    placeholder="Tuliskan rangkuman materi, capaian belajar siswa, dan tindak lanjut..."
+                    placeholderTextColor="#94A3B8"
+                    style={{
+                      borderWidth: 1.5,
+                      borderColor: '#A7F3D0',
+                      borderRadius: 12,
+                      paddingHorizontal: 12,
+                      paddingVertical: 10,
+                      fontSize: 13,
+                      minHeight: 96,
+                      color: '#0F172A',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  />
+                </View>
+
+                <View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                    <MaterialCommunityIcons name="star-crescent" size={15} color="#0D9488" />
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F766E' }}>
+                      Poin-Poin Islami / Nilai Adab &amp; Hikmah (Opsional)
+                    </Text>
+                  </View>
+                  <TextInput
+                    value={journalIslamicPoints}
+                    onChangeText={setJournalIslamicPoints}
+                    multiline
+                    numberOfLines={3}
+                    textAlignVertical="top"
+                    placeholder="Contoh: Mengaitkan materi dengan nilai amanah, teliti, dan adab thalabul ilmi..."
+                    placeholderTextColor="#94A3B8"
+                    style={{
+                      borderWidth: 1.5,
+                      borderColor: '#99F6E4',
+                      borderRadius: 12,
+                      paddingHorizontal: 12,
+                      paddingVertical: 10,
+                      fontSize: 13,
+                      minHeight: 80,
+                      color: '#115E59',
+                      backgroundColor: '#F0FDFA',
+                    }}
+                  />
+                </View>
+              </View>
+
+              <View style={[styles.detailModalFooter, { marginTop: 16, gap: 10 }]}>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  disabled={savingJournal}
+                  onPress={() => setJournalModalVisible(false)}
+                  style={[styles.detailCloseBtn, { flex: 1, backgroundColor: '#E2E8F0' }]}
+                >
+                  <Text style={[styles.detailCloseBtnText, { color: '#334155' }]}>Batal</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  disabled={savingJournal}
+                  onPress={() => void handleSaveJournal()}
+                  style={[styles.detailCloseBtn, { flex: 1.4, backgroundColor: '#059669' }]}
+                >
+                  <Text style={[styles.detailCloseBtnText, { color: '#FFFFFF' }]}>
+                    {savingJournal ? 'Menyimpan...' : 'Simpan Jurnal'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* ════════════════════════════════════════════════════════════════ */}
+      {/* MODAL EVALUASI ABSENSI SISWA PER JADWAL & ROMBEL                */}
+      {/* ════════════════════════════════════════════════════════════════ */}
+      <Modal
+        visible={evalModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setEvalModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalSheet, { maxHeight: '88%', paddingBottom: insets.bottom + 20 }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalHeaderTitle}>Evaluasi Absensi Rombel</Text>
+                <Text style={{ fontSize: 11, color: '#047857', fontWeight: '700', marginTop: 2 }}>
+                  {evalSchedule?.subject?.name || evalSchedule?.subject_name || 'Mapel'} • {evalSchedule?.kelas?.nama_kelas || evalSchedule?.kelas?.name || evalSchedule?.class_name || 'Rombel'}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setEvalModalVisible(false)} style={styles.modalCloseCircle}>
+                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ paddingHorizontal: 18, paddingTop: 12 }}>
+            {(() => {
+              const filtered = evalStudents.filter((st) => {
+                const q = evalSearch.trim().toLowerCase();
+                if (!q) return true;
+                const nm = String(st.nama_lengkap || st.name || '').toLowerCase();
+                const nis = String(st.nis || st.nisn || '').toLowerCase();
+                return nm.includes(q) || nis.includes(q);
+              });
+              let hadir = 0;
+              let izin = 0;
+              let sakit = 0;
+              let alpa = 0;
+              let belum = 0;
+              evalStudents.forEach((st) => {
+                const status = evalAttendanceMap[String(st.id)] || '';
+                if (status === 'hadir' || status === 'terlambat') hadir += 1;
+                else if (status === 'izin') izin += 1;
+                else if (status === 'sakit') sakit += 1;
+                else if (status === 'alpa' || status === 'alpha') alpa += 1;
+                else belum += 1;
+              });
+
+              return (
+                <>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+                    <View style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#047857' }}>Hadir: {hadir}</Text>
+                    </View>
+                    <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#1D4ED8' }}>Izin: {izin}</Text>
+                    </View>
+                    <View style={{ backgroundColor: '#F5F3FF', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#6D28D9' }}>Sakit: {sakit}</Text>
+                    </View>
+                    <View style={{ backgroundColor: '#FFF1F2', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#BE123C' }}>Alpa: {alpa}</Text>
+                    </View>
+                    <View style={{ backgroundColor: '#F1F5F9', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#475569' }}>Belum: {belum}</Text>
+                    </View>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                    <TextInput
+                      value={evalSearch}
+                      onChangeText={setEvalSearch}
+                      placeholder="Cari nama siswa atau NIS..."
+                      placeholderTextColor="#94A3B8"
+                      style={{
+                        flex: 1,
+                        borderWidth: 1.5,
+                        borderColor: '#A7F3D0',
+                        borderRadius: 12,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        fontSize: 12,
+                        color: '#0F172A',
+                        backgroundColor: '#FFFFFF',
+                      }}
+                    />
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        const next: Record<string, string> = { ...evalAttendanceMap };
+                        evalStudents.forEach((st) => {
+                          if (!next[String(st.id)]) {
+                            next[String(st.id)] = 'hadir';
+                          }
+                        });
+                        setEvalAttendanceMap(next);
+                      }}
+                      style={{
+                        backgroundColor: '#ECFDF5',
+                        borderWidth: 1,
+                        borderColor: '#A7F3D0',
+                        borderRadius: 10,
+                        paddingHorizontal: 10,
+                        paddingVertical: 9,
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#047857' }}>Semua Hadir</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {evalLoading ? (
+                    <View style={{ paddingVertical: 30, alignItems: 'center' }}>
+                      <ActivityIndicator size="small" color="#059669" />
+                      <Text style={{ fontSize: 12, color: '#64748B', marginTop: 8 }}>Memuat data siswa &amp; presensi...</Text>
+                    </View>
+                  ) : (
+                    <ScrollView style={{ maxHeight: 330 }} showsVerticalScrollIndicator={false}>
+                      {filtered.length === 0 ? (
+                        <Text style={{ textAlign: 'center', color: '#64748B', fontSize: 12, paddingVertical: 24 }}>
+                          Tidak ada data siswa pada rombel ini.
+                        </Text>
+                      ) : (
+                        filtered.map((st, idx) => {
+                          const stStatus = evalAttendanceMap[String(st.id)] || '';
+                          const statusOptions = [
+                            { key: 'hadir', label: 'Hadir', bg: '#059669', softBg: '#ECFDF5', fg: '#047857', border: '#A7F3D0' },
+                            { key: 'izin', label: 'Izin', bg: '#2563EB', softBg: '#EFF6FF', fg: '#1D4ED8', border: '#BFDBFE' },
+                            { key: 'sakit', label: 'Sakit', bg: '#7C3AED', softBg: '#F5F3FF', fg: '#6D28D9', border: '#DDD6FE' },
+                            { key: 'alpa', label: 'Alpa', bg: '#E11D48', softBg: '#FFF1F2', fg: '#BE123C', border: '#FECDD3' },
+                          ];
+                          return (
+                            <View
+                              key={st.id || idx}
+                              style={{
+                                paddingVertical: 10,
+                                borderBottomWidth: 1,
+                                borderBottomColor: '#F1F5F9',
+                              }}
+                            >
+                              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                                <View style={{ flex: 1, paddingRight: 8 }}>
+                                  <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                                    {st.nama_lengkap || st.name || 'Siswa'}
+                                  </Text>
+                                  <Text style={{ fontSize: 11, color: '#64748B' }}>
+                                    NIS: {st.nis || st.nisn || '-'}
+                                  </Text>
+                                </View>
+                                {stStatus === 'terlambat' && (
+                                  <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
+                                    <Text style={{ fontSize: 10, fontWeight: '800', color: '#B45309' }}>Terlambat</Text>
+                                  </View>
+                                )}
+                              </View>
+                              <View style={{ flexDirection: 'row', gap: 6 }}>
+                                {statusOptions.map((opt) => {
+                                  const isSelected = stStatus === opt.key || (opt.key === 'alpa' && stStatus === 'alpha');
+                                  return (
+                                    <TouchableOpacity
+                                      key={opt.key}
+                                      activeOpacity={0.75}
+                                      onPress={() =>
+                                        setEvalAttendanceMap((prev) => ({
+                                          ...prev,
+                                          [String(st.id)]: opt.key,
+                                        }))
+                                      }
+                                      style={{
+                                        flex: 1,
+                                        paddingVertical: 6,
+                                        borderRadius: 9,
+                                        borderWidth: 1,
+                                        borderColor: isSelected ? opt.bg : opt.border,
+                                        backgroundColor: isSelected ? opt.bg : opt.softBg,
+                                        alignItems: 'center',
+                                      }}
+                                    >
+                                      <Text
+                                        style={{
+                                          fontSize: 11,
+                                          fontWeight: '800',
+                                          color: isSelected ? '#FFFFFF' : opt.fg,
+                                        }}
+                                      >
+                                        {opt.label}
+                                      </Text>
+                                    </TouchableOpacity>
+                                  );
+                                })}
+                              </View>
+                            </View>
+                          );
+                        })
+                      )}
+                    </ScrollView>
+                  )}
+                </>
+              );
+            })()}
+
+            <View style={[styles.detailModalFooter, { marginTop: 14, gap: 10 }]}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                disabled={savingEvalAttendance}
+                onPress={() => setEvalModalVisible(false)}
+                style={[styles.detailCloseBtn, { flex: 1, backgroundColor: '#E2E8F0' }]}
+              >
+                <Text style={[styles.detailCloseBtnText, { color: '#334155' }]}>Tutup</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={savingEvalAttendance || evalLoading || evalStudents.length === 0}
+                onPress={() => void handleSaveEvaluationAttendance()}
+                style={[
+                  styles.detailCloseBtn,
+                  {
+                    flex: 1.5,
+                    backgroundColor: '#059669',
+                    opacity: savingEvalAttendance || evalLoading || evalStudents.length === 0 ? 0.5 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.detailCloseBtnText, { color: '#FFFFFF' }]}>
+                  {savingEvalAttendance ? 'Menyimpan...' : 'Simpan Perubahan'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Feedback Toast / Modal */}
       {feedbackModal && (
         <AppFeedbackModal
@@ -3428,13 +4126,17 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
 function ModernScheduleCard({
   item,
   isActive,
+  statusLabel,
   onOpenPresensi,
   onOpenMateri,
+  onEvaluateAttendance,
 }: {
   item: any;
   isActive: boolean;
+  statusLabel?: string;
   onOpenPresensi: () => void;
   onOpenMateri: () => void;
+  onEvaluateAttendance?: () => void;
 }) {
   const mapelName = item.subject?.name || item.subject?.nama_mapel || item.subject_name || 'Mata Pelajaran';
   const className = item.kelas?.nama_kelas || item.kelas?.name || item.class_name || 'Rombel Belajar';
@@ -3480,14 +4182,26 @@ function ModernScheduleCard({
         </Text>
       </View>
 
-      <View style={styles.scheduleActionsRow}>
+      <View style={[styles.scheduleActionsRow, { flexWrap: 'wrap' }]}>
         <TouchableOpacity
-          activeOpacity={0.8}
+          activeOpacity={isActive ? 0.8 : 1}
+          disabled={!isActive}
           onPress={onOpenPresensi}
-          style={[styles.scheduleActionBtn, styles.scheduleActionBtnPrimary]}
+          style={[
+            styles.scheduleActionBtn,
+            isActive
+              ? styles.scheduleActionBtnPrimary
+              : { backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0', opacity: 0.7 },
+          ]}
         >
-          <MaterialCommunityIcons name="clipboard-check" size={15} color="#FFFFFF" />
-          <Text style={styles.scheduleActionBtnPrimaryText}>Mulai Presensi KBM</Text>
+          <MaterialCommunityIcons
+            name={isActive ? 'clipboard-check' : 'lock-clock'}
+            size={15}
+            color={isActive ? '#FFFFFF' : '#64748B'}
+          />
+          <Text style={[styles.scheduleActionBtnPrimaryText, !isActive && { color: '#64748B' }]}>
+            {isActive ? 'Presensi KBM' : `Presensi (${statusLabel || 'Tutup'})`}
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -3496,8 +4210,26 @@ function ModernScheduleCard({
           style={[styles.scheduleActionBtn, styles.scheduleActionBtnSecondary]}
         >
           <MaterialCommunityIcons name="book-open-outline" size={15} color="#059669" />
-          <Text style={styles.scheduleActionBtnSecondaryText}>Bahan Ajar</Text>
+          <Text style={styles.scheduleActionBtnSecondaryText}>Isi Materi</Text>
         </TouchableOpacity>
+
+        {onEvaluateAttendance && (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={onEvaluateAttendance}
+            style={[
+              styles.scheduleActionBtn,
+              {
+                backgroundColor: '#F8FAFC',
+                borderWidth: 1,
+                borderColor: '#CBD5E1',
+              },
+            ]}
+          >
+            <MaterialCommunityIcons name="account-check-outline" size={15} color="#334155" />
+            <Text style={[styles.scheduleActionBtnSecondaryText, { color: '#334155' }]}>Evaluasi</Text>
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );

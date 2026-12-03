@@ -70,7 +70,9 @@ export default function NotificationsScreen({ navigation }: any) {
       try {
         const countRes: any = await mobileApiService.getUnreadNotificationCount();
         const count =
-          countRes?.unread_count ?? (typeof countRes === 'number' ? countRes : null);
+          countRes?.data?.unread_count ??
+          countRes?.unread_count ??
+          (typeof countRes === 'number' ? countRes : null);
         if (typeof count === 'number') {
           useNotificationBadgeStore.getState().setUnreadNotificationCount(count);
         }

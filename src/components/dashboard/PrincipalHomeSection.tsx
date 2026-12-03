@@ -18,6 +18,7 @@ import { mobileApiService, unwrapApiData } from '../../services/mobileApiService
 import PrincipalKpiDrilldownModal, { PrincipalKpiType } from './PrincipalKpiDrilldownModal';
 import PrincipalTeacherMonitoringModal from './PrincipalTeacherMonitoringModal';
 import PrincipalChatModal from './PrincipalChatModal';
+import PrincipalReportEscalationCard from './PrincipalReportEscalationCard';
 import { SUPERVISI_GURU_ILLUSTRATION } from '../../utils/profile';
 
 interface PrincipalHomeSectionProps {
@@ -1657,6 +1658,11 @@ export default function PrincipalHomeSection({
           </ScrollView>
         )}
       </View>
+
+      <PrincipalReportEscalationCard
+        unitId={schoolInfo?.id || data?.context?.unit?.id}
+        unitName={schoolInfo?.nama || data?.context?.unit?.name}
+      />
 
       <View style={{ height: 32 }} />
 

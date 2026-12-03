@@ -17,6 +17,7 @@ import { useAuthStore } from '../stores/authStore';
 import { useActiveChildStore } from '../stores/activeChildStore';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
 import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
+import { checkPortalGateAccess, isRouteLockedByGate, usePortalGateStore } from '../stores/portalGateStore';
 import { navigationHistory } from '../stores/navigationHistoryStore';
 import { mobileApiService } from '../services/mobileApiService';
 import AppFeedbackModal, { FeedbackType } from '../components/AppFeedbackModal';
@@ -125,6 +126,9 @@ export default function MoreScreen({ navigation }: any) {
   const clearSession = useAuthStore((s) => s.clearSession);
 
   const unreadNotificationCount = useNotificationBadgeStore((s) => s.unreadNotificationCount);
+  const activeChildId = useActiveChildStore((s) => s.activeChildId);
+  const activeChildrenList = useActiveChildStore((s) => s.children);
+  const gatesByStudent = usePortalGateStore((s) => s.gatesByStudent);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CategoryKey>('all');
@@ -163,7 +167,7 @@ export default function MoreScreen({ navigation }: any) {
         setFeedbackModal(null);
         try {
           await mobileApiService.logout();
-        } catch {}
+        } catch { }
         finally {
           clearSession();
         }
@@ -257,6 +261,52 @@ export default function MoreScreen({ navigation }: any) {
         category: 'kbm',
         allowedRoles: ['teacher', 'student', 'tu', 'admin'],
       });
+      list.push({
+        id: 'forum_diskusi',
+        label: 'Forum Diskusi Kelas',
+        desc: 'Ruang tanya jawab materi, tugas, dan diskusi kelas LMS',
+        tag: 'Diskusi',
+        icon: 'forum-outline',
+        color: '#0D9488',
+        bg: '#ECFDF5',
+        route: 'ForumDiskusi',
+        category: 'kbm',
+        allowedRoles: ['teacher', 'student', 'tu', 'admin', 'principal', 'divisi'],
+      });
+      list.push({
+        id: 'cp_tp_management',
+        label: 'Capaian & Tujuan (CP/TP)',
+        desc: 'Kelola Capaian Pembelajaran (CP) dan Tujuan Pembelajaran (TP)',
+        tag: 'Kurikulum',
+        icon: 'target',
+        color: '#059669',
+        bg: '#ECFDF5',
+        route: 'CpTpManagement',
+        category: 'kbm',
+      });
+      list.push({
+        id: 'forum_diskusi',
+        label: 'Forum Diskusi Kelas',
+        desc: 'Ruang tanya jawab materi, tugas, dan diskusi kelas LMS',
+        tag: 'Diskusi',
+        icon: 'forum-outline',
+        color: '#0D9488',
+        bg: '#ECFDF5',
+        route: 'ForumDiskusi',
+        category: 'kbm',
+        allowedRoles: ['teacher', 'student', 'tu', 'admin', 'principal', 'divisi'],
+      });
+      list.push({
+        id: 'cp_tp_management',
+        label: 'Capaian & Tujuan (CP/TP)',
+        desc: 'Kelola Capaian Pembelajaran (CP) dan Tujuan Pembelajaran (TP)',
+        tag: 'Kurikulum',
+        icon: 'target',
+        color: '#059669',
+        bg: '#ECFDF5',
+        route: 'CpTpManagement',
+        category: 'kbm',
+      });
       if (isTeacher || isTu) {
         list.push({
           id: 'input_nilai',
@@ -297,6 +347,22 @@ export default function MoreScreen({ navigation }: any) {
           category: 'kbm',
         });
       }
+    }
+
+    // Forum Diskusi untuk Siswa (jika tidak masuk blok KBM guru/pimpinan)
+    if (isStudent && !canTeacher && !isTeacher && !isLeader && !isTu) {
+      list.push({
+        id: 'forum_diskusi_student',
+        label: 'Forum Diskusi Kelas',
+        desc: 'Tanya jawab materi pelajaran dan diskusi bersama guru',
+        tag: 'Diskusi',
+        icon: 'forum-outline',
+        color: '#0D9488',
+        bg: '#ECFDF5',
+        route: 'ForumDiskusi',
+        category: 'kbm',
+        allowedRoles: ['student'],
+      });
     }
 
     // --- UJIAN & ASESMEN (Akses Guru, Tim Kurikulum, Kepala Sekolah & Divisi Pendidikan) ---
@@ -599,6 +665,21 @@ export default function MoreScreen({ navigation }: any) {
         return false;
       }
 
+      // 3b. Sembunyikan Ujian CBT pada unit pendidikan yang cbt_enabled === false (khusus Orang Tua & Siswa)
+      if ((isParent || isStudent) && (item.route === 'CbtExams' || item.route === 'Ujian')) {
+        const sid = isParent
+          ? activeChildId
+          : (user as any)?.student?.id || (user as any)?.student_id || user?.id;
+        const gateObj = sid ? gatesByStudent[String(sid)] : null;
+        const childObj = isParent && Array.isArray(activeChildrenList)
+          ? activeChildrenList.find((c: any) => String(c?.id || c?.student_id) === String(sid))
+          : null;
+        const cbtOn = gateObj?.cbt_enabled ?? childObj?.cbt_enabled ?? (user as any)?.student?.cbt_enabled;
+        if (cbtOn !== true) {
+          return false;
+        }
+      }
+
       // 4. Filter berdasarkan kategori terpilih
       if (selectedCategory !== 'all' && item.category !== selectedCategory) {
         return false;
@@ -615,7 +696,7 @@ export default function MoreScreen({ navigation }: any) {
 
       return true;
     });
-  }, [allServices, isTeacher, isParent, isStudent, isLeader, isTu, canData, canBilling, selectedCategory, searchQuery]);
+  }, [allServices, isTeacher, isParent, isStudent, isLeader, isTu, canData, canBilling, selectedCategory, searchQuery, activeChildId, activeChildrenList, gatesByStudent, user]);
 
   // Kelompokkan menu ke dalam kategori
   const groupedCategories = useMemo(() => {
@@ -632,6 +713,18 @@ export default function MoreScreen({ navigation }: any) {
   const handleNavigate = (service: ServiceItem) => {
     if (service.route === 'LOGOUT_ACTION') {
       handleLogout();
+      return;
+    }
+    const gateStudentId = isParent
+      ? activeChildId
+      : isStudent
+        ? (user as any)?.student?.id || (user as any)?.student_id || user?.id
+        : null;
+    const activeGate =
+      (isParent || isStudent) && gateStudentId
+        ? gatesByStudent[String(gateStudentId)] || null
+        : null;
+    if ((isParent || isStudent) && !checkPortalGateAccess(service.route, gateStudentId, activeGate, navigation)) {
       return;
     }
     try {
@@ -869,6 +962,19 @@ export default function MoreScreen({ navigation }: any) {
             <View style={styles.itemsListContainer}>
               {cat.items.map((item, idx) => {
                 const isLast = idx === cat.items.length - 1;
+                const gateStudentId = isParent
+                  ? activeChildId
+                  : isStudent
+                    ? (user as any)?.student?.id || (user as any)?.student_id || user?.id
+                    : null;
+                const activeGate =
+                  (isParent || isStudent) && gateStudentId
+                    ? gatesByStudent[String(gateStudentId)] || null
+                    : null;
+                const itemLocked =
+                  (isParent || isStudent) &&
+                  item.route !== 'LOGOUT_ACTION' &&
+                  isRouteLockedByGate(item.route, activeGate);
                 return (
                   <TouchableOpacity
                     key={item.id}
@@ -877,28 +983,58 @@ export default function MoreScreen({ navigation }: any) {
                     onPress={() => handleNavigate(item)}
                   >
                     {/* Squircle 3D Icon Badge */}
-                    <View style={[styles.iconSquircle, { backgroundColor: item.bg }]}>
-                      <MaterialCommunityIcons name={item.icon} size={22} color={item.color} />
+                    <View style={[styles.iconSquircle, { backgroundColor: itemLocked ? '#F1F5F9' : item.bg }]}>
+                      <MaterialCommunityIcons name={item.icon} size={22} color={itemLocked ? '#94A3B8' : item.color} />
+                      {itemLocked && (
+                        <View
+                          style={{
+                            position: 'absolute',
+                            top: -4,
+                            right: -4,
+                            width: 18,
+                            height: 18,
+                            borderRadius: 9,
+                            backgroundColor: '#FEF2F2',
+                            borderWidth: 1,
+                            borderColor: '#FECACA',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <MaterialCommunityIcons name="lock" size={11} color="#DC2626" />
+                        </View>
+                      )}
                     </View>
 
                     {/* Text Description */}
                     <View style={styles.textCol}>
                       <View style={styles.titleRow}>
-                        <Text style={styles.serviceTitle} numberOfLines={1}>
+                        <Text style={[styles.serviceTitle, itemLocked && { color: '#64748B' }]} numberOfLines={1}>
                           {item.label}
                         </Text>
-                        <View style={[styles.tagPill, { backgroundColor: item.bg }]}>
-                          <Text style={[styles.tagPillText, { color: item.color }]}>{item.tag}</Text>
+                        <View style={[styles.tagPill, { backgroundColor: itemLocked ? '#F1F5F9' : item.bg }]}>
+                          <Text style={[styles.tagPillText, { color: itemLocked ? '#64748B' : item.color }]}>{item.tag}</Text>
                         </View>
                       </View>
-                      <Text style={styles.serviceDesc} numberOfLines={2}>
+                      <Text style={[styles.serviceDesc, itemLocked && { color: '#94A3B8' }]} numberOfLines={2}>
                         {item.desc}
                       </Text>
                     </View>
 
-                    {/* Squircle Arrow Chevron */}
-                    <View style={[styles.arrowSquircle, { borderColor: cat.borderColor }]}>
-                      <MaterialCommunityIcons name="chevron-right" size={18} color={cat.primaryColor} />
+                    {/* Squircle Arrow Chevron / Red Lock */}
+                    <View
+                      style={[
+                        styles.arrowSquircle,
+                        itemLocked
+                          ? { borderColor: '#FECACA', backgroundColor: '#FEF2F2' }
+                          : { borderColor: cat.borderColor },
+                      ]}
+                    >
+                      <MaterialCommunityIcons
+                        name={itemLocked ? 'lock' : 'chevron-right'}
+                        size={itemLocked ? 15 : 18}
+                        color={itemLocked ? '#DC2626' : cat.primaryColor}
+                      />
                     </View>
                   </TouchableOpacity>
                 );
