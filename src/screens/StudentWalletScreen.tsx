@@ -19,6 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import { mobileApiService, unwrapApiData } from '../services/mobileApiService';
+import { getActiveBaseUrl } from '../services/api';
 import { useActiveChildStore } from '../stores/activeChildStore';
 import { useWalletStore } from '../stores/walletStore';
 import ChildSelectorModal from '../components/ChildSelectorModal';
@@ -104,6 +105,7 @@ export default function StudentWalletScreen() {
   const [creatingTopup, setCreatingTopup] = useState(false);
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [successModalData, setSuccessModalData] = useState<{ amount: number; balance: number } | null>(null);
+  const [selectedTx, setSelectedTx] = useState<any>(null);
 
   // Limit request form
   const [reqDailyLimit, setReqDailyLimit] = useState('');
@@ -151,6 +153,12 @@ export default function StudentWalletScreen() {
     setLoading(true);
     loadWalletData();
   }, [loadWalletData]);
+
+  useEffect(() => {
+    if (isFocused) {
+      loadWalletData();
+    }
+  }, [isFocused, loadWalletData]);
 
   const effectiveNominal = useMemo(() => {
     if (!isCustomNominal) return selectedNominal;
@@ -768,8 +776,18 @@ export default function StudentWalletScreen() {
                     )}
                     {transactions.map((tx) => {
                       const isCredit = tx.direction === 'CREDIT';
+                      const txItems: any[] = Array.isArray(tx.items) ? tx.items : [];
+                      const itemSummary = txItems
+                        .slice(0, 2)
+                        .map((it) => `${it?.name || it?.product_name || 'Produk'} (${Number(it?.qty ?? it?.quantity ?? 1)}x)`)
+                        .join(', ');
                       return (
-                        <View key={tx.id} style={styles.txRow}>
+                        <TouchableOpacity
+                          key={tx.id}
+                          style={styles.txRow}
+                          activeOpacity={0.75}
+                          onPress={() => setSelectedTx(tx)}
+                        >
                           <View style={[styles.txIcon, { backgroundColor: isCredit ? '#D1FAE5' : '#FEE2E2' }]}>
                             <MaterialCommunityIcons
                               name={isCredit ? 'arrow-down-left' : 'cart-outline'}
@@ -783,6 +801,13 @@ export default function StudentWalletScreen() {
                               {formatDateTime(tx.transacted_at)}
                               {tx.scan_method ? ` • ${tx.scan_method}` : ''}
                             </Text>
+                            {txItems.length > 0 && (
+                              <Text style={styles.txItemsPreview} numberOfLines={1}>
+                                {txItems.length} item: {itemSummary}
+                                {txItems.length > 2 ? ` +${txItems.length - 2} lainnya` : ''}
+                              </Text>
+                            )}
+                            <Text style={styles.txReceiptHint}>Ketuk untuk lihat struk ›</Text>
                           </View>
                           <View style={{ alignItems: 'flex-end' }}>
                             <Text style={[styles.txAmount, { color: isCredit ? '#059669' : '#DC2626' }]}>
@@ -790,7 +815,7 @@ export default function StudentWalletScreen() {
                             </Text>
                             <Text style={styles.txBalance}>Saldo: {formatRupiah(tx.balance_after)}</Text>
                           </View>
-                        </View>
+                        </TouchableOpacity>
                       );
                     })}
                   </>
@@ -907,6 +932,17 @@ export default function StudentWalletScreen() {
             )}
           </>
         )}
+          <Text
+            style={{
+              textAlign: 'center',
+              fontSize: 11,
+              color: '#94A3B8',
+              marginTop: 12,
+              marginBottom: 8,
+            }}
+          >
+            Server: {getActiveBaseUrl().replace(/^https?:\/\//, '').replace(/\/api\/?$/, '')}
+          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -935,6 +971,113 @@ export default function StudentWalletScreen() {
               onPress={() => setSuccessModalData(null)}
             >
               <Text style={styles.primaryBtnText}>OK</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL STRUK BELANJA / RINCIAN TRANSAKSI */}
+      <Modal
+        visible={selectedTx !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelectedTx(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.receiptCard}>
+            <View style={styles.receiptHeader}>
+              <View style={styles.receiptIconWrap}>
+                <MaterialCommunityIcons name="receipt" size={22} color="#047857" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.receiptTitle}>
+                  {selectedTx?.merchant_name || 'Struk Belanja Koperasi'}
+                </Text>
+                <Text style={styles.receiptSub}>
+                  {formatDateTime(selectedTx?.transacted_at)}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setSelectedTx(null)} hitSlop={10}>
+                <MaterialCommunityIcons name="close" size={22} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.receiptDivider} />
+
+            <View style={styles.receiptMetaGrid}>
+              <View style={styles.receiptMetaRow}>
+                <Text style={styles.receiptMetaLabel}>No. Referensi</Text>
+                <Text style={styles.receiptMetaValue}>{selectedTx?.reference_no || '-'}</Text>
+              </View>
+              {!!selectedTx?.cashier_name && (
+                <View style={styles.receiptMetaRow}>
+                  <Text style={styles.receiptMetaLabel}>Kasir</Text>
+                  <Text style={styles.receiptMetaValue}>{selectedTx.cashier_name}</Text>
+                </View>
+              )}
+              {!!selectedTx?.scan_method && (
+                <View style={styles.receiptMetaRow}>
+                  <Text style={styles.receiptMetaLabel}>Metode</Text>
+                  <Text style={styles.receiptMetaValue}>{selectedTx.scan_method}</Text>
+                </View>
+              )}
+            </View>
+
+            <View style={styles.receiptDivider} />
+
+            <Text style={styles.receiptSectionLabel}>Rincian Item Dibeli</Text>
+            <ScrollView style={{ maxHeight: 220 }} showsVerticalScrollIndicator={false}>
+              {Array.isArray(selectedTx?.items) && selectedTx.items.length > 0 ? (
+                selectedTx.items.map((item: any, idx: number) => {
+                  const qty = Number(item?.qty ?? item?.quantity ?? 1);
+                  const price = Number(item?.price ?? 0);
+                  const subtotal = Number(item?.subtotal ?? qty * price);
+                  return (
+                    <View key={idx} style={styles.receiptItemRow}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.receiptItemName}>
+                          {item?.name || item?.product_name || 'Produk Koperasi'}
+                        </Text>
+                        <Text style={styles.receiptItemSub}>
+                          {qty}x @ {formatRupiah(price)}
+                        </Text>
+                      </View>
+                      <Text style={styles.receiptItemTotal}>{formatRupiah(subtotal)}</Text>
+                    </View>
+                  );
+                })
+              ) : (
+                <Text style={styles.receiptEmptyItems}>
+                  {selectedTx?.description || 'Tidak ada rincian item terlampir.'}
+                </Text>
+              )}
+            </ScrollView>
+
+            <View style={styles.receiptDivider} />
+
+            <View style={styles.receiptTotalRow}>
+              <Text style={styles.receiptTotalLabel}>Total</Text>
+              <Text
+                style={[
+                  styles.receiptTotalValue,
+                  { color: selectedTx?.direction === 'CREDIT' ? '#059669' : '#DC2626' },
+                ]}
+              >
+                {selectedTx?.direction === 'CREDIT' ? '+' : '-'} {formatRupiah(selectedTx?.amount)}
+              </Text>
+            </View>
+            <View style={styles.receiptMetaRow}>
+              <Text style={styles.receiptMetaLabel}>Saldo Sebelum → Sesudah</Text>
+              <Text style={styles.receiptMetaValue}>
+                {formatRupiah(selectedTx?.balance_before)} → {formatRupiah(selectedTx?.balance_after)}
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.receiptCloseBtn}
+              onPress={() => setSelectedTx(null)}
+            >
+              <Text style={styles.receiptCloseText}>Tutup Struk</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -1208,6 +1351,65 @@ const styles = StyleSheet.create({
   txMeta: { fontSize: 11, color: '#64748B', marginTop: 2 },
   txAmount: { fontSize: 13, fontWeight: '900' },
   txBalance: { fontSize: 10.5, color: '#64748B', marginTop: 2 },
+  txItemsPreview: { fontSize: 11, color: '#047857', fontWeight: '600', marginTop: 3 },
+  txReceiptHint: { fontSize: 10.5, color: '#059669', fontWeight: '700', marginTop: 2 },
+  receiptCard: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 18,
+  },
+  receiptHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  receiptIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#D1FAE5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  receiptTitle: { fontSize: 15, fontWeight: '900', color: '#0F172A' },
+  receiptSub: { fontSize: 11, color: '#64748B', marginTop: 2 },
+  receiptDivider: {
+    borderBottomWidth: 1,
+    borderStyle: 'dashed',
+    borderBottomColor: '#CBD5E1',
+    marginVertical: 12,
+  },
+  receiptMetaGrid: { gap: 4 },
+  receiptMetaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  receiptMetaLabel: { fontSize: 11.5, color: '#64748B' },
+  receiptMetaValue: { fontSize: 11.5, fontWeight: '700', color: '#0F172A', flexShrink: 1, textAlign: 'right' },
+  receiptSectionLabel: { fontSize: 12, fontWeight: '800', color: '#065F46', marginBottom: 8 },
+  receiptItemRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+    gap: 8,
+  },
+  receiptItemName: { fontSize: 12.5, fontWeight: '700', color: '#0F172A' },
+  receiptItemSub: { fontSize: 11, color: '#64748B', marginTop: 1 },
+  receiptItemTotal: { fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
+  receiptEmptyItems: { fontSize: 12, color: '#64748B', fontStyle: 'italic', paddingVertical: 8 },
+  receiptTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  receiptTotalLabel: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
+  receiptTotalValue: { fontSize: 16, fontWeight: '900' },
+  receiptCloseBtn: {
+    marginTop: 14,
+    backgroundColor: '#059669',
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  receiptCloseText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
   sectionSubTitle: {
     fontSize: 11.5,
     fontWeight: '800',
