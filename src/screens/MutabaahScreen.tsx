@@ -2486,9 +2486,6 @@ export default function MutabaahScreen({ route, navigation }: any) {
               </View>
             </View>
 
-            <View style={styles.stickyMutabaahContentWrapper}>
-            </View>
-
             {/* Loading Indicator - Hanya tampil full jika benar-benar belum ada data sama sekali */}
             {loading && !overview ? (
               <View style={styles.centerLoading}>
