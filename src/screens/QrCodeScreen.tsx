@@ -187,39 +187,6 @@ function StudentQrCodeScreenContent({ route, navigation }: any) {
     }
   }, [route?.params?.child_id, route?.params?.student_id]);
 
-  // 2. Fetch authoritative attendance QR token when selected child changes with offline cache
-  useEffect(() => {
-    let isMounted = true;
-    const fetchQr = async () => {
-      const targetId = isParent ? selectedChildId : undefined;
-      if (isParent && !targetId) return;
-      const qrCacheKey = offlineCache.buildKey('qr_token', user?.id, targetId || 'self');
-
-      // Baca cache dulu
-      const cachedToken = await offlineCache.get<string>(qrCacheKey);
-      if (cachedToken && isMounted) {
-        setQrToken(cachedToken);
-      }
-
-      try {
-        const res = await mobileApiService.getPortalAttendanceQr(targetId);
-        const data = unwrapApiData<any>(res) || res?.data || res;
-        if (isMounted && data?.qr_token) {
-          setQrToken(data.qr_token);
-          void offlineCache.set(qrCacheKey, data.qr_token);
-        }
-      } catch {
-        // Fallback to cached token or NIS/ID gracefully handled in render
-      }
-    };
-
-    void fetchQr();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [isParent, selectedChildId, user?.id]);
-
   // Active child resolution
   const activeChild = useMemo(() => {
     if (isParent) {
@@ -275,8 +242,10 @@ function StudentQrCodeScreenContent({ route, navigation }: any) {
     return getStudentAttendanceStatus(activeChild);
   }, [activeChild]);
 
-  // QR Code payload: Official backend token stuqr:v1:... (verified for gate & lesson attendance), fallback to NIS
-  const qrCodeData = qrToken || (childNis !== '-' ? childNis : String(activeChild?.id || 'SIMSIT-STUDENT'));
+  // QR Code payload: Harus selalu sama dengan QR Code Kartu Siswa (tidak berubah-ubah)
+  const qrCodeData =
+    activeChild?.qr_token ||
+    (childNis !== '-' ? `STUDENT_CARD:${childNis}:${childFullName}` : String(activeChild?.id || 'SIMSIT-STUDENT'));
 
   // Refresh all data
   const handleRefreshAll = async () => {
@@ -290,15 +259,7 @@ function StudentQrCodeScreenContent({ route, navigation }: any) {
           const currentValid = list.some((c) => String(c.id) === String(selectedChildId));
           const targetId = currentValid ? selectedChildId : String(list[0].id);
           setSelectedChildId(targetId);
-
-          const qrRes = await mobileApiService.getPortalAttendanceQr(targetId);
-          const qrData = unwrapApiData<any>(qrRes) || qrRes?.data || qrRes;
-          if (qrData?.qr_token) setQrToken(qrData.qr_token);
         }
-      } else if (isStudent) {
-        const qrRes = await mobileApiService.getPortalAttendanceQr();
-        const qrData = unwrapApiData<any>(qrRes) || qrRes?.data || qrRes;
-        if (qrData?.qr_token) setQrToken(qrData.qr_token);
       }
     } finally {
       setLoading(false);
@@ -308,31 +269,25 @@ function StudentQrCodeScreenContent({ route, navigation }: any) {
   const handleManualRefreshQr = async () => {
     setRefreshingQr(true);
     try {
-      const targetId = isParent ? selectedChildId : undefined;
-      const qrRes = await mobileApiService.getPortalAttendanceQr(targetId);
-      const qrData = unwrapApiData<any>(qrRes) || qrRes?.data || qrRes;
-      if (qrData?.qr_token) {
-        setQrToken(qrData.qr_token);
-        setFeedbackModal({
-          visible: true,
-          type: 'success',
-          title: 'QR Diperbarui',
-          message: 'Kode QR presensi berhasil diperbarui dari server sekolah.',
-        });
-      } else {
-        setFeedbackModal({
-          visible: true,
-          type: 'info',
-          title: 'Kode QR Siap',
-          message: 'Kode QR presensi aktif dan siap digunakan untuk pemindaian.',
-        });
+      if (isParent) {
+        const res = await mobileApiService.getPortalChildren();
+        const list = unwrapApiData<any[]>(res) || [];
+        if (list.length > 0) {
+          setChildren(list);
+        }
       }
+      setFeedbackModal({
+        visible: true,
+        type: 'info',
+        title: 'Kode QR Kartu Siswa',
+        message: 'Kode QR presensi tetap sinkron dan sama dengan QR Code pada Kartu Siswa.',
+      });
     } catch {
       setFeedbackModal({
         visible: true,
         type: 'info',
         title: 'Kode QR Siap Digunakan',
-        message: 'Kode QR presensi aktif dari penyimpanan perangkat dan siap digunakan.',
+        message: 'Kode QR presensi aktif dan sama dengan Kartu Siswa.',
       });
     } finally {
       setRefreshingQr(false);
