@@ -24,6 +24,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useIsFocused } from '@react-navigation/native';
 import { mobileApiService, unwrapApiData } from '../services/mobileApiService';
 import { useAuthStore } from '../stores/authStore';
 
@@ -263,6 +264,7 @@ const radarStyles = StyleSheet.create({
 
 export default function MutabaahScreen({ route, navigation }: any) {
   const insets = useSafeAreaInsets();
+  const isFocused = useIsFocused();
   const bottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 36 : 16);
   const user = useAuthStore((state) => state.user);
   const isParent = isParentRole(user?.roles || []);
@@ -801,6 +803,12 @@ export default function MutabaahScreen({ route, navigation }: any) {
   useEffect(() => {
     void loadMutabaah();
   }, [loadMutabaah]);
+
+  useEffect(() => {
+    if (isFocused) {
+      void loadMutabaah();
+    }
+  }, [isFocused, loadMutabaah]);
 
   // 3. Load History with offline cache
   const loadHistory = useCallback(async () => {
