@@ -2486,6 +2486,7 @@ export default function MutabaahScreen({ route, navigation }: any) {
               </View>
             </View>
 
+            <View style={styles.stickyMutabaahContentWrapper}>
             {/* Loading Indicator - Hanya tampil full jika benar-benar belum ada data sama sekali */}
             {loading && !overview ? (
               <View style={styles.centerLoading}>
@@ -3541,6 +3542,7 @@ export default function MutabaahScreen({ route, navigation }: any) {
                 )}
               </>
             )}
+            </View>
       </Animated.ScrollView>
 
       {/* MODAL KARTU SISWA / QR / MENU / LAPORAN (dibuka dari header & card bodi) */}
@@ -5488,7 +5490,6 @@ const styles = StyleSheet.create({
   },
   stickyMutabaahContentWrapper: {
     paddingHorizontal: 16,
-    minHeight: 520,
     paddingTop: 4,
   },
   containerBlock: {
