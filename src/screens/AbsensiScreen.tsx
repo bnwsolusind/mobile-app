@@ -380,6 +380,8 @@ export default function AbsensiScreen({ route, navigation }: any) {
   const [permType, setPermType] = useState<string>('Izin');
   const [permStartDate, setPermStartDate] = useState<string>(new Date().toISOString().slice(0, 10));
   const [permEndDate, setPermEndDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [permCalendarTarget, setPermCalendarTarget] = useState<'start' | 'end' | null>(null);
+  const [permCalMonth, setPermCalMonth] = useState<Date>(() => new Date());
   const [permReason, setPermReason] = useState<string>('');
   const [permSubmitting, setPermSubmitting] = useState<boolean>(false);
 
@@ -1642,9 +1644,10 @@ export default function AbsensiScreen({ route, navigation }: any) {
           if (!it.date) return false;
           const itDate = String(it.date).slice(0, 10);
           if (it.category === 'permission') {
+            if (activeTab === 'permissions') return true;
             const startDate = String((it.raw as any)?.start_date || (it.raw as any)?.tanggal_mulai || itDate).slice(0, 10);
             const endDate = String((it.raw as any)?.end_date || (it.raw as any)?.tanggal_selesai || startDate).slice(0, 10);
-            return todayDateStr >= startDate && todayDateStr <= endDate;
+            return (todayDateStr >= startDate && todayDateStr <= endDate) || itDate === todayDateStr;
           }
           if (it.category === 'boarding_pass') {
             const rawStatus = (it.raw as any)?.status;
@@ -7006,18 +7009,58 @@ export default function AbsensiScreen({ route, navigation }: any) {
                           </>
                         )}
 
-                        {/* Perizinan Fields */}
+                        {/* Perizinan Fields (Rincian Lengkap Izin & Sakit) */}
                         {selectedDetail.category === 'permission' && (
                           <>
+                            <View style={styles.detailFieldItemColored}>
+                              <View style={[styles.detailFieldIconBox, { backgroundColor: '#EFF6FF' }]}>
+                                <MaterialCommunityIcons
+                                  name={String(selectedDetail.raw?.type || '').toLowerCase().includes('sakit') ? 'hospital-box-outline' : 'file-document-outline'}
+                                  size={16}
+                                  color="#2563EB"
+                                />
+                              </View>
+                              <View style={{ flex: 1 }}>
+                                <Text style={styles.detailFieldLabel}>Jenis Pengajuan:</Text>
+                                <Text style={styles.detailFieldValText}>{selectedDetail.raw?.type || selectedDetail.title || 'Izin/Sakit'}</Text>
+                              </View>
+                            </View>
+
                             <View style={styles.detailFieldItemColored}>
                               <View style={[styles.detailFieldIconBox, { backgroundColor: '#FFFBEB' }]}>
                                 <MaterialCommunityIcons name="calendar-range" size={16} color="#D97706" />
                               </View>
                               <View style={{ flex: 1 }}>
-                                <Text style={styles.detailFieldLabel}>Rentang Waktu Izin:</Text>
+                                <Text style={styles.detailFieldLabel}>Rentang Waktu Izin / Sakit:</Text>
                                 <Text style={styles.detailFieldValText}>{selectedDetail.subtitle}</Text>
                               </View>
                             </View>
+
+                            <View style={styles.detailFieldItemColored}>
+                              <View style={[styles.detailFieldIconBox, { backgroundColor: '#F0FDF4' }]}>
+                                <MaterialCommunityIcons name="text-box-outline" size={16} color="#059669" />
+                              </View>
+                              <View style={{ flex: 1 }}>
+                                <Text style={styles.detailFieldLabel}>Alasan / Keterangan Pengajuan:</Text>
+                                <Text style={styles.detailFieldValText}>
+                                  {selectedDetail.raw?.reason || selectedDetail.raw?.alasan || selectedDetail.notes || '-'}
+                                </Text>
+                              </View>
+                            </View>
+
+                            {(selectedDetail.raw?.review_notes || selectedDetail.raw?.review_note) ? (
+                              <View style={styles.detailFieldItemColored}>
+                                <View style={[styles.detailFieldIconBox, { backgroundColor: '#ECFDF5' }]}>
+                                  <MaterialCommunityIcons name="check-decagram-outline" size={16} color="#047857" />
+                                </View>
+                                <View style={{ flex: 1 }}>
+                                  <Text style={styles.detailFieldLabel}>Catatan Verifikasi Sekolah / Wali Kelas:</Text>
+                                  <Text style={styles.detailFieldValText}>
+                                    {selectedDetail.raw?.review_notes || selectedDetail.raw?.review_note}
+                                  </Text>
+                                </View>
+                              </View>
+                            ) : null}
                           </>
                         )}
 
@@ -7378,23 +7421,173 @@ export default function AbsensiScreen({ route, navigation }: any) {
                   })}
                 </View>
 
-                {/* Tanggal Mulai */}
-                <Text style={[styles.formFieldLabel, { marginTop: 14 }]}>Tanggal Mulai (YYYY-MM-DD)</Text>
-                <TextInput
-                  value={permStartDate}
-                  onChangeText={setPermStartDate}
-                  placeholder="YYYY-MM-DD"
-                  style={styles.formInput}
-                />
+                {/* Tanggal Mulai — Kalender Interaktif */}
+                <Text style={[styles.formFieldLabel, { marginTop: 14 }]}>Tanggal Mulai</Text>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    const base = permStartDate ? new Date(`${permStartDate}T00:00:00`) : new Date();
+                    if (!Number.isNaN(base.getTime())) setPermCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                    setPermCalendarTarget((prev) => (prev === 'start' ? null : 'start'));
+                  }}
+                  style={[
+                    styles.formInput,
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      borderColor: permCalendarTarget === 'start' ? '#059669' : '#B6F6D9',
+                      borderWidth: 1.5,
+                    },
+                  ]}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                    <MaterialCommunityIcons name="calendar-month" size={18} color="#059669" />
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                      {permStartDate ? formatTanggalIndo(permStartDate) : 'Pilih Tanggal Mulai'}
+                    </Text>
+                  </View>
+                  <MaterialCommunityIcons
+                    name={permCalendarTarget === 'start' ? 'chevron-up' : 'chevron-down'}
+                    size={18}
+                    color="#059669"
+                  />
+                </TouchableOpacity>
 
-                {/* Tanggal Selesai */}
-                <Text style={[styles.formFieldLabel, { marginTop: 12 }]}>Tanggal Selesai (YYYY-MM-DD)</Text>
-                <TextInput
-                  value={permEndDate}
-                  onChangeText={setPermEndDate}
-                  placeholder="YYYY-MM-DD"
-                  style={styles.formInput}
-                />
+                {/* Tanggal Selesai — Kalender Interaktif */}
+                <Text style={[styles.formFieldLabel, { marginTop: 12 }]}>Tanggal Selesai</Text>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    const base = permEndDate ? new Date(`${permEndDate}T00:00:00`) : new Date();
+                    if (!Number.isNaN(base.getTime())) setPermCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                    setPermCalendarTarget((prev) => (prev === 'end' ? null : 'end'));
+                  }}
+                  style={[
+                    styles.formInput,
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      borderColor: permCalendarTarget === 'end' ? '#059669' : '#B6F6D9',
+                      borderWidth: 1.5,
+                    },
+                  ]}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                    <MaterialCommunityIcons name="calendar-month" size={18} color="#059669" />
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                      {permEndDate ? formatTanggalIndo(permEndDate) : 'Pilih Tanggal Selesai'}
+                    </Text>
+                  </View>
+                  <MaterialCommunityIcons
+                    name={permCalendarTarget === 'end' ? 'chevron-up' : 'chevron-down'}
+                    size={18}
+                    color="#059669"
+                  />
+                </TouchableOpacity>
+
+                {/* Inline Calendar Picker Panel */}
+                {permCalendarTarget && (() => {
+                  const year = permCalMonth.getFullYear();
+                  const month = permCalMonth.getMonth();
+                  const firstDay = new Date(year, month, 1).getDay();
+                  const daysInMonth = new Date(year, month + 1, 0).getDate();
+                  const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                  const selectedVal = permCalendarTarget === 'start' ? permStartDate : permEndDate;
+                  const cells: (number | null)[] = [
+                    ...Array.from({ length: firstDay }, () => null),
+                    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+                  ];
+                  const applyPickedDate = (dateStr: string) => {
+                    if (permCalendarTarget === 'start') {
+                      setPermStartDate(dateStr);
+                      if (permEndDate && dateStr > permEndDate) {
+                        setPermEndDate(dateStr);
+                      }
+                    } else {
+                      setPermEndDate(dateStr);
+                      if (permStartDate && dateStr < permStartDate) {
+                        setPermStartDate(dateStr);
+                      }
+                    }
+                    setPermCalendarTarget(null);
+                  };
+                  return (
+                    <View
+                      style={{
+                        marginTop: 10,
+                        padding: 12,
+                        borderRadius: 16,
+                        backgroundColor: '#F8FAFC',
+                        borderWidth: 1.5,
+                        borderColor: '#A7F3D0',
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                        <TouchableOpacity
+                          onPress={() => setPermCalMonth(new Date(year, month - 1, 1))}
+                          style={{ padding: 6, borderRadius: 10, backgroundColor: '#ECFDF5' }}
+                        >
+                          <MaterialCommunityIcons name="chevron-left" size={18} color="#059669" />
+                        </TouchableOpacity>
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: '#065F46' }}>
+                          {monthNames[month]} {year}
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => setPermCalMonth(new Date(year, month + 1, 1))}
+                          style={{ padding: 6, borderRadius: 10, backgroundColor: '#ECFDF5' }}
+                        >
+                          <MaterialCommunityIcons name="chevron-right" size={18} color="#059669" />
+                        </TouchableOpacity>
+                      </View>
+                      <View style={{ flexDirection: 'row', marginBottom: 6 }}>
+                        {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map((d) => (
+                          <Text key={d} style={{ flex: 1, textAlign: 'center', fontSize: 10, fontWeight: '700', color: '#64748B' }}>
+                            {d}
+                          </Text>
+                        ))}
+                      </View>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                        {cells.map((dayNum, idx) => {
+                          if (!dayNum) {
+                            return <View key={`empty-${idx}`} style={{ width: '14.28%', height: 34 }} />;
+                          }
+                          const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                          const isSelected = dStr === selectedVal;
+                          return (
+                            <TouchableOpacity
+                              key={dStr}
+                              activeOpacity={0.75}
+                              onPress={() => applyPickedDate(dStr)}
+                              style={{
+                                width: '14.28%',
+                                height: 34,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <View
+                                style={{
+                                  width: 30,
+                                  height: 30,
+                                  borderRadius: 10,
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  backgroundColor: isSelected ? '#059669' : 'transparent',
+                                }}
+                              >
+                                <Text style={{ fontSize: 12, fontWeight: isSelected ? '800' : '600', color: isSelected ? '#FFFFFF' : '#1E293B' }}>
+                                  {dayNum}
+                                </Text>
+                              </View>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  );
+                })()}
 
                 {/* Alasan */}
                 <Text style={[styles.formFieldLabel, { marginTop: 12 }]}>Alasan / Keterangan Lengkap</Text>
