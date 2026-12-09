@@ -862,6 +862,7 @@ export default function SchoolInformationScreen({ route, navigation }: any) {
       <View style={styles.sheetContainer}>
         <Animated.ScrollView
           style={styles.screen}
+          keyboardShouldPersistTaps="handled"
           onScroll={handleMainScroll}
           scrollEventThrottle={16}
           contentContainerStyle={[

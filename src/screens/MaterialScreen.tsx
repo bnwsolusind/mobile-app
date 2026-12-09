@@ -2008,6 +2008,7 @@ export default function MaterialScreen({ route, navigation }: any) {
 
       <Animated.ScrollView
         style={styles.screen}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.cleanMainScrollContent,
           { paddingBottom: isTeacherOnly ? Math.max(bottomInset + 140, 160) : bottomInset + 120 },

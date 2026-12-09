@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
 import {
+  Dimensions,
   Keyboard,
   KeyboardAvoidingView,
   Modal as RNModal,
@@ -77,6 +78,41 @@ export function KeyboardSafeModal({
       </KeyboardAvoidingView>
     </RNModal>
   );
+}
+
+/**
+ * Menggulirkan ScrollView secara otomatis agar elemen/form terfokus dan tombol di bawahnya
+ * tetap terlihat di atas keyboard Android setelah viewport mengecil.
+ */
+export function scrollElementAboveKeyboard({
+  elementRef,
+  scrollRef,
+  currentScrollY,
+  keyboardHeight,
+  extraBottom = 24,
+}: {
+  elementRef: React.RefObject<any>;
+  scrollRef: React.RefObject<any>;
+  currentScrollY: number;
+  keyboardHeight: number;
+  extraBottom?: number;
+}) {
+  if (Platform.OS !== 'android' || keyboardHeight <= 0) return;
+  const node = elementRef?.current;
+  const scroller = scrollRef?.current?.scrollTo
+    ? scrollRef.current
+    : scrollRef?.current?.getNode?.();
+  if (!node || typeof node.measureInWindow !== 'function' || !scroller?.scrollTo) return;
+  const windowHeight = Dimensions.get('window').height;
+  node.measureInWindow((_x: number, y: number, _w: number, h: number) => {
+    if (!Number.isFinite(y) || !Number.isFinite(h)) return;
+    const visibleBottom = windowHeight - keyboardHeight - 16;
+    const elementBottom = y + h + extraBottom;
+    if (elementBottom > visibleBottom) {
+      const delta = elementBottom - visibleBottom;
+      scroller.scrollTo({ y: Math.max(0, currentScrollY + delta), animated: true });
+    }
+  });
 }
 
 export default KeyboardSafeModal;

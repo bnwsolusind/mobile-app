@@ -16,7 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { KeyboardSafeModal as Modal } from '../components/KeyboardSafeModal';
+import { KeyboardSafeModal as Modal, scrollElementAboveKeyboard, useKeyboardHeight } from '../components/KeyboardSafeModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -468,6 +468,38 @@ export default function StudentNotesScreen({ route }: any) {
 
   // ── Sticky Header Scroll Listener & Animasi (identik TahfizhScreen) ──
   const { scrollY, handleMainScroll } = useStickyScroll();
+  const mainScrollRef = useRef<any>(null);
+  const replyBoxRef = useRef<View>(null);
+  const mainScrollYRef = useRef<number>(0);
+  const [isReplyFocused, setIsReplyFocused] = useState(false);
+  const androidKeyboardHeight = useKeyboardHeight(
+    Platform.OS === 'android' && !noteModalVisible && !disciplineModalVisible,
+  );
+
+  useEffect(() => {
+    const id = scrollY.addListener(({ value }) => {
+      mainScrollYRef.current = value;
+    });
+    return () => {
+      scrollY.removeListener(id);
+    };
+  }, [scrollY]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || androidKeyboardHeight <= 0 || !isReplyFocused || !replyFor) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      scrollElementAboveKeyboard({
+        elementRef: replyBoxRef,
+        scrollRef: mainScrollRef,
+        currentScrollY: mainScrollYRef.current,
+        keyboardHeight: androidKeyboardHeight,
+        extraBottom: 20,
+      });
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [androidKeyboardHeight, isReplyFocused, replyFor]);
   const stickyBackdropOpacity = useMemo(
     () =>
       scrollY.interpolate({
@@ -1186,12 +1218,14 @@ export default function StudentNotesScreen({ route }: any) {
 
       <View style={styles.sheetContainer}>
         <Animated.ScrollView
+          ref={mainScrollRef}
+          keyboardShouldPersistTaps="handled"
           style={styles.screen}
           contentContainerStyle={[
             styles.cleanMainScrollContent,
             { paddingBottom: isTeacherOnly ? Math.max(bottomInset + 140, 160) : Math.max(bottomInset + 72, 94) },
           ]}
-          stickyHeaderIndices={!isTu ? [1] : undefined}
+          stickyHeaderIndices={!isTu && !(replyFor && (isReplyFocused || androidKeyboardHeight > 0)) ? [1] : undefined}
           onScroll={handleMainScroll}
           scrollEventThrottle={16}
           refreshControl={
@@ -2663,7 +2697,7 @@ export default function StudentNotesScreen({ route }: any) {
 
                       {/* Form Tanggapan & Tanda Tangan dengan Digital Agreement Checkbox */}
                       {replyFor === String(note.id) && (
-                        <View style={styles.replyBox}>
+                        <View ref={replyBoxRef} collapsable={false} style={styles.replyBox}>
                           <View style={styles.replyBoxHeaderRow}>
                             <View style={styles.replyBoxHeaderIcon}>
                               <MaterialCommunityIcons name="draw" size={15} color="#059669" />
@@ -2675,6 +2709,8 @@ export default function StudentNotesScreen({ route }: any) {
                           <TextInput
                             value={reply}
                             onChangeText={setReply}
+                            onFocus={() => setIsReplyFocused(true)}
+                            onBlur={() => setIsReplyFocused(false)}
                             multiline
                             maxLength={5000}
                             placeholder="Tuliskan respon, apresiasi, atau tindak lanjut pembinaan di rumah (opsional)..."

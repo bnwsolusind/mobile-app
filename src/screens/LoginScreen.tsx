@@ -15,7 +15,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { KeyboardSafeModal as Modal } from '../components/KeyboardSafeModal';
+import { KeyboardSafeModal as Modal, useKeyboardHeight } from '../components/KeyboardSafeModal';
 import { Text } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -413,6 +413,7 @@ export default function LoginScreen() {
   }, [branding.logo_login_url, branding.logo_url, branding.fallback_logo_url]);
   const appName = branding.app_name || 'Dareliman Edu';
   const schoolName = branding.school_name || '';
+  const androidKeyboardHeight = useKeyboardHeight(Platform.OS === 'android' && !qrModalVisible);
 
   return (
     <KeyboardAvoidingView
@@ -433,10 +434,11 @@ export default function LoginScreen() {
       />
 
       <ScrollView
+        style={Platform.OS === 'android' && androidKeyboardHeight > 0 ? { marginBottom: androidKeyboardHeight } : undefined}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        scrollEnabled={false}
+        scrollEnabled={Platform.OS === 'ios' || androidKeyboardHeight > 0}
         bounces={false}
       >
         {/* Header Branding Container */}

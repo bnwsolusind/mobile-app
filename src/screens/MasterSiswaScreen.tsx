@@ -360,6 +360,7 @@ export default function MasterSiswaScreen({ navigation, route }: any) {
       ) : (
         <FlatList
           data={filteredStudents}
+          keyboardShouldPersistTaps="handled"
           keyExtractor={(item, index) => String(item.id ?? item.nis ?? `student-${index}`)}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
@@ -43,6 +43,7 @@ import {
   isGirlStudent,
 } from '../utils/profile';
 import { AppFeedbackModal, FeedbackType } from '../components/AppFeedbackModal';
+import { scrollElementAboveKeyboard, useKeyboardHeight } from '../components/KeyboardSafeModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const PARENT_HOME_BG = require('../../assets/parent_home_bg.jpg');
@@ -117,6 +118,12 @@ export default function ProfilScreen({ navigation }: any) {
   const storeActiveChildId = useActiveChildStore((state) => state.activeChildId);
   const setActiveChildIdInStore = useActiveChildStore((state) => state.setActiveChildId);
   const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
+  const mainScrollRef = useRef<any>(null);
+  const scrollYRef = useRef(0);
+  const alamatGroupRef = useRef<View>(null);
+  const emailCardRef = useRef<View>(null);
+  const passwordCardRef = useRef<View>(null);
+  const [focusedBlockKey, setFocusedBlockKey] = useState<'none' | 'alamat' | 'email' | 'password'>('none');
 
   const [loading, setLoading] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -140,6 +147,28 @@ export default function ProfilScreen({ navigation }: any) {
     cancelText?: string;
     onConfirm?: () => void;
   } | null>(null);
+
+  const androidKeyboardHeight = useKeyboardHeight(Platform.OS === 'android' && !feedbackModal?.visible);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || androidKeyboardHeight <= 0 || focusedBlockKey === 'none') return;
+    const targetRef =
+      focusedBlockKey === 'alamat'
+        ? alamatGroupRef
+        : focusedBlockKey === 'email'
+          ? emailCardRef
+          : passwordCardRef;
+    const timer = setTimeout(() => {
+      scrollElementAboveKeyboard({
+        elementRef: targetRef,
+        scrollRef: mainScrollRef,
+        currentScrollY: scrollYRef.current,
+        keyboardHeight: androidKeyboardHeight,
+        extraBottom: focusedBlockKey === 'alamat' ? 76 : 24,
+      });
+    }, 110);
+    return () => clearTimeout(timer);
+  }, [androidKeyboardHeight, focusedBlockKey]);
 
   // Form Edit Profil state
   const employee = useMemo(() => (user?.employee || {}) as Record<string, any>, [user]);
@@ -865,6 +894,12 @@ export default function ProfilScreen({ navigation }: any) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
+          ref={mainScrollRef}
+          keyboardShouldPersistTaps="handled"
+          onScroll={(e) => {
+            scrollYRef.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
@@ -1503,12 +1538,14 @@ export default function ProfilScreen({ navigation }: any) {
                 </View>
 
                 {/* Alamat Domisili */}
-                <View style={styles.formGroup}>
+                <View ref={alamatGroupRef} collapsable={false} style={styles.formGroup}>
                   <Text style={styles.inputFieldLabel}>Alamat Domisili</Text>
                   <TextInput
                     style={[styles.formInput, { minHeight: 70, textAlignVertical: 'top' }]}
                     value={alamat}
                     onChangeText={setAlamat}
+                    onFocus={() => setFocusedBlockKey('alamat')}
+                    onBlur={() => setFocusedBlockKey((prev) => (prev === 'alamat' ? 'none' : prev))}
                     placeholder="Alamat tempat tinggal lengkap..."
                     placeholderTextColor="#94A3B8"
                     multiline
@@ -1547,7 +1584,7 @@ export default function ProfilScreen({ navigation }: any) {
           {activeTab === 'keamanan' && (
             <>
               {/* CARD GANTI EMAIL */}
-              <View style={styles.sectionCard}>
+              <View ref={emailCardRef} collapsable={false} style={styles.sectionCard}>
                 <View style={styles.cardSectionHeader}>
                   <View style={styles.cardSectionIconBadge}>
                     <MaterialCommunityIcons name="email-edit-outline" size={16} color="#059669" />
@@ -1566,6 +1603,8 @@ export default function ProfilScreen({ navigation }: any) {
                         style={styles.inputWithPrefix}
                         value={emailInput}
                         onChangeText={setEmailInput}
+                        onFocus={() => setFocusedBlockKey('email')}
+                        onBlur={() => setFocusedBlockKey((prev) => (prev === 'email' ? 'none' : prev))}
                         placeholder="nama@sekolah.sch.id"
                         placeholderTextColor="#94A3B8"
                         keyboardType="email-address"
@@ -1592,7 +1631,7 @@ export default function ProfilScreen({ navigation }: any) {
               </View>
 
               {/* CARD GANTI PASSWORD */}
-              <View style={styles.sectionCard}>
+              <View ref={passwordCardRef} collapsable={false} style={styles.sectionCard}>
                 <View style={styles.cardSectionHeader}>
                   <View style={[styles.cardSectionIconBadge, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}>
                     <MaterialCommunityIcons name="lock-reset" size={16} color="#2563EB" />
@@ -1613,6 +1652,8 @@ export default function ProfilScreen({ navigation }: any) {
                         style={styles.inputWithPrefix}
                         value={currentPassword}
                         onChangeText={setCurrentPassword}
+                        onFocus={() => setFocusedBlockKey('password')}
+                        onBlur={() => setFocusedBlockKey((prev) => (prev === 'password' ? 'none' : prev))}
                         placeholder="Ketik password lama Anda..."
                         placeholderTextColor="#94A3B8"
                         secureTextEntry={!showCurrentPass}
@@ -1640,6 +1681,8 @@ export default function ProfilScreen({ navigation }: any) {
                         style={styles.inputWithPrefix}
                         value={newPassword}
                         onChangeText={setNewPassword}
+                        onFocus={() => setFocusedBlockKey('password')}
+                        onBlur={() => setFocusedBlockKey((prev) => (prev === 'password' ? 'none' : prev))}
                         placeholder="Ketik password baru..."
                         placeholderTextColor="#94A3B8"
                         secureTextEntry={!showNewPass}
@@ -1667,6 +1710,8 @@ export default function ProfilScreen({ navigation }: any) {
                         style={styles.inputWithPrefix}
                         value={confirmPassword}
                         onChangeText={setConfirmPassword}
+                        onFocus={() => setFocusedBlockKey('password')}
+                        onBlur={() => setFocusedBlockKey((prev) => (prev === 'password' ? 'none' : prev))}
                         placeholder="Ketik ulang password baru..."
                         placeholderTextColor="#94A3B8"
                         secureTextEntry={!showConfirmPass}

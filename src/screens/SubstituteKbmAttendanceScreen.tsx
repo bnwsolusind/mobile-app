@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -13,7 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { KeyboardSafeModal as Modal } from '../components/KeyboardSafeModal';
+import { KeyboardSafeModal as Modal, scrollElementAboveKeyboard, useKeyboardHeight } from '../components/KeyboardSafeModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -40,6 +40,25 @@ export default function SubstituteKbmAttendanceScreen({ navigation, route }: any
   const bottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 24 : 14);
 
   const user = useAuthStore((state) => state.user);
+  const androidKeyboardHeight = useKeyboardHeight(Platform.OS === 'android');
+  const mainScrollRef = useRef<any>(null);
+  const journalCardRef = useRef<View>(null);
+  const scrollYRef = useRef(0);
+  const [isJournalFocused, setIsJournalFocused] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || androidKeyboardHeight <= 0 || !isJournalFocused) return;
+    const timer = setTimeout(() => {
+      scrollElementAboveKeyboard({
+        elementRef: journalCardRef,
+        scrollRef: mainScrollRef,
+        currentScrollY: scrollYRef.current,
+        keyboardHeight: androidKeyboardHeight,
+        extraBottom: 76,
+      });
+    }, 110);
+    return () => clearTimeout(timer);
+  }, [androidKeyboardHeight, isJournalFocused]);
 
   // Schedules and Classes State
   const [classes, setClasses] = useState<any[]>([]);
@@ -590,6 +609,12 @@ export default function SubstituteKbmAttendanceScreen({ navigation, route }: any
       {/* ── SHEET CONTAINER KONTEN (Gaya Modern Buku Nilai & Buku Penghubung) ── */}
       <View style={s.sheetContainer}>
         <ScrollView
+          ref={mainScrollRef}
+          keyboardShouldPersistTaps="handled"
+          onScroll={(e) => {
+            scrollYRef.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[s.scrollContent, { paddingBottom: bottomInset + 30 }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#059669']} />}
@@ -785,7 +810,7 @@ export default function SubstituteKbmAttendanceScreen({ navigation, route }: any
           </View>
 
           {/* ── JURNAL KBM PENGGANTI ── */}
-          <View style={s.journalCard}>
+          <View ref={journalCardRef} collapsable={false} style={s.journalCard}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
               <MaterialCommunityIcons name="book-edit-outline" size={17} color="#059669" style={{ marginRight: 6 }} />
               <Text style={s.journalTitle}>Catatan Jurnal KBM Pengganti</Text>
@@ -795,6 +820,8 @@ export default function SubstituteKbmAttendanceScreen({ navigation, route }: any
               placeholderTextColor="#94A3B8"
               value={kbmJournalNotes}
               onChangeText={setKbmJournalNotes}
+              onFocus={() => setIsJournalFocused(true)}
+              onBlur={() => setIsJournalFocused(false)}
               style={s.journalInput}
               multiline
             />

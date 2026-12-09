@@ -868,6 +868,7 @@ export default function PantauKelasScreen({ navigation }: any) {
       ) : (
         <FlatList
           data={filteredClasses}
+          keyboardShouldPersistTaps="handled"
           keyExtractor={(item, index) => String(item.id ?? item.kode_kelas ?? `kelas-${index}`)}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}

@@ -1003,6 +1003,7 @@ export default function CbtExamsScreen({ route }: any) {
       <View style={styles.sheetContainer}>
         <Animated.ScrollView
           style={styles.screen}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.cleanMainScrollContent, { paddingBottom: Math.max(bottomInset + 72, 94) }]}
           stickyHeaderIndices={[1]}
           onScroll={handleMainScroll}

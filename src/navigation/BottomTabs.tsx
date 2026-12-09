@@ -82,6 +82,7 @@ import SupervisiKbmScreen from '../screens/SupervisiKbmScreen';
 import DivisiWorkspaceScreen from '../screens/DivisiWorkspaceScreen';
 import BantuanScreen from '../screens/BantuanScreen';
 import AccessDeniedScreen from '../components/AccessDeniedScreen';
+import { useKeyboardHeight } from '../components/KeyboardSafeModal';
 import { useAuthStore } from '../stores/authStore';
 import { mobileApiService } from '../services/mobileApiService';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
@@ -567,6 +568,14 @@ export default function BottomTabs() {
 
   const navigationRef = useNavigationContainerRef();
   const unreadChatCount = useChatBadgeStore((state) => state.unreadChatCount);
+  const [activeRouteName, setActiveRouteName] = useState<string>('Beranda');
+  const androidKeyboardHeight = useKeyboardHeight(Platform.OS === 'android');
+  const skipRootKbPadding =
+    activeRouteName === 'StudentWallet' ||
+    activeRouteName === 'Chat' ||
+    activeRouteName === 'Chat Guru';
+  const androidRootKbPadding =
+    Platform.OS === 'android' && !skipRootKbPadding ? androidKeyboardHeight : 0;
 
   const handleNavigateChat = useCallback((teacherId?: string) => {
     try {
@@ -677,6 +686,7 @@ export default function BottomTabs() {
     try {
       const currentRoute = (navigationRef as any)?.getCurrentRoute?.();
       if (currentRoute?.name) {
+        setActiveRouteName(currentRoute.name);
         appHaptics.selection();
         if (currentRoute.name === 'Chat' || currentRoute.name === 'Chat Guru') {
           useChatBadgeStore.getState().clearUnread();
@@ -757,11 +767,18 @@ export default function BottomTabs() {
   }
 
   return (
-    <NavigationContainer
-      ref={navigationRef}
-      onReady={handleNavigationStateChange}
-      onStateChange={handleNavigationStateChange}
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: theme.background_color,
+        paddingBottom: androidRootKbPadding,
+      }}
     >
+      <NavigationContainer
+        ref={navigationRef}
+        onReady={handleNavigationStateChange}
+        onStateChange={handleNavigationStateChange}
+      >
       <Tab.Navigator
         initialRouteName="Beranda"
         backBehavior="history"
@@ -1281,6 +1298,7 @@ export default function BottomTabs() {
         }}
       />
     </NavigationContainer>
+    </View>
   );
 }
 
