@@ -2370,14 +2370,59 @@ export default function HomeScreen({ navigation, route }: any) {
     return 'Belum Presensi';
   })();
   const stickyLower = stickyRawPresensi.toLowerCase();
-  const stickyIsHadir = stickyLower.includes('hadir') || stickyLower.includes('masuk');
-  const stickyIsLibur = stickyLower.includes('libur');
-  const stickyIsIzinSakit = stickyLower.includes('izin') || stickyLower.includes('sakit');
-  const stickyIsTerlambat = stickyLower.includes('terlambat');
+  const stickyIsSudahPulang = stickyLower.includes('sudah pulang') || (stickyLower.includes('pulang') && !stickyLower.includes('izin'));
+  const stickyIsIzinPulang = stickyLower.includes('izin pulang');
+  const stickyIsDiAsrama = stickyLower.includes('asrama');
+  const stickyIsKegiatan = stickyLower.includes('kegiatan');
+  const stickyIsDiRumah = stickyLower.includes('di rumah');
   const stickyIsAlpa = stickyLower.includes('alpa') || stickyLower.includes('alpha') || stickyLower.includes('tidak hadir');
+  const stickyIsHadir = !stickyIsAlpa && (stickyLower.includes('hadir') || stickyLower.includes('masuk'));
+  const stickyIsLibur = stickyLower.includes('libur');
+  const stickyIsIzinSakit = !stickyIsIzinPulang && (stickyLower.includes('izin') || stickyLower.includes('sakit'));
+  const stickyIsTerlambat = stickyLower.includes('terlambat');
   // Warna teks & titik disamakan persis card bodi
-  const stickyPresensiTextColor = stickyIsHadir ? '#DEF7EC' : stickyIsLibur ? '#FEF3C7' : stickyIsIzinSakit ? '#DBEAFE' : stickyIsTerlambat ? '#FEF08A' : stickyIsAlpa ? '#FECACA' : '#E2E8F0';
-  const stickyPresensiDotColor = stickyIsHadir ? '#10B981' : stickyIsLibur ? '#F59E0B' : stickyIsIzinSakit ? '#38BDF8' : stickyIsTerlambat ? '#F59E0B' : stickyIsAlpa ? '#EF4444' : '#94A3B8';
+  const stickyPresensiTextColor = stickyIsSudahPulang
+    ? '#E0F2FE'
+    : stickyIsIzinPulang
+      ? '#DBEAFE'
+      : stickyIsDiAsrama
+        ? '#CCFBF1'
+        : stickyIsKegiatan
+          ? '#E0E7FF'
+          : stickyIsDiRumah
+            ? '#F1F5F9'
+            : stickyIsHadir
+              ? '#DEF7EC'
+              : stickyIsLibur
+                ? '#FEF3C7'
+                : stickyIsIzinSakit
+                  ? '#DBEAFE'
+                  : stickyIsTerlambat
+                    ? '#FEF08A'
+                    : stickyIsAlpa
+                      ? '#FECACA'
+                      : '#E2E8F0';
+  const stickyPresensiDotColor = stickyIsSudahPulang
+    ? '#38BDF8'
+    : stickyIsIzinPulang
+      ? '#60A5FA'
+      : stickyIsDiAsrama
+        ? '#2DD4BF'
+        : stickyIsKegiatan
+          ? '#A5B4FC'
+          : stickyIsDiRumah
+            ? '#CBD5E1'
+            : stickyIsHadir
+              ? '#10B981'
+              : stickyIsLibur
+                ? '#F59E0B'
+                : stickyIsIzinSakit
+                  ? '#38BDF8'
+                  : stickyIsTerlambat
+                    ? '#F59E0B'
+                    : stickyIsAlpa
+                      ? '#EF4444'
+                      : '#94A3B8';
   const stickyStudentNisn = activeStudent?.nisn || (activeStudent as any)?.metadata?.nisn || '-';
   const stickyBodyUnit = (() => {
     const raw = activeStudent?.education_unit || activeStudent?.unit_name || (activeStudent as any)?.unit;
@@ -2390,10 +2435,60 @@ export default function HomeScreen({ navigation, route }: any) {
     return 'Unit Pendidikan';
   })();
 
-  // Status Kehadiran Dinamis Siswa di Beranda (Hadir [Hijau], Libur Sekolah [Kuning], Tidak Hadir [Merah])
+  // Status Kehadiran Dinamis Siswa di Beranda (Hadir, Sudah Pulang, Di Asrama, Izin Pulang, Kegiatan Sekolah, Di Rumah, Libur, Tidak Hadir)
   const homeAttendanceBadge = useMemo(() => {
     const day = new Date().getDay();
     const isWeekend = day === 0 || day === 6;
+
+    if (stickyIsSudahPulang) {
+      return {
+        label: 'Sudah Pulang',
+        color: '#0284C7',
+        bg: '#F0F9FF',
+        border: '#BAE6FD',
+        icon: 'home-circle-outline' as const,
+      };
+    }
+
+    if (stickyIsIzinPulang) {
+      return {
+        label: 'Izin Pulang',
+        color: '#1D4ED8',
+        bg: '#EFF6FF',
+        border: '#BFDBFE',
+        icon: 'home-export-outline' as const,
+      };
+    }
+
+    if (stickyIsDiAsrama) {
+      return {
+        label: 'Di Asrama',
+        color: '#0D9488',
+        bg: '#F0FDFA',
+        border: '#99F6E4',
+        icon: 'mosque' as const,
+      };
+    }
+
+    if (stickyIsKegiatan) {
+      return {
+        label: 'Kegiatan Sekolah',
+        color: '#4F46E5',
+        bg: '#EEF2FF',
+        border: '#C7D2FE',
+        icon: 'flag-variant-outline' as const,
+      };
+    }
+
+    if (stickyIsDiRumah) {
+      return {
+        label: 'Di Rumah',
+        color: '#475569',
+        bg: '#F8FAFC',
+        border: '#CBD5E1',
+        icon: 'home-outline' as const,
+      };
+    }
 
     if (stickyIsHadir) {
       return {
@@ -2436,8 +2531,13 @@ export default function HomeScreen({ navigation, route }: any) {
     }
 
     if (activeStudent?.is_holiday || stickyLower.includes('libur') || (isWeekend && !isActiveStudentBoardingOrScheduled)) {
+      const holidayLabel = stickyLower.includes('ramad')
+        ? 'Libur Ramadhan'
+        : stickyLower.includes('semester')
+          ? 'Libur Semester'
+          : 'Libur Sekolah';
       return {
-        label: 'Libur Sekolah',
+        label: holidayLabel,
         color: '#D97706',
         bg: '#FFFBEB',
         border: '#FDE68A',
@@ -2452,7 +2552,7 @@ export default function HomeScreen({ navigation, route }: any) {
       border: '#CBD5E1',
       icon: 'clock-outline' as const,
     };
-  }, [activeStudent, stickyLower, stickyIsHadir, stickyIsTerlambat, stickyIsIzinSakit, stickyIsAlpa, isActiveStudentBoardingOrScheduled]);
+  }, [activeStudent, stickyLower, stickyIsSudahPulang, stickyIsIzinPulang, stickyIsDiAsrama, stickyIsKegiatan, stickyIsDiRumah, stickyIsHadir, stickyIsTerlambat, stickyIsIzinSakit, stickyIsAlpa, isActiveStudentBoardingOrScheduled]);
 
   const stickyDisplayName = parent && activeChildName ? activeChildName : `${name} 👋`;
   const stickyAvatarSource = useMemo(() => {
@@ -2734,7 +2834,22 @@ export default function HomeScreen({ navigation, route }: any) {
     let color = isLibur ? '#D97706' : '#64748B';
     let timeText = rawAtt?.time || rawAtt?.check_in_time || rawAtt?.jam_masuk || (isLibur ? 'Hari Libur' : 'Hari ini');
 
-    if (rawStatus === 'present' || rawStatus === 'hadir') {
+    if (rawStatus === 'sudah_pulang' || rawStatus === 'sudah pulang') {
+      label = 'Sudah Pulang';
+      color = '#0EA5E9';
+    } else if (rawStatus === 'di_asrama' || rawStatus === 'di asrama') {
+      label = 'Di Asrama';
+      color = '#0D9488';
+    } else if (rawStatus === 'izin_pulang' || rawStatus === 'izin pulang') {
+      label = 'Izin Pulang';
+      color = '#2563EB';
+    } else if (rawStatus === 'kegiatan_sekolah' || rawStatus === 'kegiatan sekolah') {
+      label = 'Kegiatan Sekolah';
+      color = '#6366F1';
+    } else if (rawStatus === 'di_rumah' || rawStatus === 'di rumah') {
+      label = 'Di Rumah';
+      color = '#64748B';
+    } else if (rawStatus === 'present' || rawStatus === 'hadir') {
       label = 'Hadir Tepat Waktu';
       color = '#059669';
     } else if (rawStatus === 'late' || rawStatus === 'terlambat') {
@@ -2746,13 +2861,13 @@ export default function HomeScreen({ navigation, route }: any) {
     } else if (rawStatus === 'permit' || rawStatus === 'izin') {
       label = 'Izin Keperluan';
       color = '#7C3AED';
-    } else if (rawStatus === 'absent' || rawStatus === 'alpha' || rawStatus === 'alpa') {
+    } else if (rawStatus === 'absent' || rawStatus === 'alpha' || rawStatus === 'alpa' || rawStatus === 'tidak_hadir') {
       label = 'Tidak Hadir';
       color = '#DC2626';
     } else if (isLibur) {
-      label = 'Libur';
+      label = rawAtt?.status_label || 'Libur';
       color = '#D97706';
-      timeText = 'Hari Libur';
+      timeText = rawAtt?.holiday_title || 'Hari Libur';
     }
 
     return { label, color, timeText };
@@ -2813,26 +2928,65 @@ export default function HomeScreen({ navigation, route }: any) {
           ...(Array.isArray(m?.tilawah_dzikir) ? m.tilawah_dzikir : []),
           ...(Array.isArray(m?.adab_karakter) ? m.adab_karakter : []),
         ]
+      : Array.isArray(m?.prayers?.items)
+      ? m.prayers.items
       : Array.isArray(m?.prayers)
       ? m.prayers
       : Array.isArray(m)
       ? m
       : [];
 
-    const timelinePrayers: any[] = Array.isArray(todayTimeline?.prayers)
-      ? todayTimeline.prayers.map((p: any) => ({
-          ...p,
-          name: p.prayer_name || p.name || p.nama || '',
-          status_value: p.status || p.status_value,
-          input_source: p.input_source || 'school',
-        }))
-      : [];
-
-    const rawList: any[] = [...baseList, ...timelinePrayers];
-
     const isDoneVal = (v: any) =>
       v === true || v === 1 || v === '1' ||
       ['good', 'sudah', 'completed', 'done', 'tuntas', 'hadir', 'hadir_berjamaah', 'hadir_sendiri'].includes(String(v).toLowerCase());
+
+    const rawTimelinePrayers: any[] = Array.isArray(todayTimeline?.prayers?.items)
+      ? todayTimeline.prayers.items
+      : Array.isArray(todayTimeline?.prayers)
+      ? todayTimeline.prayers
+      : [];
+
+    const timelinePrayers: any[] = rawTimelinePrayers.map((p: any) => {
+      const st = p.status || p.status_value;
+      return {
+        ...p,
+        name: p.prayer_name || p.name || p.nama || p.prayer_key || '',
+        status_value: st,
+        input_source: p.input_source || (isDoneVal(st) ? 'school' : ''),
+      };
+    });
+
+    const rawList: any[] = [...baseList, ...timelinePrayers];
+
+    const getMutabaahItemName = (i: any) =>
+      String(
+        i?.name ||
+        i?.nama ||
+        i?.prayer_name ||
+        i?.agenda_item?.name ||
+        i?.agenda?.name ||
+        i?.agenda_code ||
+        i?.agenda_item?.code ||
+        i?.prayer_key ||
+        i?.key ||
+        ''
+      ).trim();
+
+    const findBestPrayerMatch = (aliases: string[]) => {
+      const matches = rawList.filter((i: any) => {
+        const name = getMutabaahItemName(i).toLowerCase();
+        return aliases.some((a) => name.includes(a));
+      });
+      if (matches.length === 0) return undefined;
+      return (
+        matches.find((i: any) => isDoneVal(i.status_value ?? i.status ?? i.value)) ||
+        matches.find((i: any) => {
+          const st = String(i.status_value ?? i.status ?? i.value ?? '').toLowerCase();
+          return st !== '' && st !== 'pending';
+        }) ||
+        matches[0]
+      );
+    };
 
     const isSchoolSource = (src: any) =>
       ['teacher', 'supervisor', 'school', 'admin', 'guru', 'musyrif'].includes(String(src || '').toLowerCase());
@@ -2850,22 +3004,21 @@ export default function HomeScreen({ navigation, route }: any) {
     ];
 
     const fardhuItems = fardhuKeys.map((f) => {
-      const match = rawList.find((i: any) => {
-        const name = String(i.name || i.nama || i.agenda_code || i.key || '').toLowerCase();
-        return f.aliases.some((a) => name.includes(a));
-      });
+      const match = findBestPrayerMatch(f.aliases);
       let done = false;
       let verifiedBy = '';
       if (match) {
         done = isDoneVal(match.status_value ?? match.status ?? match.value);
-        if (isSchoolSource(match.input_source || match.verified_by)) verifiedBy = 'sekolah';
-        else if (isParentSource(match.input_source || match.verified_by)) verifiedBy = 'ortu';
+        if (done) {
+          if (isSchoolSource(match.input_source || match.verified_by)) verifiedBy = 'sekolah';
+          else if (isParentSource(match.input_source || match.verified_by)) verifiedBy = 'ortu';
+        }
       } else if (m && typeof m === 'object') {
         const val = m[f.key.toLowerCase()] ?? m[`shalat_${f.key.toLowerCase()}`];
         if (val !== undefined && val !== null) {
           done = isDoneVal(typeof val === 'object' ? (val.status_value ?? val.status ?? val.is_done) : val);
-          if (val && typeof val === 'object' && isSchoolSource(val.input_source || val.verified_by)) verifiedBy = 'sekolah';
-          else if (val && typeof val === 'object' && isParentSource(val.input_source || val.verified_by)) verifiedBy = 'ortu';
+          if (done && val && typeof val === 'object' && isSchoolSource(val.input_source || val.verified_by)) verifiedBy = 'sekolah';
+          else if (done && val && typeof val === 'object' && isParentSource(val.input_source || val.verified_by)) verifiedBy = 'ortu';
         }
       }
       return { label: f.key, short: f.short, done, verifiedBy, isSunnah: false };
@@ -2881,23 +3034,22 @@ export default function HomeScreen({ navigation, route }: any) {
 
     const sunnahItems: any[] = [];
     sunnahAliases.forEach((s) => {
-      const match = rawList.find((i: any) => {
-        const name = String(i.name || i.nama || i.agenda_code || i.key || '').toLowerCase();
-        return s.aliases.some((a) => name.includes(a));
-      });
+      const match = findBestPrayerMatch(s.aliases);
       if (match) {
         const done = isDoneVal(match.status_value ?? match.status ?? match.value);
         let verifiedBy = '';
-        if (isSchoolSource(match.input_source || match.verified_by)) verifiedBy = 'sekolah';
-        else if (isParentSource(match.input_source || match.verified_by)) verifiedBy = 'ortu';
+        if (done) {
+          if (isSchoolSource(match.input_source || match.verified_by)) verifiedBy = 'sekolah';
+          else if (isParentSource(match.input_source || match.verified_by)) verifiedBy = 'ortu';
+        }
         sunnahItems.push({ label: s.key, short: s.short, done, verifiedBy, isSunnah: true });
       } else if (m && typeof m === 'object') {
         const val = m[s.key.toLowerCase()] ?? m[`shalat_${s.key.toLowerCase()}`];
         if (val !== undefined && val !== null) {
           const done = isDoneVal(typeof val === 'object' ? (val.status_value ?? val.status ?? val.is_done) : val);
           let verifiedBy = '';
-          if (val && typeof val === 'object' && isSchoolSource(val.input_source || val.verified_by)) verifiedBy = 'sekolah';
-          else if (val && typeof val === 'object' && isParentSource(val.input_source || val.verified_by)) verifiedBy = 'ortu';
+          if (done && val && typeof val === 'object' && isSchoolSource(val.input_source || val.verified_by)) verifiedBy = 'sekolah';
+          else if (done && val && typeof val === 'object' && isParentSource(val.input_source || val.verified_by)) verifiedBy = 'ortu';
           sunnahItems.push({ label: s.key, short: s.short, done, verifiedBy, isSunnah: true });
         }
       }
@@ -2905,15 +3057,19 @@ export default function HomeScreen({ navigation, route }: any) {
 
     // 3. Agenda / Amalan Yaumiyyah Lainnya dari Unit (Tilawah, Dzikir Pagi/Petang, dll)
     const otherAgendas: any[] = [];
+    const seenOtherLabels = new Set<string>();
     rawList.forEach((item: any) => {
-      const name = String(item.name || item.nama || item.agenda_code || '').trim();
+      const name = getMutabaahItemName(item);
       const lower = name.toLowerCase();
-      const isPrayer = ['subuh', 'dzuhur', 'dhuhur', 'zuhur', 'ashar', 'maghrib', 'isya', 'dhuha', 'tahajjud', 'rawatib', 'witir'].some((k) => lower.includes(k));
-      if (!isPrayer && name.length > 0) {
+      const isPrayer = ['subuh', 'dzuhur', 'dhuhur', 'zuhur', 'ashar', 'asar', 'maghrib', 'magrib', 'isya', 'dhuha', 'duha', 'tahajjud', 'tahajud', 'qiyam', 'rawatib', 'witir'].some((k) => lower.includes(k));
+      if (!isPrayer && name.length > 0 && !seenOtherLabels.has(lower)) {
+        seenOtherLabels.add(lower);
         const done = isDoneVal(item.status_value ?? item.status ?? item.value);
         let verifiedBy = '';
-        if (isSchoolSource(item.input_source || item.verified_by)) verifiedBy = 'sekolah';
-        else if (isParentSource(item.input_source || item.verified_by)) verifiedBy = 'ortu';
+        if (done) {
+          if (isSchoolSource(item.input_source || item.verified_by)) verifiedBy = 'sekolah';
+          else if (isParentSource(item.input_source || item.verified_by)) verifiedBy = 'ortu';
+        }
         otherAgendas.push({
           label: name.length > 14 ? name.slice(0, 13) + '…' : name,
           done,
@@ -3137,7 +3293,7 @@ export default function HomeScreen({ navigation, route }: any) {
           )}
         </View>
 
-        {/* ── BARIS ATAS: Logo SIMSIT + Nama Sekolah + Bell + Avatar ── */}
+        {/* ── BARIS ATAS: Logo DARELIMANEDU + Nama Sekolah + Bell + Avatar ── */}
         <View style={styles.stickyTopRow}>
           <View style={styles.stickyBrandGroup}>
             <View style={[styles.stickyLogoWrap, (parent || student || teacher || musyrif || principal || divisi) && { borderColor: '#B6F6D9', elevation: 2 }]}>
@@ -3155,7 +3311,7 @@ export default function HomeScreen({ navigation, route }: any) {
                   ? 'Divisi Pendidikan'
                   : isTuOnly
                   ? 'Tata Usaha'
-                  : 'SIMSIT'}
+                  : 'DARELIMANEDU'}
               </Text>
               <Text numberOfLines={1} style={[styles.stickyBrandSub, (parent || student || teacher || musyrif || principal || divisi) && { color: '#0D9488' }]}>
                 {teacher && (!isDualRole || dualRoleMode === 'teacher')
@@ -4833,7 +4989,7 @@ export default function HomeScreen({ navigation, route }: any) {
             <View style={styles.headerDecorWave} />
             <View style={styles.headerDecorCircle} />
 
-            {/* Baris Atas: Logo Splashscreen & Judul SIMSIT + Tombol Notifikasi */}
+            {/* Baris Atas: Logo Splashscreen & Judul DARELIMANEDU + Tombol Notifikasi */}
             <Animated.View
               style={[
                 styles.headerProfileRow,
@@ -4853,7 +5009,7 @@ export default function HomeScreen({ navigation, route }: any) {
                 </View>
                 <View style={styles.headerBrandTextCol}>
                   <Text style={styles.headerWelcomeText}>
-                    {teacher ? 'SIMSIT' : 'Selamat Datang'}
+                    {teacher ? 'DARELIMANEDU' : 'Selamat Datang'}
                   </Text>
                   <Text
                     numberOfLines={1}
@@ -4867,7 +5023,7 @@ export default function HomeScreen({ navigation, route }: any) {
                       ? `DI ${mobileConfig.branding.school_name.toUpperCase()}`
                       : (mobileConfig.branding?.app_name
                       ? `DI ${mobileConfig.branding.app_name.toUpperCase()}`
-                      : 'DI SIMSIT'))}
+                      : 'DI DARELIMANEDU'))}
                   </Text>
                 </View>
               </View>
@@ -7156,7 +7312,7 @@ export default function HomeScreen({ navigation, route }: any) {
                               {mobileConfig.branding?.school_name || selectedIdCardStudent?.education_unit?.name || 'SEKOLAH'}
                             </Text>
                             <Text style={styles.webCardSchoolSub}>
-                              {selectedIdCardStudent?.education_unit?.name || mobileConfig.branding?.app_name || 'Sistem Terpadu SIMSIT'}
+                              {selectedIdCardStudent?.education_unit?.name || mobileConfig.branding?.app_name || 'Sistem Terpadu DARELIMANEDU'}
                             </Text>
                           </View>
                         </View>
@@ -7190,7 +7346,7 @@ export default function HomeScreen({ navigation, route }: any) {
                             </Text>
                             <Text style={styles.webCardBackItem}>
                               <Text style={{ fontWeight: '900', color: activeCardTheme.primary }}>4. </Text>
-                              QR Code digunakan untuk absensi gerbang & verifikasi SIMSIT.
+                              QR Code digunakan untuk absensi gerbang & verifikasi DARELIMANEDU.
                             </Text>
                           </View>
                         </View>
