@@ -5,6 +5,7 @@ import {
   Animated,
   Dimensions,
   Image,
+  KeyboardAvoidingView,
   Linking,
   Modal,
   Platform,
@@ -2839,7 +2840,10 @@ export default function AssignmentScreen({ route, navigation }: any) {
           animationType="slide"
           onRequestClose={() => setSelectedAssignment(null)}
         >
-          <View style={styles.modalOverlay}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={styles.modalOverlay}
+          >
             <View style={[styles.modalCard, { maxHeight: '92%' }]}>
               <View style={styles.modalHeader}>
                 <View style={{ flex: 1 }}>
@@ -2853,7 +2857,12 @@ export default function AssignmentScreen({ route, navigation }: any) {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView style={styles.modalBody}>
+              <ScrollView
+                style={styles.modalBody}
+                contentContainerStyle={{ paddingBottom: 36 }}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={true}
+              >
                 {/* 1. Banner Jenis Tugas Dinamis */}
                 {(() => {
                   const jenis = selectedAssignment?.jenis_tugas || 'tugas';
@@ -3361,7 +3370,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
                 </TouchableOpacity>
               </View>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
 
         {/* ======================================================== */}
@@ -3464,7 +3473,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
                   setSuccessModalVisible(false);
                   setLastSubmittedAssignment(null);
                 }}
-                style={[styles.dialogConfirmBtn, { width: '100%', marginTop: 8 }]}
+                style={[styles.dialogConfirmBtn, { flex: 0, width: '100%', minHeight: 46, justifyContent: 'center', marginTop: 8 }]}
               >
                 <Text style={styles.dialogConfirmBtnText}>Tutup & Kembali</Text>
               </TouchableOpacity>
@@ -5204,7 +5213,7 @@ const styles = StyleSheet.create({
     color: '#047857',
   },
 
-  // ── TailGrids Emerald Containers (Harmonized SIMSIT Design System) ──
+  // ── TailGrids Emerald Containers (Harmonized DARELIMANEDU Design System) ──
   emeraldSummaryContainer: {
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
