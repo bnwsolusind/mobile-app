@@ -9,7 +9,6 @@ import {
   KeyboardAvoidingView,
   LayoutAnimation,
   Linking,
-  Modal,
   Platform,
   RefreshControl,
   ScrollView,
@@ -21,6 +20,7 @@ import {
   UIManager,
   View,
 } from 'react-native';
+import { KeyboardSafeModal as Modal } from '../components/KeyboardSafeModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -3978,7 +3978,7 @@ export default function MutabaahScreen({ route, navigation }: any) {
         onRequestClose={() => !singleSaving && setSingleEditItem(null)}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
           <View style={[styles.modalSheet, { maxHeight: '92%', paddingBottom: Math.max(insets.bottom, 20) }]}>
@@ -4335,7 +4335,7 @@ export default function MutabaahScreen({ route, navigation }: any) {
         onRequestClose={closeWorshipModal}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
           <View style={[styles.modalSheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
@@ -4503,7 +4503,7 @@ export default function MutabaahScreen({ route, navigation }: any) {
         onRequestClose={() => setIsSignModalVisible(false)}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
           <View style={[styles.modalSheet, { maxHeight: '92%', paddingBottom: Math.max(insets.bottom, 20) }]}>

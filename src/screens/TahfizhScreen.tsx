@@ -6,7 +6,6 @@ import {
   Dimensions,
   Image,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -17,6 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { KeyboardSafeModal as Modal } from '../components/KeyboardSafeModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -4415,7 +4415,7 @@ export default function TahfizhScreen({ route, navigation }: any) {
         onRequestClose={() => { if (!signSubmitting) setSigningLog(null); }}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalBackdrop}
         >
           <Pressable style={StyleSheet.absoluteFill} onPress={() => { if (!signSubmitting) setSigningLog(null); }} />
@@ -4502,7 +4502,7 @@ export default function TahfizhScreen({ route, navigation }: any) {
         statusBarTranslucent
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalBackdrop}
         >
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsInputModalVisible(false)} />

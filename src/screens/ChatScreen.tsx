@@ -11,7 +11,6 @@ import {
   KeyboardAvoidingView,
   LayoutChangeEvent,
   Linking,
-  Modal,
   Platform,
   RefreshControl,
   ScrollView,
@@ -22,6 +21,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { KeyboardSafeModal as Modal } from '../components/KeyboardSafeModal';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { API_BASE_URL } from '../services/api';

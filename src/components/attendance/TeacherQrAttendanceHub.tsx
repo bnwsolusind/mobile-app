@@ -6,7 +6,6 @@ import {
   Dimensions,
   Image,
   Linking,
-  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -18,6 +17,7 @@ import {
   Vibration,
   View,
 } from 'react-native';
+import { KeyboardSafeModal as Modal } from '../KeyboardSafeModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -6849,7 +6849,7 @@ const s = StyleSheet.create({
     color: '#FFFFFF',
   },
 
-  // ── PRESENSI MANDIRI STYLES (Harmonized with SIMSIT Emerald Design System) ──
+  // ── PRESENSI MANDIRI STYLES (Harmonized with DARELIMANEDU Emerald Design System) ──
   mandiriRoleTag: {
     flexDirection: 'row',
     alignItems: 'center',

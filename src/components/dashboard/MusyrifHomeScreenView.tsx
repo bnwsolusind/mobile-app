@@ -2,7 +2,6 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   Dimensions,
   Image,
-  Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollView,
@@ -12,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { KeyboardSafeModal as Modal } from '../KeyboardSafeModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HERO_COLORS, HERO_RADII, HERO_CARD_SHADOW } from '../../theme/heroTokens';
@@ -24,7 +24,7 @@ const KPI_CARD_WIDTH = Math.min(SCREEN_WIDTH - 44, 340);
 const KPI_CARD_GAP = 12;
 const KPI_SNAP_INTERVAL = KPI_CARD_WIDTH + KPI_CARD_GAP;
 
-// Latar Belakang Splash Screen 2 & Logo SIMSIT (Identik dengan Tata Usaha & Guru)
+// Latar Belakang Splash Screen 2 & Logo DARELIMANEDU (Identik dengan Tata Usaha & Guru)
 const PARENT_HOME_BG = require('../../../assets/parent_home_bg.jpg');
 const SPLASH_LOGO = require('../../../assets/logo.png');
 
@@ -451,7 +451,7 @@ export default function MusyrifHomeScreenView({
 
       {/* ── Top Header Bar (Selaras Guru & Tata Usaha) ── */}
       <View style={[styles.topBar, { paddingTop: topInset + 6 }]}>
-        {/* Sisi Kiri: Logo SIMSIT + "Musyrif & Asrama" + Subtitle Unit */}
+        {/* Sisi Kiri: Logo DARELIMANEDU + "Musyrif & Asrama" + Subtitle Unit */}
         <View style={styles.topBarLeft}>
           <View style={styles.logoBadgeOuter}>
             <Image

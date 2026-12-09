@@ -4,7 +4,6 @@ import {
   Dimensions,
   Easing,
   Image,
-  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { KeyboardSafeModal as Modal } from '../KeyboardSafeModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HERO_COLORS } from '../../theme/heroTokens';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -25,7 +25,7 @@ import TeacherDisciplineModal from './TeacherDisciplineModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-// Latar Belakang Splash Screen 2 & Logo SIMSIT (Identik dengan Tata Usaha & Parent)
+// Latar Belakang Splash Screen 2 & Logo DARELIMANEDU (Identik dengan Tata Usaha & Parent)
 const PARENT_HOME_BG = require('../../../assets/parent_home_bg.jpg');
 const SPLASH_LOGO = require('../../../assets/logo.png');
 
@@ -889,7 +889,7 @@ export default function TeacherDashboardView({
 
       {/* ── Top Header Bar (Selaras Tata Usaha) ── */}
       <View style={[styles.topBar, { paddingTop: topInset + 6 }]}>
-        {/* Sisi Kiri: Logo SIMSIT + "Guru & Akademik" + Subtitle Unit */}
+        {/* Sisi Kiri: Logo DARELIMANEDU + "Guru & Akademik" + Subtitle Unit */}
         <View style={styles.topBarLeft}>
           <View style={styles.logoBadgeOuter}>
             <Image

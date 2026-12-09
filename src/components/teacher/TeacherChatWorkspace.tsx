@@ -9,7 +9,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   LayoutChangeEvent,
-  Modal,
   Platform,
   RefreshControl,
   ScrollView,
@@ -20,6 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { KeyboardSafeModal as Modal } from '../KeyboardSafeModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

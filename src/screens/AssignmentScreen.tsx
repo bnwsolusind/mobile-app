@@ -7,7 +7,6 @@ import {
   Image,
   KeyboardAvoidingView,
   Linking,
-  Modal,
   Platform,
   RefreshControl,
   ScrollView,
@@ -17,6 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { KeyboardSafeModal as Modal } from '../components/KeyboardSafeModal';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -76,8 +76,8 @@ const getAssignmentStatus = (item: any): { key: string; label: string; color: st
   const sub = Array.isArray(item.pengumpulan_tugas) && item.pengumpulan_tugas.length > 0
     ? item.pengumpulan_tugas[0]
     : Array.isArray(item.pengumpulanTugas) && item.pengumpulanTugas.length > 0
-    ? item.pengumpulanTugas[0]
-    : item.submission;
+      ? item.pengumpulanTugas[0]
+      : item.submission;
 
   const isGraded = sub && (sub.status === 'dinilai' || sub.status === 'graded' || (sub.nilai_guru !== null && sub.nilai_guru !== undefined));
   const isSubmitted = sub && (sub.status === 'dikumpulkan' || sub.status === 'submitted' || sub.status === 'revisi');
@@ -608,20 +608,20 @@ export default function AssignmentScreen({ route, navigation }: any) {
 
   const studentUnit = activeStudent
     ? String(
-        activeStudent.unit?.name ||
-        activeStudent.unit_name ||
-        activeStudent.education_unit?.name ||
-        ''
-      ).trim()
+      activeStudent.unit?.name ||
+      activeStudent.unit_name ||
+      activeStudent.education_unit?.name ||
+      ''
+    ).trim()
     : '';
 
   const studentClass = activeStudent
     ? String(
-        activeStudent.class?.name ||
-        activeStudent.kelas?.name ||
-        activeStudent.class_name ||
-        (activeStudent.grade ? `Kelas ${activeStudent.grade}` : '')
-      ).trim()
+      activeStudent.class?.name ||
+      activeStudent.kelas?.name ||
+      activeStudent.class_name ||
+      (activeStudent.grade ? `Kelas ${activeStudent.grade}` : '')
+    ).trim()
     : '';
 
   const studentSubtitleParts = [studentUnit, studentClass].filter(Boolean);
@@ -940,8 +940,8 @@ export default function AssignmentScreen({ route, navigation }: any) {
     const sub = Array.isArray(item.pengumpulan_tugas) && item.pengumpulan_tugas.length > 0
       ? item.pengumpulan_tugas[0]
       : Array.isArray(item.pengumpulanTugas) && item.pengumpulanTugas.length > 0
-      ? item.pengumpulanTugas[0]
-      : item.submission;
+        ? item.pengumpulanTugas[0]
+        : item.submission;
     return Boolean(
       sub && (
         sub.status === 'terlambat' ||
@@ -1078,7 +1078,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
       if (Array.isArray(arr) && arr.length > 0 && (arr[0]?.tipe || arr[0]?.pertanyaan || arr[0]?.soal)) {
         return arr;
       }
-    } catch {}
+    } catch { }
     return [];
   }, [selectedAssignment]);
 
@@ -1162,8 +1162,8 @@ export default function AssignmentScreen({ route, navigation }: any) {
         message: isQuiz
           ? 'Mohon pilih jawaban kuis terlebih dahulu sebelum mengumpulkan.'
           : isTahfizh
-          ? 'Mohon pilih metode setoran atau masukkan rekaman/tautan audio/video.'
-          : 'Mohon tuliskan teks jawaban, unggah berkas, atau masukkan tautan link tugas Anda.',
+            ? 'Mohon pilih metode setoran atau masukkan rekaman/tautan audio/video.'
+            : 'Mohon tuliskan teks jawaban, unggah berkas, atau masukkan tautan link tugas Anda.',
       });
       return;
     }
@@ -1229,8 +1229,8 @@ export default function AssignmentScreen({ route, navigation }: any) {
     const sub = Array.isArray(item.pengumpulan_tugas) && item.pengumpulan_tugas.length > 0
       ? item.pengumpulan_tugas[0]
       : Array.isArray(item.pengumpulanTugas) && item.pengumpulanTugas.length > 0
-      ? item.pengumpulanTugas[0]
-      : item.submission;
+        ? item.pengumpulanTugas[0]
+        : item.submission;
 
     const statusObj = getAssignmentStatus(item);
     const subjectName = item.subject?.name || item.subject?.nama_mapel || item.mata_pelajaran || '';
@@ -1447,8 +1447,8 @@ export default function AssignmentScreen({ route, navigation }: any) {
                   {item.jenis_tugas === 'quiz'
                     ? 'Kuis CBT berbatas waktu.'
                     : isGroup
-                    ? 'Tugas kerja kelompok.'
-                    : 'Selesaikan sebelum batas waktu berakhir.'}
+                      ? 'Tugas kerja kelompok.'
+                      : 'Selesaikan sebelum batas waktu berakhir.'}
                 </Text>
               </View>
 
@@ -1816,114 +1816,114 @@ export default function AssignmentScreen({ route, navigation }: any) {
           </View>
         </View>
 
-          {/* 1.4. STICKY HEADER: TAB SWITCHER DAFTAR TUGAS VS KALENDER TUGAS VS EVALUASI & NILAI */}
-          <View style={styles.stickyAssignmentHeaderShell}>
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.stickyAssignmentBackdrop,
-                { opacity: stickyBackdropOpacity },
-              ]}
-            />
-            <View style={styles.stickyAssignmentHeaderCard}>
-              <View style={[styles.tabSwitcherContainer, { marginHorizontal: 10, marginVertical: 10 }]}>
-            {/* TAB 1: DAFTAR TUGAS */}
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => {
-                setMainTab('daftar');
-                setActiveViewMode('batas_waktu');
-              }}
-              style={styles.tabSwitcherBtnItem}
-            >
-              {mainTab === 'daftar' ? (
-                <LinearGradient
-                  colors={['#064E3B', '#047857']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={[styles.tabSwitcherPillBase, styles.tabSwitcherPillActiveDaftar]}
-                >
-                  <MaterialCommunityIcons name="clipboard-text-outline" size={15} color="#FFFFFF" />
-                  <Text numberOfLines={1} style={styles.tabSwitcherTextActive}>
-                    Daftar Tugas
-                  </Text>
-                </LinearGradient>
-              ) : (
-                <View style={[styles.tabSwitcherPillBase, styles.tabSwitcherPillInactive]}>
-                  <MaterialCommunityIcons name="clipboard-text-outline" size={15} color="#047857" />
-                  <Text numberOfLines={1} style={styles.tabSwitcherTextInactive}>
-                    Daftar Tugas
-                  </Text>
-                </View>
-              )}
-            </TouchableOpacity>
+        {/* 1.4. STICKY HEADER: TAB SWITCHER DAFTAR TUGAS VS KALENDER TUGAS VS EVALUASI & NILAI */}
+        <View style={styles.stickyAssignmentHeaderShell}>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.stickyAssignmentBackdrop,
+              { opacity: stickyBackdropOpacity },
+            ]}
+          />
+          <View style={styles.stickyAssignmentHeaderCard}>
+            <View style={[styles.tabSwitcherContainer, { marginHorizontal: 10, marginVertical: 10 }]}>
+              {/* TAB 1: DAFTAR TUGAS */}
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  setMainTab('daftar');
+                  setActiveViewMode('batas_waktu');
+                }}
+                style={styles.tabSwitcherBtnItem}
+              >
+                {mainTab === 'daftar' ? (
+                  <LinearGradient
+                    colors={['#064E3B', '#047857']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={[styles.tabSwitcherPillBase, styles.tabSwitcherPillActiveDaftar]}
+                  >
+                    <MaterialCommunityIcons name="clipboard-text-outline" size={15} color="#FFFFFF" />
+                    <Text numberOfLines={1} style={styles.tabSwitcherTextActive}>
+                      Daftar Tugas
+                    </Text>
+                  </LinearGradient>
+                ) : (
+                  <View style={[styles.tabSwitcherPillBase, styles.tabSwitcherPillInactive]}>
+                    <MaterialCommunityIcons name="clipboard-text-outline" size={15} color="#047857" />
+                    <Text numberOfLines={1} style={styles.tabSwitcherTextInactive}>
+                      Daftar Tugas
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
 
-            {/* TAB 2: KALENDER TUGAS */}
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => {
-                setMainTab('kalender');
-                setActiveViewMode('jadwal');
-              }}
-              style={styles.tabSwitcherBtnItem}
-            >
-              {mainTab === 'kalender' ? (
-                <LinearGradient
-                  colors={['#0F766E', '#0D9488']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={[styles.tabSwitcherPillBase, styles.tabSwitcherPillActiveKalender]}
-                >
-                  <MaterialCommunityIcons name="calendar-month-outline" size={15} color="#FFFFFF" />
-                  <Text numberOfLines={1} style={styles.tabSwitcherTextActive}>
-                    Kalender Tugas
-                  </Text>
-                </LinearGradient>
-              ) : (
-                <View style={[styles.tabSwitcherPillBase, styles.tabSwitcherPillInactive]}>
-                  <MaterialCommunityIcons name="calendar-month-outline" size={15} color="#0D9488" />
-                  <Text numberOfLines={1} style={styles.tabSwitcherTextInactive}>
-                    Kalender Tugas
-                  </Text>
-                </View>
-              )}
-            </TouchableOpacity>
+              {/* TAB 2: KALENDER TUGAS */}
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  setMainTab('kalender');
+                  setActiveViewMode('jadwal');
+                }}
+                style={styles.tabSwitcherBtnItem}
+              >
+                {mainTab === 'kalender' ? (
+                  <LinearGradient
+                    colors={['#0F766E', '#0D9488']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={[styles.tabSwitcherPillBase, styles.tabSwitcherPillActiveKalender]}
+                  >
+                    <MaterialCommunityIcons name="calendar-month-outline" size={15} color="#FFFFFF" />
+                    <Text numberOfLines={1} style={styles.tabSwitcherTextActive}>
+                      Kalender Tugas
+                    </Text>
+                  </LinearGradient>
+                ) : (
+                  <View style={[styles.tabSwitcherPillBase, styles.tabSwitcherPillInactive]}>
+                    <MaterialCommunityIcons name="calendar-month-outline" size={15} color="#0D9488" />
+                    <Text numberOfLines={1} style={styles.tabSwitcherTextInactive}>
+                      Kalender Tugas
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
 
-            {/* TAB 3: EVALUASI & NILAI */}
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => {
-                setMainTab('nilai');
-                setActiveTab('graded');
-              }}
-              style={styles.tabSwitcherBtnItem}
-            >
-              {mainTab === 'nilai' ? (
-                <LinearGradient
-                  colors={['#1E3A8A', '#2563EB']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={[styles.tabSwitcherPillBase, styles.tabSwitcherPillActiveNilai]}
-                >
-                  <MaterialCommunityIcons name="star-circle-outline" size={15} color="#FFFFFF" />
-                  <Text numberOfLines={1} style={styles.tabSwitcherTextActive}>
-                    Evaluasi & Nilai
-                  </Text>
-                </LinearGradient>
-              ) : (
-                <View style={[styles.tabSwitcherPillBase, styles.tabSwitcherPillInactive]}>
-                  <MaterialCommunityIcons name="star-circle-outline" size={15} color="#2563EB" />
-                  <Text numberOfLines={1} style={styles.tabSwitcherTextInactive}>
-                    Evaluasi & Nilai
-                  </Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          </View>
+              {/* TAB 3: EVALUASI & NILAI */}
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  setMainTab('nilai');
+                  setActiveTab('graded');
+                }}
+                style={styles.tabSwitcherBtnItem}
+              >
+                {mainTab === 'nilai' ? (
+                  <LinearGradient
+                    colors={['#1E3A8A', '#2563EB']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={[styles.tabSwitcherPillBase, styles.tabSwitcherPillActiveNilai]}
+                  >
+                    <MaterialCommunityIcons name="star-circle-outline" size={15} color="#FFFFFF" />
+                    <Text numberOfLines={1} style={styles.tabSwitcherTextActive}>
+                      Evaluasi & Nilai
+                    </Text>
+                  </LinearGradient>
+                ) : (
+                  <View style={[styles.tabSwitcherPillBase, styles.tabSwitcherPillInactive]}>
+                    <MaterialCommunityIcons name="star-circle-outline" size={15} color="#2563EB" />
+                    <Text numberOfLines={1} style={styles.tabSwitcherTextInactive}>
+                      Evaluasi & Nilai
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
             </View>
           </View>
+        </View>
 
-          <View style={styles.stickyAssignmentContentWrapper}>
+        <View style={styles.stickyAssignmentContentWrapper}>
           {/* TAB 1: DAFTAR TUGAS */}
           {mainTab === 'daftar' && (
             <View style={styles.tabContentContainer}>
@@ -2037,7 +2037,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
                       style={[
                         styles.filterActionButtonModern,
                         (modalFilterStatus !== 'all' || modalFilterSubject !== 'all' || modalFilterType !== 'all') &&
-                          styles.filterActionButtonActiveModern,
+                        styles.filterActionButtonActiveModern,
                       ]}
                     >
                       <MaterialCommunityIcons
@@ -2054,7 +2054,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
                         style={[
                           styles.filterActionButtonTextModern,
                           (modalFilterStatus !== 'all' || modalFilterSubject !== 'all' || modalFilterType !== 'all') &&
-                            styles.filterActionButtonTextActiveModern,
+                          styles.filterActionButtonTextActiveModern,
                         ]}
                       >
                         Filter
@@ -2329,1362 +2329,1359 @@ export default function AssignmentScreen({ route, navigation }: any) {
         </View>
       </Animated.ScrollView>
 
-        {/* ======================================================== */}
-        {/* MODAL 1: FILTER & PENCARIAN (Layar 2)                   */}
-        {/* ======================================================== */}
-        <Modal
-          visible={filterModalVisible}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setFilterModalVisible(false)}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalCard}>
-              <View style={styles.modalHeaderModern}>
-                <View style={styles.modalHeaderTitleRow}>
-                  <LinearGradient
-                    colors={['#059669', '#047857']}
-                    style={styles.modalHeaderIconBadge}
-                  >
-                    <MaterialCommunityIcons name="filter-variant" size={18} color="#FFFFFF" />
-                  </LinearGradient>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.modalTitle}>Filter Tugas Siswa</Text>
-                    <Text style={styles.modalSubtitle}>Sesuaikan kriteria tampilan penugasan</Text>
-                  </View>
+      {/* ======================================================== */}
+      {/* MODAL 1: FILTER & PENCARIAN (Layar 2)                   */}
+      {/* ======================================================== */}
+      <Modal
+        visible={filterModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setFilterModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeaderModern}>
+              <View style={styles.modalHeaderTitleRow}>
+                <LinearGradient
+                  colors={['#059669', '#047857']}
+                  style={styles.modalHeaderIconBadge}
+                >
+                  <MaterialCommunityIcons name="filter-variant" size={18} color="#FFFFFF" />
+                </LinearGradient>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.modalTitle}>Filter Tugas Siswa</Text>
+                  <Text style={styles.modalSubtitle}>Sesuaikan kriteria tampilan penugasan</Text>
                 </View>
-                <TouchableOpacity onPress={() => setFilterModalVisible(false)} style={styles.modalCloseBtn}>
-                  <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-                </TouchableOpacity>
               </View>
+              <TouchableOpacity onPress={() => setFilterModalVisible(false)} style={styles.modalCloseBtn}>
+                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
 
-              <ScrollView style={styles.modalBody}>
-                {/* Status Pengerjaan */}
-                <Text style={styles.filterSectionHeading}>Status Pengerjaan:</Text>
-                <View style={styles.filterPillsWrap}>
-                  {[
-                    { key: 'all', label: 'Semua Status' },
-                    { key: 'pending', label: 'Belum Dikerjakan' },
-                    { key: 'late', label: 'Terlambat' },
-                    { key: 'submitted', label: 'Sudah Dikumpulkan' },
-                    { key: 'graded', label: 'Sudah Dinilai' },
-                  ].map((st) => {
-                    const isSel = modalFilterStatus === st.key;
-                    const stTheme = STATUS_FILTER_THEMES[st.key] || STATUS_FILTER_THEMES.all;
-                    return (
-                      <TouchableOpacity
-                        key={st.key}
-                        activeOpacity={0.8}
-                        onPress={() => setModalFilterStatus(st.key)}
-                        style={[
-                          styles.modalFilterPill,
-                          isSel && {
-                            backgroundColor: stTheme.activeBg,
-                            borderColor: stTheme.activeBorder,
-                          },
-                        ]}
-                      >
-                        <MaterialCommunityIcons
-                          name={(isSel ? 'check-circle' : stTheme.icon) as any}
-                          size={14}
-                          color={isSel ? stTheme.activeIcon : '#64748B'}
-                          style={{ marginRight: 5 }}
-                        />
-                        <Text
-                          style={[
-                            styles.modalFilterPillText,
-                            isSel && { color: stTheme.activeText, fontWeight: '800' },
-                          ]}
-                        >
-                          {st.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-
-                {/* Mata Pelajaran */}
-                <Text style={[styles.filterSectionHeading, { marginTop: 16 }]}>Mata Pelajaran:</Text>
-                <View style={styles.filterPillsWrap}>
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setModalFilterSubject('all')}
-                    style={[
-                      styles.modalFilterPill,
-                      modalFilterSubject === 'all' && {
-                        backgroundColor: '#ECFDF5',
-                        borderColor: '#10B981',
-                      },
-                    ]}
-                  >
-                    <MaterialCommunityIcons
-                      name={modalFilterSubject === 'all' ? 'check-circle' : 'book-outline'}
-                      size={14}
-                      color={modalFilterSubject === 'all' ? '#059669' : '#64748B'}
-                      style={{ marginRight: 5 }}
-                    />
-                    <Text
+            <ScrollView style={styles.modalBody}>
+              {/* Status Pengerjaan */}
+              <Text style={styles.filterSectionHeading}>Status Pengerjaan:</Text>
+              <View style={styles.filterPillsWrap}>
+                {[
+                  { key: 'all', label: 'Semua Status' },
+                  { key: 'pending', label: 'Belum Dikerjakan' },
+                  { key: 'late', label: 'Terlambat' },
+                  { key: 'submitted', label: 'Sudah Dikumpulkan' },
+                  { key: 'graded', label: 'Sudah Dinilai' },
+                ].map((st) => {
+                  const isSel = modalFilterStatus === st.key;
+                  const stTheme = STATUS_FILTER_THEMES[st.key] || STATUS_FILTER_THEMES.all;
+                  return (
+                    <TouchableOpacity
+                      key={st.key}
+                      activeOpacity={0.8}
+                      onPress={() => setModalFilterStatus(st.key)}
                       style={[
-                        styles.modalFilterPillText,
-                        modalFilterSubject === 'all' && { color: '#065F46', fontWeight: '800' },
+                        styles.modalFilterPill,
+                        isSel && {
+                          backgroundColor: stTheme.activeBg,
+                          borderColor: stTheme.activeBorder,
+                        },
                       ]}
                     >
-                      Semua Mapel
-                    </Text>
-                  </TouchableOpacity>
-                  {availableSubjects.map((subName) => {
-                    const isSel = modalFilterSubject.toLowerCase() === subName.toLowerCase();
-                    const subTheme = getSubjectTheme(subName);
-                    return (
-                      <TouchableOpacity
-                        key={subName}
-                        activeOpacity={0.8}
-                        onPress={() => setModalFilterSubject(subName)}
-                        style={[
-                          styles.modalFilterPill,
-                          isSel && {
-                            backgroundColor: subTheme.badgeBg,
-                            borderColor: subTheme.iconColor,
-                          },
-                        ]}
-                      >
-                        <MaterialCommunityIcons
-                          name={(isSel ? 'check-circle' : subTheme.icon) as any}
-                          size={14}
-                          color={isSel ? subTheme.iconColor : '#64748B'}
-                          style={{ marginRight: 5 }}
-                        />
-                        <Text
-                          style={[
-                            styles.modalFilterPillText,
-                            isSel && { color: subTheme.titleColor, fontWeight: '800' },
-                          ]}
-                        >
-                          {subName}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-
-                {/* Jenis Penugasan */}
-                <Text style={[styles.filterSectionHeading, { marginTop: 16 }]}>Jenis Penugasan:</Text>
-                <View style={styles.filterPillsWrap}>
-                  {[
-                    { key: 'all', label: 'Semua Jenis', icon: 'format-list-checks' },
-                    { key: 'individu', label: 'Tugas Individu', icon: 'account-outline' },
-                    { key: 'kelompok', label: 'Tugas Kelompok', icon: 'account-group-outline' },
-                    { key: 'quiz', label: 'Kuis CBT', icon: 'laptop' },
-                  ].map((tp) => {
-                    const isSel = modalFilterType === tp.key;
-                    return (
-                      <TouchableOpacity
-                        key={tp.key}
-                        activeOpacity={0.8}
-                        onPress={() => setModalFilterType(tp.key)}
-                        style={[
-                          styles.modalFilterPill,
-                          isSel && {
-                            backgroundColor: '#ECFDF5',
-                            borderColor: '#10B981',
-                          },
-                        ]}
-                      >
-                        <MaterialCommunityIcons
-                          name={(isSel ? 'check-circle' : tp.icon) as any}
-                          size={14}
-                          color={isSel ? '#059669' : '#64748B'}
-                          style={{ marginRight: 5 }}
-                        />
-                        <Text
-                          style={[
-                            styles.modalFilterPillText,
-                            isSel && { color: '#065F46', fontWeight: '800' },
-                          ]}
-                        >
-                          {tp.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </ScrollView>
-
-              <View style={styles.modalFooterModern}>
-                <TouchableOpacity
-                  onPress={() => {
-                    setModalFilterStatus('all');
-                    setModalFilterSubject('all');
-                    setModalFilterType('all');
-                  }}
-                  style={styles.modalResetBtnModern}
-                >
-                  <MaterialCommunityIcons name="refresh" size={15} color="#475569" style={{ marginRight: 4 }} />
-                  <Text style={styles.modalResetBtnText}>Reset</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  onPress={() => setFilterModalVisible(false)}
-                  style={styles.modalApplyBtnContainer}
-                >
-                  <LinearGradient
-                    colors={['#059669', '#047857']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.modalApplyBtnGradient}
-                  >
-                    <MaterialCommunityIcons name="check" size={16} color="#FFFFFF" style={{ marginRight: 4 }} />
-                    <Text style={styles.modalApplyBtnText}>Terapkan Filter</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-
-        {/* ======================================================== */}
-        {/* MODAL 2: DETAIL TUGAS (Layar 3, 8, 9)                    */}
-        {/* ======================================================== */}
-        <Modal
-          visible={!!selectedDetailAssignment}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setSelectedDetailAssignment(null)}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalCard, { maxHeight: '92%' }]}>
-              {(() => {
-                if (!selectedDetailAssignment) return null;
-                const statusObj = getAssignmentStatus(selectedDetailAssignment);
-                const sub = Array.isArray(selectedDetailAssignment.pengumpulan_tugas) && selectedDetailAssignment.pengumpulan_tugas.length > 0
-                  ? selectedDetailAssignment.pengumpulan_tugas[0]
-                  : Array.isArray(selectedDetailAssignment.pengumpulanTugas) && selectedDetailAssignment.pengumpulanTugas.length > 0
-                  ? selectedDetailAssignment.pengumpulanTugas[0]
-                  : selectedDetailAssignment.submission;
-                const isGraded = statusObj.key === 'graded' || (sub && sub.nilai_guru !== null && sub.nilai_guru !== undefined);
-                const isLate = statusObj.key === 'late';
-                const isGroup = selectedDetailAssignment.jenis_tugas === 'kelompok';
-                const subjectName = selectedDetailAssignment.subject?.name || selectedDetailAssignment.subject?.nama_mapel || selectedDetailAssignment.mata_pelajaran || '';
-                const subjectTheme = getSubjectTheme(subjectName);
-                const teacherName = selectedDetailAssignment.teacher?.name || selectedDetailAssignment.teacher?.nama_lengkap || selectedDetailAssignment.guru?.nama_lengkap || selectedDetailAssignment.guru?.nama || '';
-                const taskTitle = cleanTaskTitle(selectedDetailAssignment.judul_tugas || selectedDetailAssignment.judul || selectedDetailAssignment.title || 'Penugasan');
-
-                return (
-                  <>
-                    <View style={styles.modalHeader}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.modalTitle}>Detail Tugas</Text>
-                        <Text numberOfLines={1} style={styles.modalSubtitle}>
-                          {subjectName ? `${subjectName} • ` : ''}Tahun Ajaran {getDynamicAcademicInfo(selectedDetailAssignment)}
-                        </Text>
-                      </View>
-                      <TouchableOpacity onPress={() => setSelectedDetailAssignment(null)} style={styles.modalCloseBtn}>
-                        <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-                      </TouchableOpacity>
-                    </View>
-
-                    <ScrollView style={styles.modalBody}>
-                      {/* Layar 9: Banner Peringatan Keterlambatan jika Terlambat */}
-                      {isLate && (
-                        <View style={styles.lateWarningBanner}>
-                          <MaterialCommunityIcons name="alert-circle" size={22} color="#DC2626" />
-                          <View style={{ flex: 1, marginLeft: 10 }}>
-                            <Text style={styles.lateWarningTitle}>Tugas Ini Sudah Terlambat!</Text>
-                            <Text style={styles.lateWarningDesc}>
-                              Batas waktu telah berakhir. Segera kumpulkan tugas agar tidak mengurangi poin penilaian ananda.
-                            </Text>
-                          </View>
-                        </View>
-                      )}
-
-                      {/* Layar 8: Pencapaian Nilai jika Sudah Dinilai */}
-                      {isGraded && (
-                        <View style={styles.gradedHeroBanner}>
-                          <LinearGradient
-                            colors={['#064E3B', '#047857']}
-                            style={styles.gradedHeroGradient}
-                          >
-                            <View style={styles.gradedScoreCircle}>
-                              <Text style={styles.gradedScoreVal}>{sub?.nilai_guru ?? sub?.nilai ?? 92}</Text>
-                              <Text style={styles.gradedScoreMax}>/100</Text>
-                            </View>
-                            <View style={{ flex: 1, marginLeft: 14 }}>
-                              <View style={styles.gradeLetterBadge}>
-                                <Text style={styles.gradeLetterText}>Grade {sub?.nilai_huruf || 'A'}</Text>
-                              </View>
-                              <Text style={styles.gradedHeroTitle}>Tugas Sudah Dinilai</Text>
-                              <Text style={styles.gradedHeroSub}>Diperiksa oleh {teacherName || 'Guru Pembimbing'}</Text>
-                            </View>
-                          </LinearGradient>
-
-                          {(sub?.catatan_guru || sub?.catatan) && (
-                            <View style={styles.feedbackCardBox}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4, gap: 5 }}>
-                                <MaterialCommunityIcons name="comment-text-outline" size={15} color="#059669" />
-                                <Text style={styles.feedbackCardLabel}>Catatan & Evaluasi Guru:</Text>
-                              </View>
-                              <Text style={styles.feedbackCardContent}>
-                                {sub?.catatan_guru || sub?.catatan}
-                              </Text>
-                            </View>
-                          )}
-
-                          {Array.isArray(sub?.metadata?.detail_jawaban) && sub.metadata.detail_jawaban.length > 0 && (
-                            <View style={{ marginTop: 10, backgroundColor: '#F0FDF4', borderRadius: 12, padding: 10, borderWidth: 1, borderColor: '#BBF7D0' }}>
-                              <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46', marginBottom: 8 }}>
-                                Rincian Jawaban Per Butir ({sub.metadata.detail_jawaban.length} Soal)
-                              </Text>
-                              {sub.metadata.detail_jawaban.map((d: any, dIdx: number) => {
-                                const tipeLabel = d.tipe === 'pg' ? 'Pilihan Ganda' : d.tipe === 'esai' ? 'Esai' : d.tipe === 'benar_salah' || d.tipe === 'tf' ? 'Benar/Salah' : 'Menjodohkan';
-                                const ansText = typeof d.student_answer === 'object' && d.student_answer !== null
-                                  ? Object.entries(d.student_answer).map(([k, v]) => `${k} → ${v}`).join(' | ')
-                                  : (d.student_answer || '-');
-                                const isManualPending = d.grading_mode === 'manual' && (d.earned_points === null || d.earned_points === undefined);
-                                return (
-                                  <View key={dIdx} style={{ backgroundColor: '#FFFFFF', borderRadius: 8, padding: 8, marginBottom: 6, borderWidth: 1, borderColor: '#DCFCE7' }}>
-                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#0F172A' }}>
-                                        No. {Number(d.index ?? dIdx) + 1} • {tipeLabel}
-                                      </Text>
-                                      <Text style={{
-                                        fontSize: 10,
-                                        fontWeight: '800',
-                                        color: isManualPending ? '#B45309' : d.is_correct ? '#047857' : '#BE123C',
-                                      }}>
-                                        {isManualPending
-                                          ? 'Menunggu Koreksi'
-                                          : `${d.is_correct ? 'Benar' : 'Nilai'} (${d.earned_points ?? 0}/${d.max_points ?? 0} poin)`}
-                                      </Text>
-                                    </View>
-                                    {Boolean(d.pertanyaan) && (
-                                      <Text style={{ fontSize: 11, color: '#334155', fontWeight: '600', marginBottom: 2 }}>{d.pertanyaan}</Text>
-                                    )}
-                                    <Text style={{ fontSize: 11, color: '#475569' }}>Jawaban: {ansText}</Text>
-                                  </View>
-                                );
-                              })}
-                            </View>
-                          )}
-                        </View>
-                      )}
-
-                      {/* Header Badge & Title */}
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, marginTop: isLate || isGraded ? 12 : 0 }}>
-                        <View style={[styles.subjectPillBadge, { backgroundColor: subjectTheme.badgeBg, borderColor: subjectTheme.badgeBorder }]}>
-                          <Text style={[styles.subjectPillText, { color: subjectTheme.badgeText }]}>{subjectName || 'Umum'}</Text>
-                        </View>
-                        <View style={[styles.statusPillBadge, { backgroundColor: statusObj.bg }]}>
-                          <Text style={[styles.statusPillText, { color: statusObj.color }]}>{statusObj.label}</Text>
-                        </View>
-                        {isGroup && (
-                          <View style={[styles.statusPillBadge, { backgroundColor: '#E0F2FE' }]}>
-                            <Text style={[styles.statusPillText, { color: '#0284C7' }]}>Kelompok</Text>
-                          </View>
-                        )}
-                      </View>
-
-                      <Text style={styles.detailFullTitle}>{taskTitle}</Text>
-
-                      {/* Info Guru & Tenggat */}
-                      <View style={styles.detailMetaCard}>
-                        <View style={styles.detailMetaRow}>
-                          <MaterialCommunityIcons name="account-tie-outline" size={16} color="#059669" />
-                          <Text style={styles.detailMetaLabel}>Guru Pembimbing:</Text>
-                          <Text style={styles.detailMetaVal}>{teacherName || '-'}</Text>
-                        </View>
-                        <View style={styles.detailMetaDivider} />
-                        <View style={styles.detailMetaRow}>
-                          <MaterialCommunityIcons name="calendar-clock" size={16} color="#059669" />
-                          <Text style={styles.detailMetaLabel}>Batas Waktu:</Text>
-                          <Text style={[styles.detailMetaVal, isLate && { color: '#DC2626' }]}>
-                            {formatDeadline(selectedDetailAssignment.deadline)}
-                          </Text>
-                        </View>
-                      </View>
-
-                      {/* Deskripsi & Instruksi */}
-                      <Text style={[styles.inputLabel, { marginTop: 14 }]}>Petunjuk & Instruksi Soal:</Text>
-                      <View style={styles.detailDescBox}>
-                        <Text style={styles.detailDescText}>
-                          {formatTaskSummaryDesc(
-                            selectedDetailAssignment.deskripsi,
-                            selectedDetailAssignment.instruksi || 'Silakan kerjakan penugasan ini sesuai materi yang telah dipelajari di kelas.'
-                          )}
-                        </Text>
-                      </View>
-
-                      {/* Lampiran / Materi */}
-                      {selectedDetailAssignment.file_lampiran_url && (
-                        <TouchableOpacity
-                          activeOpacity={0.8}
-                          onPress={() => handleOpenEmbedUrl(selectedDetailAssignment.file_lampiran_url, 'Berkas Lampiran Soal Guru')}
-                          style={[styles.teacherFileAttachmentBtn, { marginTop: 12 }]}
-                        >
-                          <MaterialCommunityIcons name="file-eye-outline" size={18} color="#0E5C44" />
-                          <Text style={styles.teacherFileAttachmentText}>Buka & Pratinjau Berkas Lampiran Soal</Text>
-                        </TouchableOpacity>
-                      )}
-
-                      {/* Layar 3: Kriteria Penilaian / Rubrik (Collapsible) */}
-                      <View style={styles.rubricContainer}>
-                        <TouchableOpacity
-                          activeOpacity={0.8}
-                          onPress={() => setCriteriaExpanded((prev) => !prev)}
-                          style={styles.rubricHeaderRow}
-                        >
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                            <MaterialCommunityIcons name="clipboard-check-outline" size={17} color="#059669" />
-                            <Text style={styles.rubricTitle}>
-                              Kriteria & Bobot Penilaian
-                              {Array.isArray(selectedDetailAssignment?.rubrics || selectedDetailAssignment?.kriteria_penilaian) && (selectedDetailAssignment?.rubrics || selectedDetailAssignment?.kriteria_penilaian).length > 0
-                                ? ` (${(selectedDetailAssignment?.rubrics || selectedDetailAssignment?.kriteria_penilaian).length} Kriteria)`
-                                : ''}
-                            </Text>
-                          </View>
-                          <MaterialCommunityIcons
-                            name={criteriaExpanded ? 'chevron-up' : 'chevron-down'}
-                            size={18}
-                            color="#64748B"
-                          />
-                        </TouchableOpacity>
-
-                        {criteriaExpanded && (
-                          <View style={styles.rubricBody}>
-                            {(() => {
-                              const rawRubrics = selectedDetailAssignment?.rubrics || selectedDetailAssignment?.kriteria_penilaian;
-                              const rubricsList = Array.isArray(rawRubrics) ? rawRubrics : [];
-
-                              if (rubricsList.length === 0) {
-                                return (
-                                  <View style={{ paddingVertical: 10, alignItems: 'center', justifyContent: 'center' }}>
-                                    <Text style={{ fontSize: 13, color: '#64748B', fontStyle: 'italic' }}>
-                                      Rubrik belum tersedia
-                                    </Text>
-                                  </View>
-                                );
-                              }
-
-                              return rubricsList.map((cr: any, cIdx: number) => {
-                                const label = cr.label || cr.name || cr.kriteria || cr.nama || `Kriteria ${cIdx + 1}`;
-                                const weightVal = cr.weight !== undefined ? cr.weight : (cr.bobot !== undefined ? cr.bobot : null);
-                                const weightText = weightVal !== null ? (typeof weightVal === 'number' ? `${weightVal}%` : `${weightVal}`) : '';
-                                return (
-                                  <View key={cIdx} style={styles.rubricItemRow}>
-                                    <Text style={styles.rubricItemLabel}>• {label}</Text>
-                                    {weightText ? (
-                                      <View style={styles.rubricWeightBadge}>
-                                        <Text style={styles.rubricWeightText}>{weightText}</Text>
-                                      </View>
-                                    ) : null}
-                                  </View>
-                                );
-                              });
-                            })()}
-                          </View>
-                        )}
-                      </View>
-                    </ScrollView>
-
-                    <View style={styles.modalFooter}>
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={() => setDiscussionModalVisible(true)}
-                        style={styles.discussionTriggerBtn}
-                      >
-                        <MaterialCommunityIcons name="chat-processing-outline" size={16} color="#059669" />
-                        <Text style={styles.discussionTriggerBtnText}>Diskusi</Text>
-                      </TouchableOpacity>
-
-                      {isGroup && (
-                        <TouchableOpacity
-                          activeOpacity={0.8}
-                          onPress={() => setGroupModalVisible(true)}
-                          style={styles.groupTriggerBtn}
-                        >
-                          <MaterialCommunityIcons name="account-group" size={16} color="#0284C7" />
-                          <Text style={styles.groupTriggerBtnText}>Kelompok</Text>
-                        </TouchableOpacity>
-                      )}
-
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={() => {
-                          const target = selectedDetailAssignment;
-                          setSelectedDetailAssignment(null);
-                          setSelectedAssignment(target);
-                          setSubmissionText(sub?.jawaban_teks || '');
-                          setPickedAttachment(null);
-                        }}
-                        style={styles.modalSubmitBtn}
-                      >
-                        <MaterialCommunityIcons name="tray-arrow-up" size={16} color="#FFFFFF" />
-                        <Text style={styles.modalSubmitBtnText}>
-                          {isGraded ? 'Kirim Ulang' : statusObj.key === 'submitted' ? 'Kirim Ulang' : 'Kumpulkan'}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  </>
-                );
-              })()}
-            </View>
-          </View>
-        </Modal>
-
-        {/* ======================================================== */}
-        {/* MODAL 3: PENGUMPULAN TUGAS (Layar 4)                    */}
-        {/* ======================================================== */}
-        <Modal
-          visible={!!selectedAssignment}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setSelectedAssignment(null)}
-        >
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={styles.modalOverlay}
-          >
-            <View style={[styles.modalCard, { maxHeight: '92%' }]}>
-              <View style={styles.modalHeader}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.modalTitle}>Kumpulkan Tugas</Text>
-                  <Text numberOfLines={1} style={styles.modalSubtitle}>
-                    {cleanTaskTitle(selectedAssignment?.judul_tugas || selectedAssignment?.judul || '')}
-                  </Text>
-                </View>
-                <TouchableOpacity onPress={() => setSelectedAssignment(null)} style={styles.modalCloseBtn}>
-                  <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-                </TouchableOpacity>
-              </View>
-
-              <ScrollView
-                style={styles.modalBody}
-                contentContainerStyle={{ paddingBottom: 36 }}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={true}
-              >
-                {/* 1. Banner Jenis Tugas Dinamis */}
-                {(() => {
-                  const jenis = selectedAssignment?.jenis_tugas || 'tugas';
-                  const jenisConfig: Record<string, { label: string; icon: any; color: string; bg: string; border: string; desc: string }> = {
-                    tahfizh: { label: 'Setoran Tahfizh Al-Qur\'an', icon: 'book-open-variant', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0', desc: 'Setoran langsung di kelas, rekaman audio, atau video hafalan.' },
-                    quiz: { label: 'Kuis Online CBT', icon: 'lightning-bolt', color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE', desc: 'Pilih jawaban butir kuis di bawah ini untuk penilaian otomatis/manual.' },
-                    kuis: { label: 'Kuis Online CBT', icon: 'lightning-bolt', color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE', desc: 'Pilih jawaban butir kuis di bawah ini untuk penilaian otomatis/manual.' },
-                    esai: { label: 'Tugas Esai', icon: 'text-box-outline', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD', desc: 'Tuliskan esai mendalam sesuai topik instruksi guru.' },
-                    tertulis: { label: 'Tugas Tertulis', icon: 'lead-pencil', color: '#D97706', bg: '#FFFBEB', border: '#FDE68A', desc: 'Ketikkan teks jawaban atau unggah foto lembar tugas.' },
-                    dokumen: { label: 'Unggah Dokumen', icon: 'file-pdf-box', color: '#DC2626', bg: '#FEF2F2', border: '#FECDD3', desc: 'Lampirkan berkas PDF/DOCX atau sematkan link Google Drive/Docs.' },
-                    praktik: { label: 'Tugas Praktik', icon: 'video-outline', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3', desc: 'Unggah foto/video demonstrasi atau sematkan tautan YouTube/Drive.' },
-                    literasi: { label: 'Literasi & Resensi', icon: 'book-outline', color: '#0D9488', bg: '#F0FDFA', border: '#99F6E4', desc: 'Ringkasan bacaan atau ulasan literasi yang ditugaskan.' },
-                    proyek: { label: 'Proyek Kelompok', icon: 'account-group', color: '#4F46E5', bg: '#EEF2FF', border: '#C7D2FE', desc: 'Tugas kolaborasi kelompok, laporan dokumen atau presentasi Canva/Slide.' },
-                  };
-                  const cfg = jenisConfig[jenis] || { label: 'Penugasan Standar', icon: 'clipboard-text-outline', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0', desc: 'Kumpulkan jawaban atau berkas tugas sesuai instruksi guru.' };
-
-                  return (
-                    <View style={{ backgroundColor: cfg.bg, borderColor: cfg.border, borderWidth: 1.5, borderRadius: 14, padding: 12, marginBottom: 14 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                        <MaterialCommunityIcons name={cfg.icon} size={16} color={cfg.color} />
-                        <Text style={{ fontSize: 12, fontWeight: '800', color: cfg.color }}>{cfg.label}</Text>
-                      </View>
-                      <Text style={{ fontSize: 11, color: '#475569', lineHeight: 16 }}>{cfg.desc}</Text>
-                    </View>
-                  );
-                })()}
-
-                {/* 2. DYNAMIC SECTION: Tahfizh Mode Selector & Target */}
-                {selectedAssignment?.jenis_tugas === 'tahfizh' && (
-                  <View style={{ backgroundColor: '#F0FDF4', borderWidth: 1.5, borderColor: '#86EFAC', borderRadius: 14, padding: 12, marginBottom: 14 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                      <MaterialCommunityIcons name="book-open-page-variant" size={18} color="#059669" />
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46' }}>Target Setoran & Metode Pilihan:</Text>
-                    </View>
-
-                    {Boolean(selectedAssignment?.metadata?.surah || selectedAssignment?.metadata?.target_surah) && (
-                      <View style={{ backgroundColor: '#FFFFFF', padding: 8, borderRadius: 10, borderWidth: 1, borderColor: '#BBF7D0', marginBottom: 10 }}>
-                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#065F46' }}>
-                          Surah: {selectedAssignment?.metadata?.surah || selectedAssignment?.metadata?.target_surah}
-                          {selectedAssignment?.metadata?.ayat_awal ? ` (Ayat ${selectedAssignment?.metadata?.ayat_awal} - ${selectedAssignment?.metadata?.ayat_akhir || 'selesai'})` : ''}
-                        </Text>
-                      </View>
-                    )}
-
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#047857', marginBottom: 6 }}>
-                      Pilih Cara Menyetorkan:
-                    </Text>
-                    <View style={{ flexDirection: 'row', gap: 6 }}>
-                      {[
-                        { key: 'langsung', label: 'Setoran Langsung', icon: 'account-voice' },
-                        { key: 'audio', label: 'Rekaman Suara', icon: 'microphone' },
-                        { key: 'video', label: 'Video / Tautan', icon: 'video' },
-                      ].map((m) => {
-                        const isSelected = submissionTahfizhMode === m.key;
-                        return (
-                          <TouchableOpacity
-                            key={m.key}
-                            activeOpacity={0.8}
-                            onPress={() => setSubmissionTahfizhMode(m.key as any)}
-                            style={{
-                              flex: 1,
-                              paddingVertical: 8,
-                              paddingHorizontal: 4,
-                              borderRadius: 10,
-                              borderWidth: 1.5,
-                              borderColor: isSelected ? '#059669' : '#CBD5E1',
-                              backgroundColor: isSelected ? '#DCFCE7' : '#FFFFFF',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                            }}
-                          >
-                            <MaterialCommunityIcons
-                              name={m.icon as any}
-                              size={15}
-                              color={isSelected ? '#059669' : '#64748B'}
-                              style={{ marginBottom: 2 }}
-                            />
-                            <Text
-                              numberOfLines={1}
-                              style={{
-                                fontSize: 10,
-                                fontWeight: isSelected ? '800' : '600',
-                                color: isSelected ? '#047857' : '#475569',
-                              }}
-                            >
-                              {m.label}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                    {submissionTahfizhMode === 'langsung' && (
-                      <Text style={{ fontSize: 10, color: '#047857', fontStyle: 'italic', marginTop: 8 }}>
-                        * Setoran hafalan dilakukan secara tatap muka di depan Guru/Ustadz di kelas. Guru akan menilai kelancaran, tajwid, dan fasahah secara langsung.
-                      </Text>
-                    )}
-                  </View>
-                )}
-
-                {/* 3. DYNAMIC SECTION: Proyek Kelompok (Nama Anggota) */}
-                {selectedAssignment?.jenis_tugas === 'proyek' && (
-                  <View style={{ backgroundColor: '#EEF2FF', borderWidth: 1.5, borderColor: '#C7D2FE', borderRadius: 14, padding: 12, marginBottom: 14 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                      <MaterialCommunityIcons name="account-group" size={16} color="#4F46E5" />
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#3730A3' }}>Nama Anggota Kelompok:</Text>
-                    </View>
-                    <TextInput
-                      value={submissionGroupMembers}
-                      onChangeText={setSubmissionGroupMembers}
-                      placeholder="Contoh: Ahmad Fauzi (Ketua), Budi Santoso, Fitri..."
-                      placeholderTextColor="#94A3B8"
-                      style={{
-                        backgroundColor: '#FFFFFF',
-                        borderWidth: 1,
-                        borderColor: '#C7D2FE',
-                        borderRadius: 10,
-                        padding: 10,
-                        fontSize: 12,
-                        color: '#1E293B',
-                      }}
-                    />
-                  </View>
-                )}
-
-                {/* 4. Dropzone Upload Berkas / Foto */}
-                <Text style={styles.inputLabel}>Unggah Berkas / Dokumen / Foto:</Text>
-                <View style={styles.dropzoneBox}>
-                  <View style={styles.dropzoneIconCircle}>
-                    <MaterialCommunityIcons name="cloud-upload-outline" size={28} color="#059669" />
-                  </View>
-                  <Text style={styles.dropzoneTitle}>Pilih Berkas atau Foto Tugas</Text>
-                  <Text style={styles.dropzoneSub}>Format PDF, PNG, JPG, DOCX (Maks. 10 MB)</Text>
-
-                  <View style={styles.pickerBtnRow}>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={handlePickDocument}
-                      style={styles.pickerActionBtn}
-                    >
-                      <MaterialCommunityIcons name="file-pdf-box" size={16} color="#0E5C44" />
-                      <Text style={styles.pickerActionBtnText}>Dokumen (PDF)</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={handlePickImage}
-                      style={styles.pickerActionBtn}
-                    >
-                      <MaterialCommunityIcons name="camera-outline" size={16} color="#0E5C44" />
-                      <Text style={styles.pickerActionBtnText}>Foto / Galeri</Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  {pickedAttachment && (
-                    <View style={styles.selectedAttachmentChip}>
-                      <MaterialCommunityIcons name="paperclip" size={16} color="#18A165" />
-                      <Text numberOfLines={1} style={styles.selectedAttachmentName}>
-                        {pickedAttachment.name}
-                      </Text>
-                      <TouchableOpacity onPress={() => setPickedAttachment(null)} style={styles.removeAttachmentBtn}>
-                        <MaterialCommunityIcons name="close-circle" size={18} color="#EF4444" />
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </View>
-
-                {/* 5. INPUT TAUTAN FILE, VIDEO, ATAU DOKUMEN (DENGAN EMBED VIEWER IN-APP) */}
-                <View style={{ marginTop: 12, marginBottom: 14 }}>
-                  <Text style={styles.inputLabel}>Tautan File / Video / Dokumen (Opsional):</Text>
-                  <View style={{ backgroundColor: '#F8FAFC', borderWidth: 1.5, borderColor: '#E2E8F0', borderRadius: 14, padding: 12 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 2, marginBottom: 8 }}>
-                      <MaterialCommunityIcons name="link-variant" size={18} color="#059669" style={{ marginRight: 8 }} />
-                      <TextInput
-                        value={submissionUrlLink}
-                        onChangeText={setSubmissionUrlLink}
-                        placeholder="Tempel tautan (Google Drive, YouTube, Docs, Canva...)"
-                        placeholderTextColor="#94A3B8"
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        style={{ flex: 1, height: 40, fontSize: 12, color: '#1E293B' }}
+                      <MaterialCommunityIcons
+                        name={(isSel ? 'check-circle' : stTheme.icon) as any}
+                        size={14}
+                        color={isSel ? stTheme.activeIcon : '#64748B'}
+                        style={{ marginRight: 5 }}
                       />
-                      {submissionUrlLink.trim().length > 0 && (
-                        <TouchableOpacity onPress={() => setSubmissionUrlLink('')} style={{ padding: 4 }}>
-                          <MaterialCommunityIcons name="close-circle" size={16} color="#94A3B8" />
-                        </TouchableOpacity>
-                      )}
-                    </View>
-
-                    {submissionUrlLink.trim().length > 0 && (
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={() => handleOpenEmbedUrl(submissionUrlLink.trim(), 'Pratinjau Tautan Tugas Anda')}
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: '#ECFDF5',
-                          borderWidth: 1.5,
-                          borderColor: '#6EE7B7',
-                          borderRadius: 10,
-                          paddingVertical: 8,
-                          paddingHorizontal: 12,
-                          gap: 6,
-                        }}
+                      <Text
+                        style={[
+                          styles.modalFilterPillText,
+                          isSel && { color: stTheme.activeText, fontWeight: '800' },
+                        ]}
                       >
-                        <MaterialCommunityIcons name="eye-outline" size={16} color="#059669" />
-                        <Text style={{ fontSize: 11, fontWeight: '800', color: '#047857' }}>
-                          Uji Pratinjau Tautan (In-App Embed)
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                    <Text style={{ fontSize: 10, color: '#64748B', marginTop: 6, fontStyle: 'italic' }}>
-                      * Tautan akan ditampilkan di dalam aplikasi tanpa membuka browser luar.
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Lembar Soal CBT jika kuis */}
-                {parsedQuestions.length > 0 ? (
-                  <View style={{ marginTop: 14, marginBottom: 16 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                      <Text style={[styles.inputLabel, { color: '#7C3AED', fontWeight: '800' }]}>
-                        Lembar Soal Kuis CBT ({parsedQuestions.length} Butir):
+                        {st.label}
                       </Text>
-                      <View style={{ backgroundColor: '#F5F3FF', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, borderColor: '#DDD6FE' }}>
-                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#7C3AED' }}>
-                          Terjawab: {Object.keys(quizAnswers).length} / {parsedQuestions.length}
-                        </Text>
-                      </View>
-                    </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
 
-                    {parsedQuestions.map((q: any, qIdx: number) => {
-                      const selectedOpt = String(quizAnswers[qIdx] || '').toUpperCase();
-                      const isTf = q.tipe === 'tf' || q.tipe === 'benar_salah';
-                      const isEssay = q.tipe === 'esai' || q.tipe === 'essay';
-                      const isMatching = q.tipe === 'menjodohkan';
-
-                      return (
-                        <View
-                          key={qIdx}
-                          style={{
-                            backgroundColor: '#FAFAF9',
-                            borderWidth: 1,
-                            borderColor: '#E7E5E4',
-                            borderRadius: 14,
-                            padding: 12,
-                            marginBottom: 12,
-                          }}
-                        >
-                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                              <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>
-                                Soal No. {qIdx + 1}
-                              </Text>
-                              <View style={{
-                                backgroundColor: isMatching ? '#FEF3C7' : isEssay ? '#E0F2FE' : isTf ? '#F3E8FF' : '#ECFDF5',
-                                paddingHorizontal: 6,
-                                paddingVertical: 1.5,
-                                borderRadius: 5,
-                              }}>
-                                <Text style={{
-                                  fontSize: 10,
-                                  fontWeight: '800',
-                                  color: isMatching ? '#D97706' : isEssay ? '#0284C7' : isTf ? '#7C3AED' : '#059669',
-                                }}>
-                                  {isMatching ? 'Menjodohkan' : isEssay ? 'Esai' : isTf ? 'Benar / Salah' : 'Pilihan Ganda'}
-                                </Text>
-                              </View>
-                            </View>
-                            <Text style={{ fontSize: 10, fontWeight: '700', color: '#059669', backgroundColor: '#ECFDF5', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
-                              {q.poin || (isEssay ? 25 : isMatching ? 25 : 25)} Poin
-                            </Text>
-                          </View>
-
-                          <Text style={{ fontSize: 13, color: '#1E293B', fontWeight: '600', marginBottom: 10, lineHeight: 18 }}>
-                            {q.pertanyaan || q.soal}
-                          </Text>
-
-                          {/* 1. Benar / Salah */}
-                          {isTf && (
-                            <View style={{ flexDirection: 'row', gap: 8 }}>
-                              {['BENAR', 'SALAH'].map((val) => {
-                                const isSel = selectedOpt.toUpperCase() === val;
-                                return (
-                                  <TouchableOpacity
-                                    key={val}
-                                    activeOpacity={0.8}
-                                    onPress={() => setQuizAnswers((prev) => ({ ...prev, [qIdx]: val }))}
-                                    style={{
-                                      flex: 1,
-                                      paddingVertical: 9,
-                                      borderRadius: 10,
-                                      borderWidth: 2,
-                                      borderColor: isSel ? '#7C3AED' : '#E2E8F0',
-                                      backgroundColor: isSel ? '#F5F3FF' : '#FFFFFF',
-                                      alignItems: 'center',
-                                    }}
-                                  >
-                                    <Text style={{ fontSize: 12, fontWeight: '800', color: isSel ? '#7C3AED' : '#475569' }}>
-                                      {val}
-                                    </Text>
-                                  </TouchableOpacity>
-                                );
-                              })}
-                            </View>
-                          )}
-
-                          {/* 2. Esai / Uraian */}
-                          {isEssay && (
-                            <View>
-                              <TextInput
-                                value={quizAnswers[qIdx] || ''}
-                                onChangeText={(text) => setQuizAnswers((prev) => ({ ...prev, [qIdx]: text }))}
-                                multiline
-                                numberOfLines={3}
-                                placeholder="Ketikkan uraian jawaban Anda di sini..."
-                                placeholderTextColor="#94A3B8"
-                                style={{
-                                  borderWidth: 1.5,
-                                  borderColor: (quizAnswers[qIdx] || '').trim() ? '#0284C7' : '#CBD5E1',
-                                  backgroundColor: '#FFFFFF',
-                                  borderRadius: 10,
-                                  padding: 10,
-                                  fontSize: 12,
-                                  color: '#1E293B',
-                                  minHeight: 70,
-                                  textAlignVertical: 'top',
-                                }}
-                              />
-                            </View>
-                          )}
-
-                          {/* 3. Menjodohkan */}
-                          {isMatching && (() => {
-                            const pairs: Array<{ kiri: string; kanan: string }> = q.matchingPairs || (
-                              Array.isArray(q.pasangan) ? q.pasangan : []
-                            );
-                            const leftItems = pairs.map((p) => p.kiri);
-                            const rightOptions = pairs.map((p) => p.kanan);
-                            let userSelections: Record<string, string> = {};
-                            try {
-                              if (quizAnswers[qIdx]) {
-                                userSelections = typeof quizAnswers[qIdx] === 'object' ? quizAnswers[qIdx] : JSON.parse(quizAnswers[qIdx]);
-                              }
-                            } catch {}
-
-                            return (
-                              <View style={{ gap: 8 }}>
-                                {leftItems.map((leftVal, lIdx) => {
-                                  const curRight = userSelections[leftVal] || '';
-                                  return (
-                                    <View key={lIdx} style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: curRight ? '#FDE68A' : '#E2E8F0', borderRadius: 10, padding: 8 }}>
-                                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#1E293B', marginBottom: 4 }}>
-                                        {lIdx + 1}. {leftVal}
-                                      </Text>
-                                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-                                        {rightOptions.map((opt, oIdx) => {
-                                          const isChosen = curRight === opt;
-                                          return (
-                                            <TouchableOpacity
-                                              key={oIdx}
-                                              activeOpacity={0.8}
-                                              onPress={() => {
-                                                const next = { ...userSelections, [leftVal]: isChosen ? '' : opt };
-                                                setQuizAnswers((prev) => ({ ...prev, [qIdx]: JSON.stringify(next) }));
-                                              }}
-                                              style={{
-                                                paddingHorizontal: 8,
-                                                paddingVertical: 4,
-                                                borderRadius: 6,
-                                                borderWidth: 1.2,
-                                                borderColor: isChosen ? '#D97706' : '#E2E8F0',
-                                                backgroundColor: isChosen ? '#FEF3C7' : '#F8FAFC',
-                                              }}
-                                            >
-                                              <Text style={{ fontSize: 10.5, fontWeight: isChosen ? '800' : '600', color: isChosen ? '#B45309' : '#64748B' }}>
-                                                {isChosen ? '✓ ' : ''}{opt}
-                                              </Text>
-                                            </TouchableOpacity>
-                                          );
-                                        })}
-                                      </View>
-                                    </View>
-                                  );
-                                })}
-                              </View>
-                            );
-                          })()}
-
-                          {/* 4. Pilihan Ganda (Default) */}
-                          {!isTf && !isEssay && !isMatching && (
-                            ['a', 'b', 'c', 'd', 'e'].map((letter) => {
-                              const optText = q[`opsi_${letter}`];
-                              if (!optText) return null;
-                              const upper = letter.toUpperCase();
-                              const isSel = selectedOpt.toUpperCase() === upper;
-
-                              return (
-                                <TouchableOpacity
-                                  key={letter}
-                                  activeOpacity={0.8}
-                                  onPress={() => setQuizAnswers((prev) => ({ ...prev, [qIdx]: upper }))}
-                                  style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    padding: 8,
-                                    borderRadius: 10,
-                                    borderWidth: 1.5,
-                                    borderColor: isSel ? '#7C3AED' : '#E2E8F0',
-                                    backgroundColor: isSel ? '#F5F3FF' : '#FFFFFF',
-                                    marginBottom: 6,
-                                  }}
-                                >
-                                  <View
-                                    style={{
-                                      width: 24,
-                                      height: 24,
-                                      borderRadius: 7,
-                                      backgroundColor: isSel ? '#7C3AED' : '#F1F5F9',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      marginRight: 8,
-                                    }}
-                                  >
-                                    <Text style={{ fontSize: 11, fontWeight: '800', color: isSel ? '#FFFFFF' : '#64748B' }}>
-                                      {upper}
-                                    </Text>
-                                  </View>
-                                  <Text style={{ fontSize: 12, color: isSel ? '#5B21B6' : '#334155', fontWeight: isSel ? '700' : '500', flex: 1 }}>
-                                    {optText}
-                                  </Text>
-                                </TouchableOpacity>
-                              );
-                            })
-                          )}
-                        </View>
-                      );
-                    })}
-                  </View>
-                ) : (
-                  <>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, marginBottom: 4 }}>
-                      <Text style={styles.inputLabel}>
-                        {selectedAssignment?.jenis_tugas === 'esai' ? 'Lembar Esai Siswa:' : 'Catatan / Jawaban Teks Siswa:'}
-                      </Text>
-                      {selectedAssignment?.jenis_tugas === 'esai' && (
-                        <View style={{ backgroundColor: '#F0F9FF', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: '#BAE6FD' }}>
-                          <Text style={{ fontSize: 10, fontWeight: '700', color: '#0284C7' }}>
-                            {submissionText.trim().split(/\s+/).filter(Boolean).length} Kata
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                    <TextInput
-                      value={submissionText}
-                      onChangeText={setSubmissionText}
-                      multiline
-                      numberOfLines={selectedAssignment?.jenis_tugas === 'esai' ? 8 : 4}
-                      placeholder={selectedAssignment?.jenis_tugas === 'esai' ? 'Tuliskan esai lengkap Anda di sini...' : 'Tuliskan jawaban atau keterangan pengerjaan tugas Anda di sini...'}
-                      placeholderTextColor="#94A3B8"
-                      style={[styles.modalTextInput, selectedAssignment?.jenis_tugas === 'esai' && { minHeight: 140, textAlignVertical: 'top' }]}
-                    />
-                  </>
-                )}
-
-                {/* Checkbox Integritas Akademik */}
+              {/* Mata Pelajaran */}
+              <Text style={[styles.filterSectionHeading, { marginTop: 16 }]}>Mata Pelajaran:</Text>
+              <View style={styles.filterPillsWrap}>
                 <TouchableOpacity
                   activeOpacity={0.8}
-                  onPress={() => setIntegrityChecked((prev) => !prev)}
-                  style={styles.integrityCheckboxRow}
+                  onPress={() => setModalFilterSubject('all')}
+                  style={[
+                    styles.modalFilterPill,
+                    modalFilterSubject === 'all' && {
+                      backgroundColor: '#ECFDF5',
+                      borderColor: '#10B981',
+                    },
+                  ]}
                 >
                   <MaterialCommunityIcons
-                    name={integrityChecked ? 'checkbox-marked' : 'checkbox-blank-outline'}
-                    size={22}
-                    color={integrityChecked ? '#059669' : '#94A3B8'}
+                    name={modalFilterSubject === 'all' ? 'check-circle' : 'book-outline'}
+                    size={14}
+                    color={modalFilterSubject === 'all' ? '#059669' : '#64748B'}
+                    style={{ marginRight: 5 }}
                   />
-                  <Text style={styles.integrityCheckboxText}>
-                    Saya menyatakan bahwa tugas ini dikerjakan secara mandiri dan dengan penuh kejujuran akademik.
+                  <Text
+                    style={[
+                      styles.modalFilterPillText,
+                      modalFilterSubject === 'all' && { color: '#065F46', fontWeight: '800' },
+                    ]}
+                  >
+                    Semua Mapel
                   </Text>
                 </TouchableOpacity>
-              </ScrollView>
-
-              <View style={styles.modalFooter}>
-                <TouchableOpacity
-                  onPress={() => setSelectedAssignment(null)}
-                  style={styles.modalCancelBtn}
-                  disabled={submitting}
-                >
-                  <Text style={styles.modalCancelBtnText}>Batal</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handlePressSubmit}
-                  style={styles.modalSubmitBtn}
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                  ) : (
-                    <>
-                      <MaterialCommunityIcons name="check" size={16} color="#FFFFFF" />
-                      <Text style={styles.modalSubmitBtnText}>Kirim Tugas</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
-          </KeyboardAvoidingView>
-        </Modal>
-
-        {/* ======================================================== */}
-        {/* MODAL 4: KONFIRMASI PENGUMPULAN (Layar 5)                */}
-        {/* ======================================================== */}
-        <Modal
-          visible={confirmModalVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setConfirmModalVisible(false)}
-        >
-          <View style={[styles.modalOverlay, { justifyContent: 'center', paddingHorizontal: 20 }]}>
-            <View style={styles.dialogCard}>
-              <View style={styles.dialogIconCircle}>
-                <MaterialCommunityIcons name="help-circle-outline" size={32} color="#059669" />
+                {availableSubjects.map((subName) => {
+                  const isSel = modalFilterSubject.toLowerCase() === subName.toLowerCase();
+                  const subTheme = getSubjectTheme(subName);
+                  return (
+                    <TouchableOpacity
+                      key={subName}
+                      activeOpacity={0.8}
+                      onPress={() => setModalFilterSubject(subName)}
+                      style={[
+                        styles.modalFilterPill,
+                        isSel && {
+                          backgroundColor: subTheme.badgeBg,
+                          borderColor: subTheme.iconColor,
+                        },
+                      ]}
+                    >
+                      <MaterialCommunityIcons
+                        name={(isSel ? 'check-circle' : subTheme.icon) as any}
+                        size={14}
+                        color={isSel ? subTheme.iconColor : '#64748B'}
+                        style={{ marginRight: 5 }}
+                      />
+                      <Text
+                        style={[
+                          styles.modalFilterPillText,
+                          isSel && { color: subTheme.titleColor, fontWeight: '800' },
+                        ]}
+                      >
+                        {subName}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
 
-              <Text style={styles.dialogTitle}>Konfirmasi Pengumpulan</Text>
-              <Text style={styles.dialogSubtitle}>
-                Apakah Anda yakin ingin mengumpulkan tugas ini sekarang?
-              </Text>
-
-              <View style={styles.dialogSummaryBox}>
-                <Text numberOfLines={1} style={styles.dialogTaskName}>
-                  {cleanTaskTitle(selectedAssignment?.judul_tugas || selectedAssignment?.judul || '')}
-                </Text>
-                <Text style={styles.dialogFileStatus}>
-                  Berkas: {pickedAttachment ? pickedAttachment.name : submissionText ? 'Jawaban Teks Terisi' : 'Kuis CBT'}
-                </Text>
+              {/* Jenis Penugasan */}
+              <Text style={[styles.filterSectionHeading, { marginTop: 16 }]}>Jenis Penugasan:</Text>
+              <View style={styles.filterPillsWrap}>
+                {[
+                  { key: 'all', label: 'Semua Jenis', icon: 'format-list-checks' },
+                  { key: 'individu', label: 'Tugas Individu', icon: 'account-outline' },
+                  { key: 'kelompok', label: 'Tugas Kelompok', icon: 'account-group-outline' },
+                  { key: 'quiz', label: 'Kuis CBT', icon: 'laptop' },
+                ].map((tp) => {
+                  const isSel = modalFilterType === tp.key;
+                  return (
+                    <TouchableOpacity
+                      key={tp.key}
+                      activeOpacity={0.8}
+                      onPress={() => setModalFilterType(tp.key)}
+                      style={[
+                        styles.modalFilterPill,
+                        isSel && {
+                          backgroundColor: '#ECFDF5',
+                          borderColor: '#10B981',
+                        },
+                      ]}
+                    >
+                      <MaterialCommunityIcons
+                        name={(isSel ? 'check-circle' : tp.icon) as any}
+                        size={14}
+                        color={isSel ? '#059669' : '#64748B'}
+                        style={{ marginRight: 5 }}
+                      />
+                      <Text
+                        style={[
+                          styles.modalFilterPillText,
+                          isSel && { color: '#065F46', fontWeight: '800' },
+                        ]}
+                      >
+                        {tp.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
+            </ScrollView>
 
-              <View style={styles.dialogNoticeBox}>
-                <MaterialCommunityIcons name="information" size={15} color="#059669" />
-                <Text style={styles.dialogNoticeText}>
-                  Jawaban yang dikumpulkan akan langsung tercatat dan dapat diperiksa oleh guru.
-                </Text>
-              </View>
-
-              <View style={styles.dialogButtonsRow}>
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => setConfirmModalVisible(false)}
-                  style={styles.dialogCancelBtn}
-                  disabled={submitting}
-                >
-                  <Text style={styles.dialogCancelBtnText}>Periksa Lagi</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={handleConfirmSubmitAssignment}
-                  style={styles.dialogConfirmBtn}
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                  ) : (
-                    <Text style={styles.dialogConfirmBtnText}>Ya, Kumpulkan</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-
-        {/* ======================================================== */}
-        {/* MODAL 5: BERHASIL DIKUMPULKAN (Layar 6)                  */}
-        {/* ======================================================== */}
-        <Modal
-          visible={successModalVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setSuccessModalVisible(false)}
-        >
-          <View style={[styles.modalOverlay, { justifyContent: 'center', paddingHorizontal: 20 }]}>
-            <View style={styles.dialogCard}>
-              <View style={[styles.dialogIconCircle, { backgroundColor: '#DEF7EC', borderColor: '#31C48D' }]}>
-                <MaterialCommunityIcons name="check-decagram" size={38} color="#059669" />
-              </View>
-
-              <Text style={styles.dialogTitle}>Alhamdulillah! Berhasil</Text>
-              <Text style={styles.dialogSubtitle}>
-                Tugas ananda telah berhasil dikumpulkan dan tercatat di sistem akademik.
-              </Text>
-
-              {lastSubmittedAssignment && (
-                <View style={styles.dialogSummaryBox}>
-                  <Text numberOfLines={1} style={styles.dialogTaskName}>
-                    {cleanTaskTitle(lastSubmittedAssignment?.judul_tugas || lastSubmittedAssignment?.judul || '')}
-                  </Text>
-                  <Text style={styles.dialogFileStatus}>
-                    Waktu: {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}, {new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB
-                  </Text>
-                </View>
-              )}
+            <View style={styles.modalFooterModern}>
+              <TouchableOpacity
+                onPress={() => {
+                  setModalFilterStatus('all');
+                  setModalFilterSubject('all');
+                  setModalFilterType('all');
+                }}
+                style={styles.modalResetBtnModern}
+              >
+                <MaterialCommunityIcons name="refresh" size={15} color="#475569" style={{ marginRight: 4 }} />
+                <Text style={styles.modalResetBtnText}>Reset</Text>
+              </TouchableOpacity>
 
               <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => {
-                  setSuccessModalVisible(false);
-                  setLastSubmittedAssignment(null);
-                }}
-                style={[styles.dialogConfirmBtn, { flex: 0, width: '100%', minHeight: 46, justifyContent: 'center', marginTop: 8 }]}
+                activeOpacity={0.85}
+                onPress={() => setFilterModalVisible(false)}
+                style={styles.modalApplyBtnContainer}
               >
-                <Text style={styles.dialogConfirmBtnText}>Tutup & Kembali</Text>
+                <LinearGradient
+                  colors={['#059669', '#047857']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.modalApplyBtnGradient}
+                >
+                  <MaterialCommunityIcons name="check" size={16} color="#FFFFFF" style={{ marginRight: 4 }} />
+                  <Text style={styles.modalApplyBtnText}>Terapkan Filter</Text>
+                </LinearGradient>
               </TouchableOpacity>
             </View>
           </View>
-        </Modal>
+        </View>
+      </Modal>
 
-        {/* ======================================================== */}
-        {/* MODAL 6: DETAIL KELOMPOK (Layar 10)                     */}
-        {/* ======================================================== */}
-        <Modal
-          visible={groupModalVisible}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setGroupModalVisible(false)}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalCard}>
-              <View style={styles.modalHeader}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.modalTitle}>Informasi Penugasan Kelompok</Text>
-                  <Text style={styles.modalSubtitle}>Kolaborasi tim dan pembagian tugas</Text>
-                </View>
-                <TouchableOpacity onPress={() => setGroupModalVisible(false)} style={styles.modalCloseBtn}>
-                  <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-                </TouchableOpacity>
-              </View>
+      {/* ======================================================== */}
+      {/* MODAL 2: DETAIL TUGAS (Layar 3, 8, 9)                    */}
+      {/* ======================================================== */}
+      <Modal
+        visible={!!selectedDetailAssignment}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedDetailAssignment(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { maxHeight: '92%' }]}>
+            {(() => {
+              if (!selectedDetailAssignment) return null;
+              const statusObj = getAssignmentStatus(selectedDetailAssignment);
+              const sub = Array.isArray(selectedDetailAssignment.pengumpulan_tugas) && selectedDetailAssignment.pengumpulan_tugas.length > 0
+                ? selectedDetailAssignment.pengumpulan_tugas[0]
+                : Array.isArray(selectedDetailAssignment.pengumpulanTugas) && selectedDetailAssignment.pengumpulanTugas.length > 0
+                  ? selectedDetailAssignment.pengumpulanTugas[0]
+                  : selectedDetailAssignment.submission;
+              const isGraded = statusObj.key === 'graded' || (sub && sub.nilai_guru !== null && sub.nilai_guru !== undefined);
+              const isLate = statusObj.key === 'late';
+              const isGroup = selectedDetailAssignment.jenis_tugas === 'kelompok';
+              const subjectName = selectedDetailAssignment.subject?.name || selectedDetailAssignment.subject?.nama_mapel || selectedDetailAssignment.mata_pelajaran || '';
+              const subjectTheme = getSubjectTheme(subjectName);
+              const teacherName = selectedDetailAssignment.teacher?.name || selectedDetailAssignment.teacher?.nama_lengkap || selectedDetailAssignment.guru?.nama_lengkap || selectedDetailAssignment.guru?.nama || '';
+              const taskTitle = cleanTaskTitle(selectedDetailAssignment.judul_tugas || selectedDetailAssignment.judul || selectedDetailAssignment.title || 'Penugasan');
 
-              <ScrollView style={styles.modalBody}>
-                <View style={styles.groupBadgeHeaderBox}>
-                  <MaterialCommunityIcons name="account-group" size={24} color="#0284C7" />
-                  <View style={{ marginLeft: 10, flex: 1 }}>
-                    <Text style={styles.groupHeaderName}>
-                      {selectedDetailAssignment?.nama_kelompok || selectedDetailAssignment?.group_name || 'Penugasan Kelompok'}
-                    </Text>
-                    <Text style={styles.groupHeaderSub}>
-                      {selectedDetailAssignment?.peran_user || (activeChildName ? `Ananda: ${activeChildName}` : 'Kolaborasi Tim')}
-                    </Text>
+              return (
+                <>
+                  <View style={styles.modalHeader}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.modalTitle}>Detail Tugas</Text>
+                      <Text numberOfLines={1} style={styles.modalSubtitle}>
+                        {subjectName ? `${subjectName} • ` : ''}Tahun Ajaran {getDynamicAcademicInfo(selectedDetailAssignment)}
+                      </Text>
+                    </View>
+                    <TouchableOpacity onPress={() => setSelectedDetailAssignment(null)} style={styles.modalCloseBtn}>
+                      <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+                    </TouchableOpacity>
                   </View>
-                </View>
 
-                <Text style={[styles.inputLabel, { marginTop: 16 }]}>
-                  Anggota Kelompok
-                  {Array.isArray(selectedDetailAssignment?.anggota_kelompok || selectedDetailAssignment?.group_members || selectedDetailAssignment?.members) && (selectedDetailAssignment?.anggota_kelompok || selectedDetailAssignment?.group_members || selectedDetailAssignment?.members).length > 0
-                    ? ` (${(selectedDetailAssignment?.anggota_kelompok || selectedDetailAssignment?.group_members || selectedDetailAssignment?.members).length} Santri):`
-                    : ':'}
-                </Text>
+                  <ScrollView style={styles.modalBody}>
+                    {/* Layar 9: Banner Peringatan Keterlambatan jika Terlambat */}
+                    {isLate && (
+                      <View style={styles.lateWarningBanner}>
+                        <MaterialCommunityIcons name="alert-circle" size={22} color="#DC2626" />
+                        <View style={{ flex: 1, marginLeft: 10 }}>
+                          <Text style={styles.lateWarningTitle}>Tugas Ini Sudah Terlambat!</Text>
+                          <Text style={styles.lateWarningDesc}>
+                            Batas waktu telah berakhir. Segera kumpulkan tugas agar tidak mengurangi poin penilaian ananda.
+                          </Text>
+                        </View>
+                      </View>
+                    )}
 
-                {(() => {
-                  const rawMembers = selectedDetailAssignment?.anggota_kelompok || selectedDetailAssignment?.group_members || selectedDetailAssignment?.members;
-                  const membersList = Array.isArray(rawMembers) ? rawMembers : [];
+                    {/* Layar 8: Pencapaian Nilai jika Sudah Dinilai */}
+                    {isGraded && (
+                      <View style={styles.gradedHeroBanner}>
+                        <LinearGradient
+                          colors={['#064E3B', '#047857']}
+                          style={styles.gradedHeroGradient}
+                        >
+                          <View style={styles.gradedScoreCircle}>
+                            <Text style={styles.gradedScoreVal}>{sub?.nilai_guru ?? sub?.nilai ?? 92}</Text>
+                            <Text style={styles.gradedScoreMax}>/100</Text>
+                          </View>
+                          <View style={{ flex: 1, marginLeft: 14 }}>
+                            <View style={styles.gradeLetterBadge}>
+                              <Text style={styles.gradeLetterText}>Grade {sub?.nilai_huruf || 'A'}</Text>
+                            </View>
+                            <Text style={styles.gradedHeroTitle}>Tugas Sudah Dinilai</Text>
+                            <Text style={styles.gradedHeroSub}>Diperiksa oleh {teacherName || 'Guru Pembimbing'}</Text>
+                          </View>
+                        </LinearGradient>
 
-                  if (membersList.length === 0) {
-                    return (
-                      <View style={{ paddingVertical: 18, alignItems: 'center', justifyContent: 'center' }}>
-                        <MaterialCommunityIcons name="account-search-outline" size={32} color="#94A3B8" />
-                        <Text style={{ marginTop: 8, fontSize: 13, color: '#64748B', fontWeight: '500' }}>
-                          Daftar anggota kelompok belum tersedia
+                        {(sub?.catatan_guru || sub?.catatan) && (
+                          <View style={styles.feedbackCardBox}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4, gap: 5 }}>
+                              <MaterialCommunityIcons name="comment-text-outline" size={15} color="#059669" />
+                              <Text style={styles.feedbackCardLabel}>Catatan & Evaluasi Guru:</Text>
+                            </View>
+                            <Text style={styles.feedbackCardContent}>
+                              {sub?.catatan_guru || sub?.catatan}
+                            </Text>
+                          </View>
+                        )}
+
+                        {Array.isArray(sub?.metadata?.detail_jawaban) && sub.metadata.detail_jawaban.length > 0 && (
+                          <View style={{ marginTop: 10, backgroundColor: '#F0FDF4', borderRadius: 12, padding: 10, borderWidth: 1, borderColor: '#BBF7D0' }}>
+                            <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46', marginBottom: 8 }}>
+                              Rincian Jawaban Per Butir ({sub.metadata.detail_jawaban.length} Soal)
+                            </Text>
+                            {sub.metadata.detail_jawaban.map((d: any, dIdx: number) => {
+                              const tipeLabel = d.tipe === 'pg' ? 'Pilihan Ganda' : d.tipe === 'esai' ? 'Esai' : d.tipe === 'benar_salah' || d.tipe === 'tf' ? 'Benar/Salah' : 'Menjodohkan';
+                              const ansText = typeof d.student_answer === 'object' && d.student_answer !== null
+                                ? Object.entries(d.student_answer).map(([k, v]) => `${k} → ${v}`).join(' | ')
+                                : (d.student_answer || '-');
+                              const isManualPending = d.grading_mode === 'manual' && (d.earned_points === null || d.earned_points === undefined);
+                              return (
+                                <View key={dIdx} style={{ backgroundColor: '#FFFFFF', borderRadius: 8, padding: 8, marginBottom: 6, borderWidth: 1, borderColor: '#DCFCE7' }}>
+                                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+                                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#0F172A' }}>
+                                      No. {Number(d.index ?? dIdx) + 1} • {tipeLabel}
+                                    </Text>
+                                    <Text style={{
+                                      fontSize: 10,
+                                      fontWeight: '800',
+                                      color: isManualPending ? '#B45309' : d.is_correct ? '#047857' : '#BE123C',
+                                    }}>
+                                      {isManualPending
+                                        ? 'Menunggu Koreksi'
+                                        : `${d.is_correct ? 'Benar' : 'Nilai'} (${d.earned_points ?? 0}/${d.max_points ?? 0} poin)`}
+                                    </Text>
+                                  </View>
+                                  {Boolean(d.pertanyaan) && (
+                                    <Text style={{ fontSize: 11, color: '#334155', fontWeight: '600', marginBottom: 2 }}>{d.pertanyaan}</Text>
+                                  )}
+                                  <Text style={{ fontSize: 11, color: '#475569' }}>Jawaban: {ansText}</Text>
+                                </View>
+                              );
+                            })}
+                          </View>
+                        )}
+                      </View>
+                    )}
+
+                    {/* Header Badge & Title */}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, marginTop: isLate || isGraded ? 12 : 0 }}>
+                      <View style={[styles.subjectPillBadge, { backgroundColor: subjectTheme.badgeBg, borderColor: subjectTheme.badgeBorder }]}>
+                        <Text style={[styles.subjectPillText, { color: subjectTheme.badgeText }]}>{subjectName || 'Umum'}</Text>
+                      </View>
+                      <View style={[styles.statusPillBadge, { backgroundColor: statusObj.bg }]}>
+                        <Text style={[styles.statusPillText, { color: statusObj.color }]}>{statusObj.label}</Text>
+                      </View>
+                      {isGroup && (
+                        <View style={[styles.statusPillBadge, { backgroundColor: '#E0F2FE' }]}>
+                          <Text style={[styles.statusPillText, { color: '#0284C7' }]}>Kelompok</Text>
+                        </View>
+                      )}
+                    </View>
+
+                    <Text style={styles.detailFullTitle}>{taskTitle}</Text>
+
+                    {/* Info Guru & Tenggat */}
+                    <View style={styles.detailMetaCard}>
+                      <View style={styles.detailMetaRow}>
+                        <MaterialCommunityIcons name="account-tie-outline" size={16} color="#059669" />
+                        <Text style={styles.detailMetaLabel}>Guru Pembimbing:</Text>
+                        <Text style={styles.detailMetaVal}>{teacherName || '-'}</Text>
+                      </View>
+                      <View style={styles.detailMetaDivider} />
+                      <View style={styles.detailMetaRow}>
+                        <MaterialCommunityIcons name="calendar-clock" size={16} color="#059669" />
+                        <Text style={styles.detailMetaLabel}>Batas Waktu:</Text>
+                        <Text style={[styles.detailMetaVal, isLate && { color: '#DC2626' }]}>
+                          {formatDeadline(selectedDetailAssignment.deadline)}
                         </Text>
                       </View>
-                    );
-                  }
+                    </View>
 
-                  return membersList.map((member: any, mIdx: number) => {
-                    const memberName = typeof member === 'string' ? member : (member?.name || member?.nama_lengkap || member?.nama || `Anggota ${mIdx + 1}`);
-                    const memberNis = typeof member === 'object' ? (member?.nis || member?.nisn || '') : '';
-                    const memberRole = typeof member === 'object' ? (member?.role || member?.peran || (member?.is_leader || member?.isLeader ? 'Ketua Kelompok' : 'Anggota')) : 'Anggota';
-                    const isLeader = typeof member === 'object' ? Boolean(member?.is_leader || member?.isLeader || memberRole?.toLowerCase?.().includes('ketua')) : false;
+                    {/* Deskripsi & Instruksi */}
+                    <Text style={[styles.inputLabel, { marginTop: 14 }]}>Petunjuk & Instruksi Soal:</Text>
+                    <View style={styles.detailDescBox}>
+                      <Text style={styles.detailDescText}>
+                        {formatTaskSummaryDesc(
+                          selectedDetailAssignment.deskripsi,
+                          selectedDetailAssignment.instruksi || 'Silakan kerjakan penugasan ini sesuai materi yang telah dipelajari di kelas.'
+                        )}
+                      </Text>
+                    </View>
+
+                    {/* Lampiran / Materi */}
+                    {selectedDetailAssignment.file_lampiran_url && (
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => handleOpenEmbedUrl(selectedDetailAssignment.file_lampiran_url, 'Berkas Lampiran Soal Guru')}
+                        style={[styles.teacherFileAttachmentBtn, { marginTop: 12 }]}
+                      >
+                        <MaterialCommunityIcons name="file-eye-outline" size={18} color="#0E5C44" />
+                        <Text style={styles.teacherFileAttachmentText}>Buka & Pratinjau Berkas Lampiran Soal</Text>
+                      </TouchableOpacity>
+                    )}
+
+                    {/* Layar 3: Kriteria Penilaian / Rubrik (Collapsible) */}
+                    <View style={styles.rubricContainer}>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setCriteriaExpanded((prev) => !prev)}
+                        style={styles.rubricHeaderRow}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <MaterialCommunityIcons name="clipboard-check-outline" size={17} color="#059669" />
+                          <Text style={styles.rubricTitle}>
+                            Kriteria & Bobot Penilaian
+                            {Array.isArray(selectedDetailAssignment?.rubrics || selectedDetailAssignment?.kriteria_penilaian) && (selectedDetailAssignment?.rubrics || selectedDetailAssignment?.kriteria_penilaian).length > 0
+                              ? ` (${(selectedDetailAssignment?.rubrics || selectedDetailAssignment?.kriteria_penilaian).length} Kriteria)`
+                              : ''}
+                          </Text>
+                        </View>
+                        <MaterialCommunityIcons
+                          name={criteriaExpanded ? 'chevron-up' : 'chevron-down'}
+                          size={18}
+                          color="#64748B"
+                        />
+                      </TouchableOpacity>
+
+                      {criteriaExpanded && (
+                        <View style={styles.rubricBody}>
+                          {(() => {
+                            const rawRubrics = selectedDetailAssignment?.rubrics || selectedDetailAssignment?.kriteria_penilaian;
+                            const rubricsList = Array.isArray(rawRubrics) ? rawRubrics : [];
+
+                            if (rubricsList.length === 0) {
+                              return (
+                                <View style={{ paddingVertical: 10, alignItems: 'center', justifyContent: 'center' }}>
+                                  <Text style={{ fontSize: 13, color: '#64748B', fontStyle: 'italic' }}>
+                                    Rubrik belum tersedia
+                                  </Text>
+                                </View>
+                              );
+                            }
+
+                            return rubricsList.map((cr: any, cIdx: number) => {
+                              const label = cr.label || cr.name || cr.kriteria || cr.nama || `Kriteria ${cIdx + 1}`;
+                              const weightVal = cr.weight !== undefined ? cr.weight : (cr.bobot !== undefined ? cr.bobot : null);
+                              const weightText = weightVal !== null ? (typeof weightVal === 'number' ? `${weightVal}%` : `${weightVal}`) : '';
+                              return (
+                                <View key={cIdx} style={styles.rubricItemRow}>
+                                  <Text style={styles.rubricItemLabel}>• {label}</Text>
+                                  {weightText ? (
+                                    <View style={styles.rubricWeightBadge}>
+                                      <Text style={styles.rubricWeightText}>{weightText}</Text>
+                                    </View>
+                                  ) : null}
+                                </View>
+                              );
+                            });
+                          })()}
+                        </View>
+                      )}
+                    </View>
+                  </ScrollView>
+
+                  <View style={styles.modalFooter}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setDiscussionModalVisible(true)}
+                      style={styles.discussionTriggerBtn}
+                    >
+                      <MaterialCommunityIcons name="chat-processing-outline" size={16} color="#059669" />
+                      <Text style={styles.discussionTriggerBtnText}>Diskusi</Text>
+                    </TouchableOpacity>
+
+                    {isGroup && (
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setGroupModalVisible(true)}
+                        style={styles.groupTriggerBtn}
+                      >
+                        <MaterialCommunityIcons name="account-group" size={16} color="#0284C7" />
+                        <Text style={styles.groupTriggerBtnText}>Kelompok</Text>
+                      </TouchableOpacity>
+                    )}
+
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        const target = selectedDetailAssignment;
+                        setSelectedDetailAssignment(null);
+                        setSelectedAssignment(target);
+                        setSubmissionText(sub?.jawaban_teks || '');
+                        setPickedAttachment(null);
+                      }}
+                      style={styles.modalSubmitBtn}
+                    >
+                      <MaterialCommunityIcons name="tray-arrow-up" size={16} color="#FFFFFF" />
+                      <Text style={styles.modalSubmitBtnText}>
+                        {isGraded ? 'Kirim Ulang' : statusObj.key === 'submitted' ? 'Kirim Ulang' : 'Kumpulkan'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              );
+            })()}
+          </View>
+        </View>
+      </Modal>
+
+      {/* ======================================================== */}
+      {/* MODAL 3: PENGUMPULAN TUGAS (Layar 4)                    */}
+      {/* ======================================================== */}
+      <Modal
+        visible={!!selectedAssignment}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedAssignment(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { maxHeight: '92%' }]}>
+            <View style={styles.modalHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalTitle}>Kumpulkan Tugas</Text>
+                <Text numberOfLines={1} style={styles.modalSubtitle}>
+                  {cleanTaskTitle(selectedAssignment?.judul_tugas || selectedAssignment?.judul || '')}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setSelectedAssignment(null)} style={styles.modalCloseBtn}>
+                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView
+              style={styles.modalBody}
+              contentContainerStyle={{ paddingBottom: 36 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={true}
+            >
+                  {/* 1. Banner Jenis Tugas Dinamis */}
+                  {(() => {
+                    const jenis = selectedAssignment?.jenis_tugas || 'tugas';
+                    const jenisConfig: Record<string, { label: string; icon: any; color: string; bg: string; border: string; desc: string }> = {
+                      tahfizh: { label: 'Setoran Tahfizh Al-Qur\'an', icon: 'book-open-variant', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0', desc: 'Setoran langsung di kelas, rekaman audio, atau video hafalan.' },
+                      quiz: { label: 'Kuis Online CBT', icon: 'lightning-bolt', color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE', desc: 'Pilih jawaban butir kuis di bawah ini untuk penilaian otomatis/manual.' },
+                      kuis: { label: 'Kuis Online CBT', icon: 'lightning-bolt', color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE', desc: 'Pilih jawaban butir kuis di bawah ini untuk penilaian otomatis/manual.' },
+                      esai: { label: 'Tugas Esai', icon: 'text-box-outline', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD', desc: 'Tuliskan esai mendalam sesuai topik instruksi guru.' },
+                      tertulis: { label: 'Tugas Tertulis', icon: 'lead-pencil', color: '#D97706', bg: '#FFFBEB', border: '#FDE68A', desc: 'Ketikkan teks jawaban atau unggah foto lembar tugas.' },
+                      dokumen: { label: 'Unggah Dokumen', icon: 'file-pdf-box', color: '#DC2626', bg: '#FEF2F2', border: '#FECDD3', desc: 'Lampirkan berkas PDF/DOCX atau sematkan link Google Drive/Docs.' },
+                      praktik: { label: 'Tugas Praktik', icon: 'video-outline', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3', desc: 'Unggah foto/video demonstrasi atau sematkan tautan YouTube/Drive.' },
+                      literasi: { label: 'Literasi & Resensi', icon: 'book-outline', color: '#0D9488', bg: '#F0FDFA', border: '#99F6E4', desc: 'Ringkasan bacaan atau ulasan literasi yang ditugaskan.' },
+                      proyek: { label: 'Proyek Kelompok', icon: 'account-group', color: '#4F46E5', bg: '#EEF2FF', border: '#C7D2FE', desc: 'Tugas kolaborasi kelompok, laporan dokumen atau presentasi Canva/Slide.' },
+                    };
+                    const cfg = jenisConfig[jenis] || { label: 'Penugasan Standar', icon: 'clipboard-text-outline', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0', desc: 'Kumpulkan jawaban atau berkas tugas sesuai instruksi guru.' };
 
                     return (
-                      <View key={mIdx} style={styles.groupMemberRow}>
-                        <View style={styles.groupMemberAvatar}>
-                          <Text style={styles.groupMemberAvatarText}>{memberName.charAt(0)}</Text>
+                      <View style={{ backgroundColor: cfg.bg, borderColor: cfg.border, borderWidth: 1.5, borderRadius: 14, padding: 12, marginBottom: 14 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                          <MaterialCommunityIcons name={cfg.icon} size={16} color={cfg.color} />
+                          <Text style={{ fontSize: 12, fontWeight: '800', color: cfg.color }}>{cfg.label}</Text>
                         </View>
-                        <View style={{ flex: 1, marginLeft: 10 }}>
-                          <Text style={styles.groupMemberName}>{memberName}</Text>
-                          {memberNis ? <Text style={styles.groupMemberNis}>NIS: {memberNis}</Text> : null}
+                        <Text style={{ fontSize: 11, color: '#475569', lineHeight: 16 }}>{cfg.desc}</Text>
+                      </View>
+                    );
+                  })()}
+
+                  {/* 2. DYNAMIC SECTION: Tahfizh Mode Selector & Target */}
+                  {selectedAssignment?.jenis_tugas === 'tahfizh' && (
+                    <View style={{ backgroundColor: '#F0FDF4', borderWidth: 1.5, borderColor: '#86EFAC', borderRadius: 14, padding: 12, marginBottom: 14 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                        <MaterialCommunityIcons name="book-open-page-variant" size={18} color="#059669" />
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46' }}>Target Setoran & Metode Pilihan:</Text>
+                      </View>
+
+                      {Boolean(selectedAssignment?.metadata?.surah || selectedAssignment?.metadata?.target_surah) && (
+                        <View style={{ backgroundColor: '#FFFFFF', padding: 8, borderRadius: 10, borderWidth: 1, borderColor: '#BBF7D0', marginBottom: 10 }}>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#065F46' }}>
+                            Surah: {selectedAssignment?.metadata?.surah || selectedAssignment?.metadata?.target_surah}
+                            {selectedAssignment?.metadata?.ayat_awal ? ` (Ayat ${selectedAssignment?.metadata?.ayat_awal} - ${selectedAssignment?.metadata?.ayat_akhir || 'selesai'})` : ''}
+                          </Text>
                         </View>
-                        <View
-                          style={[
-                            styles.groupMemberRoleBadge,
-                            isLeader && { backgroundColor: '#DEF7EC', borderColor: '#31C48D' },
-                          ]}
+                      )}
+
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#047857', marginBottom: 6 }}>
+                        Pilih Cara Menyetorkan:
+                      </Text>
+                      <View style={{ flexDirection: 'row', gap: 6 }}>
+                        {[
+                          { key: 'langsung', label: 'Setoran Langsung', icon: 'account-voice' },
+                          { key: 'audio', label: 'Rekaman Suara', icon: 'microphone' },
+                          { key: 'video', label: 'Video / Tautan', icon: 'video' },
+                        ].map((m) => {
+                          const isSelected = submissionTahfizhMode === m.key;
+                          return (
+                            <TouchableOpacity
+                              key={m.key}
+                              activeOpacity={0.8}
+                              onPress={() => setSubmissionTahfizhMode(m.key as any)}
+                              style={{
+                                flex: 1,
+                                paddingVertical: 8,
+                                paddingHorizontal: 4,
+                                borderRadius: 10,
+                                borderWidth: 1.5,
+                                borderColor: isSelected ? '#059669' : '#CBD5E1',
+                                backgroundColor: isSelected ? '#DCFCE7' : '#FFFFFF',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <MaterialCommunityIcons
+                                name={m.icon as any}
+                                size={15}
+                                color={isSelected ? '#059669' : '#64748B'}
+                                style={{ marginBottom: 2 }}
+                              />
+                              <Text
+                                numberOfLines={1}
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: isSelected ? '800' : '600',
+                                  color: isSelected ? '#047857' : '#475569',
+                                }}
+                              >
+                                {m.label}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                      {submissionTahfizhMode === 'langsung' && (
+                        <Text style={{ fontSize: 10, color: '#047857', fontStyle: 'italic', marginTop: 8 }}>
+                          * Setoran hafalan dilakukan secara tatap muka di depan Guru/Ustadz di kelas. Guru akan menilai kelancaran, tajwid, dan fasahah secara langsung.
+                        </Text>
+                      )}
+                    </View>
+                  )}
+
+                  {/* 3. DYNAMIC SECTION: Proyek Kelompok (Nama Anggota) */}
+                  {selectedAssignment?.jenis_tugas === 'proyek' && (
+                    <View style={{ backgroundColor: '#EEF2FF', borderWidth: 1.5, borderColor: '#C7D2FE', borderRadius: 14, padding: 12, marginBottom: 14 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                        <MaterialCommunityIcons name="account-group" size={16} color="#4F46E5" />
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#3730A3' }}>Nama Anggota Kelompok:</Text>
+                      </View>
+                      <TextInput
+                        value={submissionGroupMembers}
+                        onChangeText={setSubmissionGroupMembers}
+                        placeholder="Contoh: Ahmad Fauzi (Ketua), Budi Santoso, Fitri..."
+                        placeholderTextColor="#94A3B8"
+                        style={{
+                          backgroundColor: '#FFFFFF',
+                          borderWidth: 1,
+                          borderColor: '#C7D2FE',
+                          borderRadius: 10,
+                          padding: 10,
+                          fontSize: 12,
+                          color: '#1E293B',
+                        }}
+                      />
+                    </View>
+                  )}
+
+                  {/* 4. Dropzone Upload Berkas / Foto */}
+                  <Text style={styles.inputLabel}>Unggah Berkas / Dokumen / Foto:</Text>
+                  <View style={styles.dropzoneBox}>
+                    <View style={styles.dropzoneIconCircle}>
+                      <MaterialCommunityIcons name="cloud-upload-outline" size={28} color="#059669" />
+                    </View>
+                    <Text style={styles.dropzoneTitle}>Pilih Berkas atau Foto Tugas</Text>
+                    <Text style={styles.dropzoneSub}>Format PDF, PNG, JPG, DOCX (Maks. 10 MB)</Text>
+
+                    <View style={styles.pickerBtnRow}>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={handlePickDocument}
+                        style={styles.pickerActionBtn}
+                      >
+                        <MaterialCommunityIcons name="file-pdf-box" size={16} color="#0E5C44" />
+                        <Text style={styles.pickerActionBtnText}>Dokumen (PDF)</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={handlePickImage}
+                        style={styles.pickerActionBtn}
+                      >
+                        <MaterialCommunityIcons name="camera-outline" size={16} color="#0E5C44" />
+                        <Text style={styles.pickerActionBtnText}>Foto / Galeri</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {pickedAttachment && (
+                      <View style={styles.selectedAttachmentChip}>
+                        <MaterialCommunityIcons name="paperclip" size={16} color="#18A165" />
+                        <Text numberOfLines={1} style={styles.selectedAttachmentName}>
+                          {pickedAttachment.name}
+                        </Text>
+                        <TouchableOpacity onPress={() => setPickedAttachment(null)} style={styles.removeAttachmentBtn}>
+                          <MaterialCommunityIcons name="close-circle" size={18} color="#EF4444" />
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </View>
+
+                  {/* 5. INPUT TAUTAN FILE, VIDEO, ATAU DOKUMEN (DENGAN EMBED VIEWER IN-APP) */}
+                  <View style={{ marginTop: 12, marginBottom: 14 }}>
+                    <Text style={styles.inputLabel}>Tautan File / Video / Dokumen (Opsional):</Text>
+                    <View style={{ backgroundColor: '#F8FAFC', borderWidth: 1.5, borderColor: '#E2E8F0', borderRadius: 14, padding: 12 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 2, marginBottom: 8 }}>
+                        <MaterialCommunityIcons name="link-variant" size={18} color="#059669" style={{ marginRight: 8 }} />
+                        <TextInput
+                          value={submissionUrlLink}
+                          onChangeText={setSubmissionUrlLink}
+                          placeholder="Tempel tautan (Google Drive, YouTube, Docs, Canva...)"
+                          placeholderTextColor="#94A3B8"
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          style={{ flex: 1, height: 40, fontSize: 12, color: '#1E293B' }}
+                        />
+                        {submissionUrlLink.trim().length > 0 && (
+                          <TouchableOpacity onPress={() => setSubmissionUrlLink('')} style={{ padding: 4 }}>
+                            <MaterialCommunityIcons name="close-circle" size={16} color="#94A3B8" />
+                          </TouchableOpacity>
+                        )}
+                      </View>
+
+                      {submissionUrlLink.trim().length > 0 && (
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => handleOpenEmbedUrl(submissionUrlLink.trim(), 'Pratinjau Tautan Tugas Anda')}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: '#ECFDF5',
+                            borderWidth: 1.5,
+                            borderColor: '#6EE7B7',
+                            borderRadius: 10,
+                            paddingVertical: 8,
+                            paddingHorizontal: 12,
+                            gap: 6,
+                          }}
                         >
-                          <Text
-                            style={[
-                              styles.groupMemberRoleText,
-                              isLeader && { color: '#047857' },
-                            ]}
-                          >
-                            {memberRole}
+                          <MaterialCommunityIcons name="eye-outline" size={16} color="#059669" />
+                          <Text style={{ fontSize: 11, fontWeight: '800', color: '#047857' }}>
+                            Uji Pratinjau Tautan (In-App Embed)
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                      <Text style={{ fontSize: 10, color: '#64748B', marginTop: 6, fontStyle: 'italic' }}>
+                        * Tautan akan ditampilkan di dalam aplikasi tanpa membuka browser luar.
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Lembar Soal CBT jika kuis */}
+                  {parsedQuestions.length > 0 ? (
+                    <View style={{ marginTop: 14, marginBottom: 16 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                        <Text style={[styles.inputLabel, { color: '#7C3AED', fontWeight: '800' }]}>
+                          Lembar Soal Kuis CBT ({parsedQuestions.length} Butir):
+                        </Text>
+                        <View style={{ backgroundColor: '#F5F3FF', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, borderColor: '#DDD6FE' }}>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#7C3AED' }}>
+                            Terjawab: {Object.keys(quizAnswers).length} / {parsedQuestions.length}
                           </Text>
                         </View>
                       </View>
-                    );
-                  });
-                })()}
 
-                <Text style={[styles.inputLabel, { marginTop: 16 }]}>Petunjuk Kerja Kelompok:</Text>
-                <View style={styles.groupInstructionsBox}>
-                  <Text style={styles.groupInstructionsText}>
-                    Diskusikan pembagian materi secara proporsional. Pengumpulan tugas cukup diwakilkan oleh salah satu anggota atau ketua kelompok dengan menyertakan nama seluruh anggota di lembar jawaban.
+                      {parsedQuestions.map((q: any, qIdx: number) => {
+                        const selectedOpt = String(quizAnswers[qIdx] || '').toUpperCase();
+                        const isTf = q.tipe === 'tf' || q.tipe === 'benar_salah';
+                        const isEssay = q.tipe === 'esai' || q.tipe === 'essay';
+                        const isMatching = q.tipe === 'menjodohkan';
+
+                        return (
+                          <View
+                            key={qIdx}
+                            style={{
+                              backgroundColor: '#FAFAF9',
+                              borderWidth: 1,
+                              borderColor: '#E7E5E4',
+                              borderRadius: 14,
+                              padding: 12,
+                              marginBottom: 12,
+                            }}
+                          >
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>
+                                  Soal No. {qIdx + 1}
+                                </Text>
+                                <View style={{
+                                  backgroundColor: isMatching ? '#FEF3C7' : isEssay ? '#E0F2FE' : isTf ? '#F3E8FF' : '#ECFDF5',
+                                  paddingHorizontal: 6,
+                                  paddingVertical: 1.5,
+                                  borderRadius: 5,
+                                }}>
+                                  <Text style={{
+                                    fontSize: 10,
+                                    fontWeight: '800',
+                                    color: isMatching ? '#D97706' : isEssay ? '#0284C7' : isTf ? '#7C3AED' : '#059669',
+                                  }}>
+                                    {isMatching ? 'Menjodohkan' : isEssay ? 'Esai' : isTf ? 'Benar / Salah' : 'Pilihan Ganda'}
+                                  </Text>
+                                </View>
+                              </View>
+                              <Text style={{ fontSize: 10, fontWeight: '700', color: '#059669', backgroundColor: '#ECFDF5', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                                {q.poin || (isEssay ? 25 : isMatching ? 25 : 25)} Poin
+                              </Text>
+                            </View>
+
+                            <Text style={{ fontSize: 13, color: '#1E293B', fontWeight: '600', marginBottom: 10, lineHeight: 18 }}>
+                              {q.pertanyaan || q.soal}
+                            </Text>
+
+                            {/* 1. Benar / Salah */}
+                            {isTf && (
+                              <View style={{ flexDirection: 'row', gap: 8 }}>
+                                {['BENAR', 'SALAH'].map((val) => {
+                                  const isSel = selectedOpt.toUpperCase() === val;
+                                  return (
+                                    <TouchableOpacity
+                                      key={val}
+                                      activeOpacity={0.8}
+                                      onPress={() => setQuizAnswers((prev) => ({ ...prev, [qIdx]: val }))}
+                                      style={{
+                                        flex: 1,
+                                        paddingVertical: 9,
+                                        borderRadius: 10,
+                                        borderWidth: 2,
+                                        borderColor: isSel ? '#7C3AED' : '#E2E8F0',
+                                        backgroundColor: isSel ? '#F5F3FF' : '#FFFFFF',
+                                        alignItems: 'center',
+                                      }}
+                                    >
+                                      <Text style={{ fontSize: 12, fontWeight: '800', color: isSel ? '#7C3AED' : '#475569' }}>
+                                        {val}
+                                      </Text>
+                                    </TouchableOpacity>
+                                  );
+                                })}
+                              </View>
+                            )}
+
+                            {/* 2. Esai / Uraian */}
+                            {isEssay && (
+                              <View>
+                                <TextInput
+                                  value={quizAnswers[qIdx] || ''}
+                                  onChangeText={(text) => setQuizAnswers((prev) => ({ ...prev, [qIdx]: text }))}
+                                  multiline
+                                  numberOfLines={3}
+                                  placeholder="Ketikkan uraian jawaban Anda di sini..."
+                                  placeholderTextColor="#94A3B8"
+                                  style={{
+                                    borderWidth: 1.5,
+                                    borderColor: (quizAnswers[qIdx] || '').trim() ? '#0284C7' : '#CBD5E1',
+                                    backgroundColor: '#FFFFFF',
+                                    borderRadius: 10,
+                                    padding: 10,
+                                    fontSize: 12,
+                                    color: '#1E293B',
+                                    minHeight: 70,
+                                    textAlignVertical: 'top',
+                                  }}
+                                />
+                              </View>
+                            )}
+
+                            {/* 3. Menjodohkan */}
+                            {isMatching && (() => {
+                              const pairs: Array<{ kiri: string; kanan: string }> = q.matchingPairs || (
+                                Array.isArray(q.pasangan) ? q.pasangan : []
+                              );
+                              const leftItems = pairs.map((p) => p.kiri);
+                              const rightOptions = pairs.map((p) => p.kanan);
+                              let userSelections: Record<string, string> = {};
+                              try {
+                                if (quizAnswers[qIdx]) {
+                                  userSelections = typeof quizAnswers[qIdx] === 'object' ? quizAnswers[qIdx] : JSON.parse(quizAnswers[qIdx]);
+                                }
+                              } catch { }
+
+                              return (
+                                <View style={{ gap: 8 }}>
+                                  {leftItems.map((leftVal, lIdx) => {
+                                    const curRight = userSelections[leftVal] || '';
+                                    return (
+                                      <View key={lIdx} style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: curRight ? '#FDE68A' : '#E2E8F0', borderRadius: 10, padding: 8 }}>
+                                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#1E293B', marginBottom: 4 }}>
+                                          {lIdx + 1}. {leftVal}
+                                        </Text>
+                                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+                                          {rightOptions.map((opt, oIdx) => {
+                                            const isChosen = curRight === opt;
+                                            return (
+                                              <TouchableOpacity
+                                                key={oIdx}
+                                                activeOpacity={0.8}
+                                                onPress={() => {
+                                                  const next = { ...userSelections, [leftVal]: isChosen ? '' : opt };
+                                                  setQuizAnswers((prev) => ({ ...prev, [qIdx]: JSON.stringify(next) }));
+                                                }}
+                                                style={{
+                                                  paddingHorizontal: 8,
+                                                  paddingVertical: 4,
+                                                  borderRadius: 6,
+                                                  borderWidth: 1.2,
+                                                  borderColor: isChosen ? '#D97706' : '#E2E8F0',
+                                                  backgroundColor: isChosen ? '#FEF3C7' : '#F8FAFC',
+                                                }}
+                                              >
+                                                <Text style={{ fontSize: 10.5, fontWeight: isChosen ? '800' : '600', color: isChosen ? '#B45309' : '#64748B' }}>
+                                                  {isChosen ? '✓ ' : ''}{opt}
+                                                </Text>
+                                              </TouchableOpacity>
+                                            );
+                                          })}
+                                        </View>
+                                      </View>
+                                    );
+                                  })}
+                                </View>
+                              );
+                            })()}
+
+                            {/* 4. Pilihan Ganda (Default) */}
+                            {!isTf && !isEssay && !isMatching && (
+                              ['a', 'b', 'c', 'd', 'e'].map((letter) => {
+                                const optText = q[`opsi_${letter}`];
+                                if (!optText) return null;
+                                const upper = letter.toUpperCase();
+                                const isSel = selectedOpt.toUpperCase() === upper;
+
+                                return (
+                                  <TouchableOpacity
+                                    key={letter}
+                                    activeOpacity={0.8}
+                                    onPress={() => setQuizAnswers((prev) => ({ ...prev, [qIdx]: upper }))}
+                                    style={{
+                                      flexDirection: 'row',
+                                      alignItems: 'center',
+                                      padding: 8,
+                                      borderRadius: 10,
+                                      borderWidth: 1.5,
+                                      borderColor: isSel ? '#7C3AED' : '#E2E8F0',
+                                      backgroundColor: isSel ? '#F5F3FF' : '#FFFFFF',
+                                      marginBottom: 6,
+                                    }}
+                                  >
+                                    <View
+                                      style={{
+                                        width: 24,
+                                        height: 24,
+                                        borderRadius: 7,
+                                        backgroundColor: isSel ? '#7C3AED' : '#F1F5F9',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        marginRight: 8,
+                                      }}
+                                    >
+                                      <Text style={{ fontSize: 11, fontWeight: '800', color: isSel ? '#FFFFFF' : '#64748B' }}>
+                                        {upper}
+                                      </Text>
+                                    </View>
+                                    <Text style={{ fontSize: 12, color: isSel ? '#5B21B6' : '#334155', fontWeight: isSel ? '700' : '500', flex: 1 }}>
+                                      {optText}
+                                    </Text>
+                                  </TouchableOpacity>
+                                );
+                              })
+                            )}
+                          </View>
+                        );
+                      })}
+                    </View>
+                  ) : (
+                    <>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, marginBottom: 4 }}>
+                        <Text style={styles.inputLabel}>
+                          {selectedAssignment?.jenis_tugas === 'esai' ? 'Lembar Esai Siswa:' : 'Catatan / Jawaban Teks Siswa:'}
+                        </Text>
+                        {selectedAssignment?.jenis_tugas === 'esai' && (
+                          <View style={{ backgroundColor: '#F0F9FF', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: '#BAE6FD' }}>
+                            <Text style={{ fontSize: 10, fontWeight: '700', color: '#0284C7' }}>
+                              {submissionText.trim().split(/\s+/).filter(Boolean).length} Kata
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                      <TextInput
+                        value={submissionText}
+                        onChangeText={setSubmissionText}
+                        multiline
+                        numberOfLines={selectedAssignment?.jenis_tugas === 'esai' ? 8 : 4}
+                        placeholder={selectedAssignment?.jenis_tugas === 'esai' ? 'Tuliskan esai lengkap Anda di sini...' : 'Tuliskan jawaban atau keterangan pengerjaan tugas Anda di sini...'}
+                        placeholderTextColor="#94A3B8"
+                        style={[styles.modalTextInput, selectedAssignment?.jenis_tugas === 'esai' && { minHeight: 140, textAlignVertical: 'top' }]}
+                      />
+                    </>
+                  )}
+
+                  {/* Checkbox Integritas Akademik */}
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setIntegrityChecked((prev) => !prev)}
+                    style={styles.integrityCheckboxRow}
+                  >
+                    <MaterialCommunityIcons
+                      name={integrityChecked ? 'checkbox-marked' : 'checkbox-blank-outline'}
+                      size={22}
+                      color={integrityChecked ? '#059669' : '#94A3B8'}
+                    />
+                    <Text style={styles.integrityCheckboxText}>
+                      Saya menyatakan bahwa tugas ini dikerjakan secara mandiri dan dengan penuh kejujuran akademik.
+                    </Text>
+                  </TouchableOpacity>
+                </ScrollView>
+
+                <View style={styles.modalFooter}>
+                  <TouchableOpacity
+                    onPress={() => setSelectedAssignment(null)}
+                    style={styles.modalCancelBtn}
+                    disabled={submitting}
+                  >
+                    <Text style={styles.modalCancelBtnText}>Batal</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={handlePressSubmit}
+                    style={styles.modalSubmitBtn}
+                    disabled={submitting}
+                  >
+                    {submitting ? (
+                      <ActivityIndicator color="#FFFFFF" size="small" />
+                    ) : (
+                      <>
+                        <MaterialCommunityIcons name="check" size={16} color="#FFFFFF" />
+                        <Text style={styles.modalSubmitBtnText}>Kirim Tugas</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                </View>
+            </View>
+        </View>
+      </Modal>
+
+        {/* ======================================================== */ }
+  {/* MODAL 4: KONFIRMASI PENGUMPULAN (Layar 5)                */ }
+  {/* ======================================================== */ }
+  <Modal
+    visible={confirmModalVisible}
+    transparent
+    animationType="fade"
+    onRequestClose={() => setConfirmModalVisible(false)}
+  >
+    <View style={[styles.modalOverlay, { justifyContent: 'center', paddingHorizontal: 20 }]}>
+      <View style={styles.dialogCard}>
+        <View style={styles.dialogIconCircle}>
+          <MaterialCommunityIcons name="help-circle-outline" size={32} color="#059669" />
+        </View>
+
+        <Text style={styles.dialogTitle}>Konfirmasi Pengumpulan</Text>
+        <Text style={styles.dialogSubtitle}>
+          Apakah Anda yakin ingin mengumpulkan tugas ini sekarang?
+        </Text>
+
+        <View style={styles.dialogSummaryBox}>
+          <Text numberOfLines={1} style={styles.dialogTaskName}>
+            {cleanTaskTitle(selectedAssignment?.judul_tugas || selectedAssignment?.judul || '')}
+          </Text>
+          <Text style={styles.dialogFileStatus}>
+            Berkas: {pickedAttachment ? pickedAttachment.name : submissionText ? 'Jawaban Teks Terisi' : 'Kuis CBT'}
+          </Text>
+        </View>
+
+        <View style={styles.dialogNoticeBox}>
+          <MaterialCommunityIcons name="information" size={15} color="#059669" />
+          <Text style={styles.dialogNoticeText}>
+            Jawaban yang dikumpulkan akan langsung tercatat dan dapat diperiksa oleh guru.
+          </Text>
+        </View>
+
+        <View style={styles.dialogButtonsRow}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setConfirmModalVisible(false)}
+            style={styles.dialogCancelBtn}
+            disabled={submitting}
+          >
+            <Text style={styles.dialogCancelBtnText}>Periksa Lagi</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={handleConfirmSubmitAssignment}
+            style={styles.dialogConfirmBtn}
+            disabled={submitting}
+          >
+            {submitting ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <Text style={styles.dialogConfirmBtnText}>Ya, Kumpulkan</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  </Modal>
+
+  {/* ======================================================== */ }
+  {/* MODAL 5: BERHASIL DIKUMPULKAN (Layar 6)                  */ }
+  {/* ======================================================== */ }
+  <Modal
+    visible={successModalVisible}
+    transparent
+    animationType="fade"
+    onRequestClose={() => setSuccessModalVisible(false)}
+  >
+    <View style={[styles.modalOverlay, { justifyContent: 'center', paddingHorizontal: 20 }]}>
+      <View style={styles.dialogCard}>
+        <View style={[styles.dialogIconCircle, { backgroundColor: '#DEF7EC', borderColor: '#31C48D' }]}>
+          <MaterialCommunityIcons name="check-decagram" size={38} color="#059669" />
+        </View>
+
+        <Text style={styles.dialogTitle}>Alhamdulillah! Berhasil</Text>
+        <Text style={styles.dialogSubtitle}>
+          Tugas ananda telah berhasil dikumpulkan dan tercatat di sistem akademik.
+        </Text>
+
+        {lastSubmittedAssignment && (
+          <View style={styles.dialogSummaryBox}>
+            <Text numberOfLines={1} style={styles.dialogTaskName}>
+              {cleanTaskTitle(lastSubmittedAssignment?.judul_tugas || lastSubmittedAssignment?.judul || '')}
+            </Text>
+            <Text style={styles.dialogFileStatus}>
+              Waktu: {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}, {new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB
+            </Text>
+          </View>
+        )}
+
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => {
+            setSuccessModalVisible(false);
+            setLastSubmittedAssignment(null);
+          }}
+          style={[styles.dialogConfirmBtn, { flex: 0, width: '100%', minHeight: 46, justifyContent: 'center', marginTop: 8 }]}
+        >
+          <Text style={styles.dialogConfirmBtnText}>Tutup & Kembali</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  </Modal>
+
+  {/* ======================================================== */ }
+  {/* MODAL 6: DETAIL KELOMPOK (Layar 10)                     */ }
+  {/* ======================================================== */ }
+  <Modal
+    visible={groupModalVisible}
+    transparent
+    animationType="slide"
+    onRequestClose={() => setGroupModalVisible(false)}
+  >
+    <View style={styles.modalOverlay}>
+      <View style={styles.modalCard}>
+        <View style={styles.modalHeader}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.modalTitle}>Informasi Penugasan Kelompok</Text>
+            <Text style={styles.modalSubtitle}>Kolaborasi tim dan pembagian tugas</Text>
+          </View>
+          <TouchableOpacity onPress={() => setGroupModalVisible(false)} style={styles.modalCloseBtn}>
+            <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView style={styles.modalBody}>
+          <View style={styles.groupBadgeHeaderBox}>
+            <MaterialCommunityIcons name="account-group" size={24} color="#0284C7" />
+            <View style={{ marginLeft: 10, flex: 1 }}>
+              <Text style={styles.groupHeaderName}>
+                {selectedDetailAssignment?.nama_kelompok || selectedDetailAssignment?.group_name || 'Penugasan Kelompok'}
+              </Text>
+              <Text style={styles.groupHeaderSub}>
+                {selectedDetailAssignment?.peran_user || (activeChildName ? `Ananda: ${activeChildName}` : 'Kolaborasi Tim')}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={[styles.inputLabel, { marginTop: 16 }]}>
+            Anggota Kelompok
+            {Array.isArray(selectedDetailAssignment?.anggota_kelompok || selectedDetailAssignment?.group_members || selectedDetailAssignment?.members) && (selectedDetailAssignment?.anggota_kelompok || selectedDetailAssignment?.group_members || selectedDetailAssignment?.members).length > 0
+              ? ` (${(selectedDetailAssignment?.anggota_kelompok || selectedDetailAssignment?.group_members || selectedDetailAssignment?.members).length} Santri):`
+              : ':'}
+          </Text>
+
+          {(() => {
+            const rawMembers = selectedDetailAssignment?.anggota_kelompok || selectedDetailAssignment?.group_members || selectedDetailAssignment?.members;
+            const membersList = Array.isArray(rawMembers) ? rawMembers : [];
+
+            if (membersList.length === 0) {
+              return (
+                <View style={{ paddingVertical: 18, alignItems: 'center', justifyContent: 'center' }}>
+                  <MaterialCommunityIcons name="account-search-outline" size={32} color="#94A3B8" />
+                  <Text style={{ marginTop: 8, fontSize: 13, color: '#64748B', fontWeight: '500' }}>
+                    Daftar anggota kelompok belum tersedia
                   </Text>
                 </View>
-              </ScrollView>
+              );
+            }
 
-              <View style={styles.modalFooter}>
-                <TouchableOpacity
-                  onPress={() => setGroupModalVisible(false)}
-                  style={[styles.modalSubmitBtn, { width: '100%', justifyContent: 'center' }]}
-                >
-                  <Text style={styles.modalSubmitBtnText}>Tutup</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
+            return membersList.map((member: any, mIdx: number) => {
+              const memberName = typeof member === 'string' ? member : (member?.name || member?.nama_lengkap || member?.nama || `Anggota ${mIdx + 1}`);
+              const memberNis = typeof member === 'object' ? (member?.nis || member?.nisn || '') : '';
+              const memberRole = typeof member === 'object' ? (member?.role || member?.peran || (member?.is_leader || member?.isLeader ? 'Ketua Kelompok' : 'Anggota')) : 'Anggota';
+              const isLeader = typeof member === 'object' ? Boolean(member?.is_leader || member?.isLeader || memberRole?.toLowerCase?.().includes('ketua')) : false;
 
-        {/* ======================================================== */}
-        {/* MODAL 7: DISKUSI TUGAS (Layar 11)                        */}
-        {/* ======================================================== */}
-        <Modal
-          visible={discussionModalVisible}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setDiscussionModalVisible(false)}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalCard, { maxHeight: '90%' }]}>
-              <View style={styles.modalHeader}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.modalTitle}>Ruang Diskusi Tugas</Text>
-                  <Text style={styles.modalSubtitle}>Tanya jawab seputar materi penugasan</Text>
-                </View>
-                <TouchableOpacity onPress={() => setDiscussionModalVisible(false)} style={styles.modalCloseBtn}>
-                  <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-                </TouchableOpacity>
-              </View>
-
-              <ScrollView style={[styles.modalBody, { maxHeight: 380 }]}>
-                {discussionMessages.length === 0 ? (
-                  <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 36, paddingHorizontal: 16 }}>
-                    <MaterialCommunityIcons name="forum-outline" size={44} color="#CBD5E1" />
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#64748B', marginTop: 10 }}>Belum Ada Diskusi</Text>
-                    <Text style={{ fontSize: 12, color: '#94A3B8', textAlign: 'center', marginTop: 4, lineHeight: 18 }}>
-                      Tuliskan pertanyaan atau tanggapan pertama seputar tugas ini pada kolom di bawah.
+              return (
+                <View key={mIdx} style={styles.groupMemberRow}>
+                  <View style={styles.groupMemberAvatar}>
+                    <Text style={styles.groupMemberAvatarText}>{memberName.charAt(0)}</Text>
+                  </View>
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <Text style={styles.groupMemberName}>{memberName}</Text>
+                    {memberNis ? <Text style={styles.groupMemberNis}>NIS: {memberNis}</Text> : null}
+                  </View>
+                  <View
+                    style={[
+                      styles.groupMemberRoleBadge,
+                      isLeader && { backgroundColor: '#DEF7EC', borderColor: '#31C48D' },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.groupMemberRoleText,
+                        isLeader && { color: '#047857' },
+                      ]}
+                    >
+                      {memberRole}
                     </Text>
                   </View>
-                ) : (
-                  discussionMessages.map((msg) => {
-                    const isSiswa = msg.role === 'siswa';
-                    return (
-                      <View
-                        key={msg.id}
-                        style={[
-                          styles.chatMessageRow,
-                          isSiswa ? { justifyContent: 'flex-end' } : { justifyContent: 'flex-start' },
-                        ]}
-                      >
-                        <View
-                          style={[
-                            styles.chatBubble,
-                            isSiswa ? styles.chatBubbleSiswa : styles.chatBubbleGuru,
-                          ]}
-                        >
-                          <Text style={[styles.chatSenderName, isSiswa && { color: '#047857' }]}>
-                            {msg.sender}
-                          </Text>
-                          <Text style={styles.chatMessageText}>{msg.text}</Text>
-                          <Text style={styles.chatMessageTime}>{msg.time}</Text>
-                        </View>
-                      </View>
-                    );
-                  })
-                )}
-              </ScrollView>
+                </View>
+              );
+            });
+          })()}
 
-              <View style={styles.chatInputBarRow}>
-                <TextInput
-                  value={discussionInput}
-                  onChangeText={setDiscussionInput}
-                  placeholder="Tulis pertanyaan seputar tugas ini..."
-                  placeholderTextColor="#94A3B8"
-                  style={styles.chatInputField}
-                />
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    if (!discussionInput.trim()) return;
-                    setDiscussionMessages((prev) => [
-                      ...prev,
-                      {
-                        id: `msg-${Date.now()}`,
-                        sender: activeChildName ? `Ananda ${activeChildName}` : 'Siswa',
-                        role: 'siswa',
-                        text: discussionInput.trim(),
-                        time: 'Baru saja',
-                      },
-                    ]);
-                    setDiscussionInput('');
-                  }}
-                  style={styles.chatSendBtn}
-                >
-                  <MaterialCommunityIcons name="send" size={18} color="#FFFFFF" />
-                </TouchableOpacity>
-              </View>
-            </View>
+          <Text style={[styles.inputLabel, { marginTop: 16 }]}>Petunjuk Kerja Kelompok:</Text>
+          <View style={styles.groupInstructionsBox}>
+            <Text style={styles.groupInstructionsText}>
+              Diskusikan pembagian materi secara proporsional. Pengumpulan tugas cukup diwakilkan oleh salah satu anggota atau ketua kelompok dengan menyertakan nama seluruh anggota di lembar jawaban.
+            </Text>
           </View>
-        </Modal>
+        </ScrollView>
 
-        {/* MODAL KARTU PELAJAR SISWA */}
+        <View style={styles.modalFooter}>
+          <TouchableOpacity
+            onPress={() => setGroupModalVisible(false)}
+            style={[styles.modalSubmitBtn, { width: '100%', justifyContent: 'center' }]}
+          >
+            <Text style={styles.modalSubmitBtnText}>Tutup</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  </Modal>
+
+  {/* ======================================================== */ }
+  {/* MODAL 7: DISKUSI TUGAS (Layar 11)                        */ }
+  {/* ======================================================== */ }
+  <Modal
+    visible={discussionModalVisible}
+    transparent
+    animationType="slide"
+    onRequestClose={() => setDiscussionModalVisible(false)}
+  >
+    <View style={styles.modalOverlay}>
+      <View style={[styles.modalCard, { maxHeight: '90%' }]}>
+        <View style={styles.modalHeader}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.modalTitle}>Ruang Diskusi Tugas</Text>
+            <Text style={styles.modalSubtitle}>Tanya jawab seputar materi penugasan</Text>
+          </View>
+          <TouchableOpacity onPress={() => setDiscussionModalVisible(false)} style={styles.modalCloseBtn}>
+            <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView style={[styles.modalBody, { maxHeight: 380 }]}>
+          {discussionMessages.length === 0 ? (
+            <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 36, paddingHorizontal: 16 }}>
+              <MaterialCommunityIcons name="forum-outline" size={44} color="#CBD5E1" />
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#64748B', marginTop: 10 }}>Belum Ada Diskusi</Text>
+              <Text style={{ fontSize: 12, color: '#94A3B8', textAlign: 'center', marginTop: 4, lineHeight: 18 }}>
+                Tuliskan pertanyaan atau tanggapan pertama seputar tugas ini pada kolom di bawah.
+              </Text>
+            </View>
+          ) : (
+            discussionMessages.map((msg) => {
+              const isSiswa = msg.role === 'siswa';
+              return (
+                <View
+                  key={msg.id}
+                  style={[
+                    styles.chatMessageRow,
+                    isSiswa ? { justifyContent: 'flex-end' } : { justifyContent: 'flex-start' },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.chatBubble,
+                      isSiswa ? styles.chatBubbleSiswa : styles.chatBubbleGuru,
+                    ]}
+                  >
+                    <Text style={[styles.chatSenderName, isSiswa && { color: '#047857' }]}>
+                      {msg.sender}
+                    </Text>
+                    <Text style={styles.chatMessageText}>{msg.text}</Text>
+                    <Text style={styles.chatMessageTime}>{msg.time}</Text>
+                  </View>
+                </View>
+              );
+            })
+          )}
+        </ScrollView>
+
+        <View style={styles.chatInputBarRow}>
+          <TextInput
+            value={discussionInput}
+            onChangeText={setDiscussionInput}
+            placeholder="Tulis pertanyaan seputar tugas ini..."
+            placeholderTextColor="#94A3B8"
+            style={styles.chatInputField}
+          />
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => {
+              if (!discussionInput.trim()) return;
+              setDiscussionMessages((prev) => [
+                ...prev,
+                {
+                  id: `msg-${Date.now()}`,
+                  sender: activeChildName ? `Ananda ${activeChildName}` : 'Siswa',
+                  role: 'siswa',
+                  text: discussionInput.trim(),
+                  time: 'Baru saja',
+                },
+              ]);
+              setDiscussionInput('');
+            }}
+            style={styles.chatSendBtn}
+          >
+            <MaterialCommunityIcons name="send" size={18} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  </Modal>
+
+  {/* MODAL KARTU PELAJAR SISWA */ }
         <StudentIdCardModal
           visible={Boolean(selectedIdCardStudent)}
           student={selectedIdCardStudent}
@@ -3696,54 +3693,56 @@ export default function AssignmentScreen({ route, navigation }: any) {
           onClose={() => setSelectedQrStudent(null)}
         />
 
-        {/* MODAL MENU SISWA LENGKAP */}
-        <StudentMenuModal
-          visible={Boolean(selectedMenuStudent)}
-          student={selectedMenuStudent}
-          onClose={() => setSelectedMenuStudent(null)}
-          navigation={navigation}
-        />
+  {/* MODAL MENU SISWA LENGKAP */ }
+  <StudentMenuModal
+    visible={Boolean(selectedMenuStudent)}
+    student={selectedMenuStudent}
+    onClose={() => setSelectedMenuStudent(null)}
+    navigation={navigation}
+  />
 
-        {/* MODAL LAPORAN PERKEMBANGAN PEKANAN */}
-        <StudentWeeklyReportModal
-          visible={Boolean(selectedWeeklyStudent)}
-          student={selectedWeeklyStudent}
-          onClose={() => setSelectedWeeklyStudent(null)}
-        />
+  {/* MODAL LAPORAN PERKEMBANGAN PEKANAN */ }
+  <StudentWeeklyReportModal
+    visible={Boolean(selectedWeeklyStudent)}
+    student={selectedWeeklyStudent}
+    onClose={() => setSelectedWeeklyStudent(null)}
+  />
 
-        {feedbackModal && (
-          <AppFeedbackModal
-            visible={feedbackModal.visible}
-            type={feedbackModal.type || 'info'}
-            title={feedbackModal.title}
-            message={feedbackModal.message}
-            onClose={() => setFeedbackModal(null)}
-          />
-        )}
+  {
+    feedbackModal && (
+      <AppFeedbackModal
+        visible={feedbackModal.visible}
+        type={feedbackModal.type || 'info'}
+        title={feedbackModal.title}
+        message={feedbackModal.message}
+        onClose={() => setFeedbackModal(null)}
+      />
+    )
+  }
 
-        {/* IN-APP EMBED VIEWER MODAL (TIDAK KELUAR DARI APLIKASI) */}
-        <InAppEmbedModal
-          visible={embedModalVisible}
-          url={embedTargetUrl}
-          title={embedTargetTitle}
-          onClose={() => setEmbedModalVisible(false)}
-        />
+  {/* IN-APP EMBED VIEWER MODAL (TIDAK KELUAR DARI APLIKASI) */ }
+  <InAppEmbedModal
+    visible={embedModalVisible}
+    url={embedTargetUrl}
+    title={embedTargetTitle}
+    onClose={() => setEmbedModalVisible(false)}
+  />
 
-        {/* ── MODAL PILIH ANANDA (JIKA LEBIH DARI 1 ANAK) ── */}
-        <ChildSelectorModal
-          visible={showChildSelectorModal}
-          onClose={() => setShowChildSelectorModal(false)}
-          childrenList={children}
-          selectedChildId={selectedChildId}
-          routeName="Tugas"
-          navigation={navigation}
-          onSelectChild={(cId, idx) => {
-            setSelectedChildId(cId);
-            useActiveChildStore.getState().setActiveChildId(cId);
-            setActiveChildIndex(idx);
-          }}
-        />
-      </View>
+  {/* ── MODAL PILIH ANANDA (JIKA LEBIH DARI 1 ANAK) ── */ }
+  <ChildSelectorModal
+    visible={showChildSelectorModal}
+    onClose={() => setShowChildSelectorModal(false)}
+    childrenList={children}
+    selectedChildId={selectedChildId}
+    routeName="Tugas"
+    navigation={navigation}
+    onSelectChild={(cId, idx) => {
+      setSelectedChildId(cId);
+      useActiveChildStore.getState().setActiveChildId(cId);
+      setActiveChildIndex(idx);
+    }}
+  />
+      </View >
   );
 }
 

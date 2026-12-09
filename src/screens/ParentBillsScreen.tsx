@@ -4,7 +4,6 @@ import {
   Animated,
   Dimensions,
   Image,
-  Modal,
   Platform,
   RefreshControl,
   ScrollView,
@@ -16,6 +15,7 @@ import {
   Share,
   Linking,
 } from 'react-native';
+import { KeyboardSafeModal as Modal } from '../components/KeyboardSafeModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

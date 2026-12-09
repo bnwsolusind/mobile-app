@@ -8,13 +8,13 @@ import {
   TextInput,
   ActivityIndicator,
   RefreshControl,
-  Modal,
   ScrollView,
   Platform,
   Dimensions,
   Share,
   Image,
 } from 'react-native';
+import { KeyboardSafeModal as Modal } from '../components/KeyboardSafeModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -192,7 +192,7 @@ export default function QuranScreen({ navigation }: any) {
 
   const handleShareAyah = async (ayahNumber: number, arabText: string, indoText: string) => {
     try {
-      const message = `QS. ${selectedSurah?.nama_latin} : ${ayahNumber}\n\n${arabText}\n\nArtinya:\n"${indoText}"\n\n— SIMSIT Mobile (Al-Qur'an Digital)`;
+      const message = `QS. ${selectedSurah?.nama_latin} : ${ayahNumber}\n\n${arabText}\n\nArtinya:\n"${indoText}"\n\n— DARELIMANEDU Mobile (Al-Qur'an Digital)`;
       await Share.share({
         title: `QS. ${selectedSurah?.nama_latin} : ${ayahNumber}`,
         message,
