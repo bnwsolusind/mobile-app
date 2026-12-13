@@ -3255,7 +3255,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
             styles.cleanMainScrollContent,
             { paddingBottom: Math.max(bottomInset + 72, 94) }
           ]}
-          stickyHeaderIndices={!isStaff ? [1] : undefined}
+          stickyHeaderIndices={!isStaff && !isPerizinanMode ? [1] : undefined}
           onScroll={handleMainScroll}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
