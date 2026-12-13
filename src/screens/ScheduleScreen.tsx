@@ -305,11 +305,6 @@ const getAttendanceMeta = (att?: any) => {
 };
 
 export default function ScheduleScreen({ route, navigation }: any) {
-  const insets = useSafeAreaInsets();
-  const topInset = Math.max(insets.top, Platform.OS === 'android' ? 24 : 16);
-  const bottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 24 : 16);
-  const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
-
   const user = useAuthStore((state) => state.user);
   const isParent = isParentRole(user?.roles || []);
   const isTeacher = isTeacherRole(user?.roles || []);
@@ -333,6 +328,19 @@ export default function ScheduleScreen({ route, navigation }: any) {
       return <TeacherScheduleWorkspace navigation={navigation} user={user} route={route} />;
     }
   }
+
+  return <StudentScheduleScreenContent route={route} navigation={navigation} />;
+}
+
+function StudentScheduleScreenContent({ route, navigation }: any) {
+  const insets = useSafeAreaInsets();
+  const topInset = Math.max(insets.top, Platform.OS === 'android' ? 24 : 16);
+  const bottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 24 : 16);
+  const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
+
+  const user = useAuthStore((state) => state.user);
+  const isParent = isParentRole(user?.roles || []);
+  const isTeacher = isTeacherRole(user?.roles || []);
 
   const [children, setChildren] = useState<Child[]>(() => {
     const storeChildren = useActiveChildStore.getState().children;
