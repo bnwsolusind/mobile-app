@@ -321,9 +321,6 @@ export default function AbsensiScreen({ route, navigation }: any) {
   const [previewAttachmentTitle, setPreviewAttachmentTitle] = useState<string>('Lampiran Surat');
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState<boolean>(false);
 
-  // Judul mengikuti tab route (Presensi vs Perizinan Santri)
-  const pageTitle = isPerizinanMode || routeTab === 'permissions' ? 'Perizinan Santri' : 'Presensi';
-
   const [selectedIdCardStudent, setSelectedIdCardStudent] = useState<any>(null);
   const [selectedQrStudent, setSelectedQrStudent] = useState<any>(null);
   const [selectedMenuStudent, setSelectedMenuStudent] = useState<any>(null);
@@ -583,6 +580,17 @@ export default function AbsensiScreen({ route, navigation }: any) {
       (headerStudent?.class_name && /asrama|ponpes|boarding/i.test(headerStudent.class_name))
     );
   }, [headerStudent, gateToday]);
+
+  useEffect(() => {
+    if (!isStaff && !isBoardingStudent && activeTab === 'boarding') {
+      setActiveTab(isPerizinanMode ? 'permissions' : 'all');
+    }
+  }, [isStaff, isBoardingStudent, activeTab, isPerizinanMode]);
+
+  // Judul mengikuti tab route & jenis unit (Presensi vs Perizinan Santri / Izin & Sakit)
+  const pageTitle = isPerizinanMode || routeTab === 'permissions'
+    ? (isBoardingStudent ? 'Perizinan Santri' : 'Izin & Sakit')
+    : 'Presensi';
 
   const heroSubtitleFallback = useMemo(() => {
     const now = new Date();
@@ -3360,17 +3368,26 @@ export default function AbsensiScreen({ route, navigation }: any) {
           )}
 
           {/* ══════════════════════════════════════════════════════════════
-              SECTION 2: RINGKASAN & STATISTIK (PRESENSI vs PERIZINAN SANTRI)
-             ══════════════════════════════════════════════════════════════ */}
+          SECTION 2: RINGKASAN & STATISTIK (PRESENSI vs PERIZINAN SANTRI)
+         ══════════════════════════════════════════════════════════════ */}
           {!isStaff && isPerizinanMode && (() => {
-            const approvedPermCount = permissionsHistory.filter((p: any) => {
+            const sickPerms = permissionsHistory.filter((p: any) =>
+              String(p?.type || '').toLowerCase().includes('sakit')
+            );
+            const nonSickPerms = permissionsHistory.filter((p: any) =>
+              !String(p?.type || '').toLowerCase().includes('sakit')
+            );
+            const countApproved = (arr: any[]) => arr.filter((p: any) => {
               const st = String(p?.status || '').toLowerCase();
               return st === 'approved' || st === 'disetujui';
             }).length;
-            const pendingPermCountLocal = permissionsHistory.filter((p: any) => {
+            const countPending = (arr: any[]) => arr.filter((p: any) => {
               const st = String(p?.status || '').toLowerCase();
               return st === 'pending' || st === 'diajukan';
             }).length;
+
+            const approvedPermCount = countApproved(permissionsHistory);
+            const pendingPermCountLocal = countPending(permissionsHistory);
             const activeOutCount = dormitoryPermits.filter((bp: any) => {
               const st = String(bp?.status || '').toLowerCase();
               return (st === 'keluar' || st === 'disetujui' || bp?.presence_status === 'di_luar' || bp?.presence_status === 'berobat') && !bp?.actual_return_at && st !== 'kembali' && st !== 'returned';
@@ -3379,7 +3396,9 @@ export default function AbsensiScreen({ route, navigation }: any) {
               const st = String(bp?.status || '').toLowerCase();
               return st === 'kembali' || st === 'returned' || Boolean(bp?.actual_return_at);
             }).length;
-            const totalAllPerms = permissionsHistory.length + dormitoryPermits.length;
+            const totalAllPerms = isBoardingStudent
+              ? permissionsHistory.length + dormitoryPermits.length
+              : permissionsHistory.length;
 
             return (
               <View style={[styles.bankSoalGroupCard, { marginTop: 6 }]}>
@@ -3395,12 +3414,16 @@ export default function AbsensiScreen({ route, navigation }: any) {
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text numberOfLines={1} style={styles.bankSoalGroupTitleWhite}>
-                        Ringkasan Perizinan Santri
+                        {isBoardingStudent ? 'Ringkasan Perizinan Santri' : 'Ringkasan Izin & Sakit'}
                       </Text>
                       <Text numberOfLines={1} style={styles.bankSoalGroupSubWhite}>
-                        {isParent && activeStudentName
-                          ? `Izin sekolah & izin asrama ${activeStudentName}`
-                          : 'Riwayat izin sekolah & izin keluar asrama'}
+                        {isBoardingStudent
+                          ? (isParent && activeStudentName
+                              ? `Izin kelas & izin asrama ${activeStudentName}`
+                              : 'Riwayat izin kelas & izin keluar asrama')
+                          : (isParent && activeStudentName
+                              ? `Pengajuan izin & sakit kelas ${activeStudentName}`
+                              : 'Riwayat pengajuan izin & sakit kelas')}
                       </Text>
                     </View>
                   </View>
@@ -3410,53 +3433,103 @@ export default function AbsensiScreen({ route, navigation }: any) {
                   </View>
                 </LinearGradient>
 
-                <View style={styles.kpiRowModern}>
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setActiveTab('permissions')}
-                    style={[
-                      styles.kpiCardModern,
-                      {
-                        borderColor: activeTab === 'permissions' ? '#D97706' : '#FED7AA',
-                        backgroundColor: activeTab === 'permissions' ? '#FEF3C7' : '#FFF7ED',
-                      },
-                    ]}
-                  >
-                    <View style={[styles.kpiIconWrap, { backgroundColor: '#FED7AA' }]}>
-                      <MaterialCommunityIcons name="file-document-outline" size={20} color="#C2410C" />
-                    </View>
-                    <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin & Sakit</Text>
-                      <Text style={[styles.kpiValueModern, { color: '#C2410C' }]}>{permissionsHistory.length}</Text>
-                      <Text numberOfLines={1} style={styles.kpiSubModern}>
-                        {approvedPermCount} Disetujui · {pendingPermCountLocal} Menunggu
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
+                {isBoardingStudent ? (
+                  <View style={styles.kpiRowModern}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setActiveTab('permissions')}
+                      style={[
+                        styles.kpiCardModern,
+                        {
+                          borderColor: activeTab === 'permissions' ? '#D97706' : '#FED7AA',
+                          backgroundColor: activeTab === 'permissions' ? '#FEF3C7' : '#FFF7ED',
+                        },
+                      ]}
+                    >
+                      <View style={[styles.kpiIconWrap, { backgroundColor: '#FED7AA' }]}>
+                        <MaterialCommunityIcons name="file-document-outline" size={20} color="#C2410C" />
+                      </View>
+                      <View style={{ flex: 1, marginLeft: 10 }}>
+                        <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin Kelas</Text>
+                        <Text style={[styles.kpiValueModern, { color: '#C2410C' }]}>{permissionsHistory.length}</Text>
+                        <Text numberOfLines={1} style={styles.kpiSubModern}>
+                          {approvedPermCount} Disetujui · {pendingPermCountLocal} Menunggu
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
 
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setActiveTab('boarding')}
-                    style={[
-                      styles.kpiCardModern,
-                      {
-                        borderColor: activeTab === 'boarding' ? '#0D9488' : '#99F6E4',
-                        backgroundColor: activeTab === 'boarding' ? '#CCFBF1' : '#F0FDFA',
-                      },
-                    ]}
-                  >
-                    <View style={[styles.kpiIconWrap, { backgroundColor: '#99F6E4' }]}>
-                      <MaterialCommunityIcons name="home-city-outline" size={20} color="#0F766E" />
-                    </View>
-                    <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin Asrama</Text>
-                      <Text style={[styles.kpiValueModern, { color: '#0F766E' }]}>{dormitoryPermits.length}</Text>
-                      <Text numberOfLines={1} style={styles.kpiSubModern}>
-                        {activeOutCount} Aktif · {returnedBoardingCount} Kembali
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                </View>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setActiveTab('boarding')}
+                      style={[
+                        styles.kpiCardModern,
+                        {
+                          borderColor: activeTab === 'boarding' ? '#0D9488' : '#99F6E4',
+                          backgroundColor: activeTab === 'boarding' ? '#CCFBF1' : '#F0FDFA',
+                        },
+                      ]}
+                    >
+                      <View style={[styles.kpiIconWrap, { backgroundColor: '#99F6E4' }]}>
+                        <MaterialCommunityIcons name="home-city-outline" size={20} color="#0F766E" />
+                      </View>
+                      <View style={{ flex: 1, marginLeft: 10 }}>
+                        <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin Asrama</Text>
+                        <Text style={[styles.kpiValueModern, { color: '#0F766E' }]}>{dormitoryPermits.length}</Text>
+                        <Text numberOfLines={1} style={styles.kpiSubModern}>
+                          {activeOutCount} Aktif · {returnedBoardingCount} Kembali
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <View style={styles.kpiRowModern}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setStudentStatusFilter(studentStatusFilter === 'izin' ? 'all' : 'izin')}
+                      style={[
+                        styles.kpiCardModern,
+                        {
+                          borderColor: studentStatusFilter === 'izin' ? '#D97706' : '#FED7AA',
+                          backgroundColor: studentStatusFilter === 'izin' ? '#FEF3C7' : '#FFF7ED',
+                        },
+                      ]}
+                    >
+                      <View style={[styles.kpiIconWrap, { backgroundColor: '#FED7AA' }]}>
+                        <MaterialCommunityIcons name="file-document-outline" size={20} color="#C2410C" />
+                      </View>
+                      <View style={{ flex: 1, marginLeft: 10 }}>
+                        <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin Kelas</Text>
+                        <Text style={[styles.kpiValueModern, { color: '#C2410C' }]}>{nonSickPerms.length}</Text>
+                        <Text numberOfLines={1} style={styles.kpiSubModern}>
+                          {countApproved(nonSickPerms)} Disetujui · {countPending(nonSickPerms)} Menunggu
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setStudentStatusFilter(studentStatusFilter === 'sakit' ? 'all' : 'sakit')}
+                      style={[
+                        styles.kpiCardModern,
+                        {
+                          borderColor: studentStatusFilter === 'sakit' ? '#7C3AED' : '#DDD6FE',
+                          backgroundColor: studentStatusFilter === 'sakit' ? '#EDE9FE' : '#F5F3FF',
+                        },
+                      ]}
+                    >
+                      <View style={[styles.kpiIconWrap, { backgroundColor: '#DDD6FE' }]}>
+                        <MaterialCommunityIcons name="medical-bag" size={20} color="#6D28D9" />
+                      </View>
+                      <View style={{ flex: 1, marginLeft: 10 }}>
+                        <Text numberOfLines={1} style={styles.kpiLabelModern}>Sakit</Text>
+                        <Text style={[styles.kpiValueModern, { color: '#6D28D9' }]}>{sickPerms.length}</Text>
+                        <Text numberOfLines={1} style={styles.kpiSubModern}>
+                          {countApproved(sickPerms)} Disetujui · {countPending(sickPerms)} Menunggu
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
             );
           })()}
@@ -4507,7 +4580,11 @@ export default function AbsensiScreen({ route, navigation }: any) {
                   >
                     <MaterialCommunityIcons name="magnify" size={17} color="#64748B" />
                     <TextInput
-                      placeholder={isPerizinanMode ? 'Cari alasan, tujuan, status...' : 'Cari mapel, tanggal, status...'}
+                      placeholder={
+                        isPerizinanMode
+                          ? (isBoardingStudent ? 'Cari alasan, tujuan keluar, status...' : 'Cari alasan izin, sakit, status...')
+                          : 'Cari mapel, tanggal, status...'
+                      }
                       placeholderTextColor="#94A3B8"
                       value={searchQuery}
                       onChangeText={setSearchQuery}
@@ -4599,7 +4676,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
                 </View>
 
                 {/* 3. Segmented Kategori Kompak (1 Baris Proporsional) */}
-                {isPerizinanMode ? (
+                {isPerizinanMode && isBoardingStudent ? (
                   <View
                     style={{
                       flexDirection: 'row',
@@ -4674,6 +4751,59 @@ export default function AbsensiScreen({ route, navigation }: any) {
                       </Text>
                     </TouchableOpacity>
                   </View>
+                ) : isPerizinanMode ? (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      backgroundColor: '#F1F5F9',
+                      borderRadius: 11,
+                      padding: 3,
+                      gap: 3,
+                      marginBottom: 10,
+                    }}
+                  >
+                    {(() => {
+                      const sickCnt = permissionsHistory.filter((p: any) => String(p?.type || '').toLowerCase().includes('sakit')).length;
+                      const izinCnt = permissionsHistory.length - sickCnt;
+                      return [
+                        { key: 'all', label: `Semua (${permissionsHistory.length})` },
+                        { key: 'izin', label: `Izin Kelas (${izinCnt})` },
+                        { key: 'sakit', label: `Sakit (${sickCnt})` },
+                      ];
+                    })().map((tabItem) => {
+                      const isTabActive = studentStatusFilter === tabItem.key;
+                      return (
+                        <TouchableOpacity
+                          key={tabItem.key}
+                          activeOpacity={0.85}
+                          onPress={() => setStudentStatusFilter(tabItem.key as any)}
+                          style={{
+                            flex: 1,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            paddingVertical: 7,
+                            paddingHorizontal: 4,
+                            borderRadius: 9,
+                            backgroundColor: isTabActive ? '#FFFFFF' : 'transparent',
+                            ...(isTabActive ? { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 } : {}),
+                          }}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.8}
+                            style={{
+                              fontSize: 11.5,
+                              fontWeight: isTabActive ? '700' : '600',
+                              color: isTabActive ? '#047857' : '#64748B',
+                            }}
+                          >
+                            {tabItem.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
                 ) : (
                   <View
                     style={{
@@ -4686,10 +4816,10 @@ export default function AbsensiScreen({ route, navigation }: any) {
                     }}
                   >
                     {[
-                      { key: 'all', label: `Semua (${attendanceLogs.length + permissionsHistory.length + dormitoryPermits.length})` },
+                      { key: 'all', label: `Semua (${attendanceLogs.length + permissionsHistory.length + (isBoardingStudent ? dormitoryPermits.length : 0)})` },
                       { key: 'attendance', label: `Kelas (${attendanceLogs.length})` },
                       { key: 'permissions', label: `Izin (${permissionsHistory.length})` },
-                      ...(dormitoryPermits.length > 0 ? [{ key: 'boarding', label: `Asrama (${dormitoryPermits.length})` }] : []),
+                      ...(isBoardingStudent && dormitoryPermits.length > 0 ? [{ key: 'boarding', label: `Asrama (${dormitoryPermits.length})` }] : []),
                     ].map((tabItem) => {
                       const isTabActive = activeTab === tabItem.key;
                       return (
