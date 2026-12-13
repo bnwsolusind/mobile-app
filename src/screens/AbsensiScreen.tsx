@@ -1609,7 +1609,8 @@ export default function AbsensiScreen({ route, navigation }: any) {
         const k = String(it.statusKey || '').toLowerCase();
         const titleLower = String(it.title || '').toLowerCase();
         const rawType = String((it.raw as any)?.type || '').toLowerCase();
-        if (studentStatusFilter === 'hadir') return k.includes('hadir') || k.includes('present') || k.includes('approved') || k.includes('disetujui');
+        // Pengajuan izin/sakit yang disetujui BUKAN kehadiran — jangan masuk filter "Hadir"
+        if (studentStatusFilter === 'hadir') return it.category !== 'permission' && (k.includes('hadir') || k.includes('present'));
         if (studentStatusFilter === 'izin') {
           return (k.includes('izin') && !k.includes('sakit')) ||
                  (it.category === 'permission' && (rawType.includes('izin') || (!rawType.includes('sakit') && !titleLower.includes('sakit'))));
@@ -1681,6 +1682,12 @@ export default function AbsensiScreen({ route, navigation }: any) {
         filteredList = filteredList.filter((it) => {
           if (!it.date) return false;
           const itDate = String(it.date).slice(0, 10);
+          if (it.category === 'permission') {
+            // Tampilkan izin bila rentang tanggal izinnya beririsan dengan 7 hari terakhir
+            const startDate = String((it.raw as any)?.start_date || itDate).slice(0, 10);
+            const endDate = String((it.raw as any)?.end_date || startDate).slice(0, 10);
+            return (startDate <= todayDateStr && endDate >= weekAgoStr) || (itDate >= weekAgoStr && itDate <= todayDateStr);
+          }
           return itDate >= weekAgoStr && itDate <= todayDateStr;
         });
       } else if (selectedPeriod === 'monthly') {
@@ -1688,6 +1695,11 @@ export default function AbsensiScreen({ route, navigation }: any) {
         filteredList = filteredList.filter((it) => {
           if (!it.date) return false;
           const itDate = String(it.date).slice(0, 7);
+          if (it.category === 'permission') {
+            const startMonth = String((it.raw as any)?.start_date || it.date).slice(0, 7);
+            const endMonth = String((it.raw as any)?.end_date || (it.raw as any)?.start_date || it.date).slice(0, 7);
+            return (startMonth <= thisMonthStr && endMonth >= thisMonthStr) || itDate === thisMonthStr;
+          }
           return itDate === thisMonthStr;
         });
       }
