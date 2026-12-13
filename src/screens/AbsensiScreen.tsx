@@ -4181,7 +4181,6 @@ export default function AbsensiScreen({ route, navigation }: any) {
                       const isMedicalExit = activeBoardingPermit?.permit_type === 'sakit_berobat' || activeBoardingPermit?.presence_status === 'berobat';
                       const isStaffSupervisedExit =
                         activeBoardingPermit?.permit_type === 'kegiatan_luar' ||
-                        Boolean(activeBoardingPermit?.pic_employee_id) ||
                         Boolean(activeBoardingPermit?.medical_escort_name);
                       const isWithParentCustody = isOutOfBoarding && !isStaffSupervisedExit;
                       const isOverdueReturn = activeBoardingPermit?.deadline_status === 'overdue';
