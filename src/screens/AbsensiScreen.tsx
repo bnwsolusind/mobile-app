@@ -389,6 +389,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
   const [permCalendarTarget, setPermCalendarTarget] = useState<'start' | 'end' | null>(null);
   const [permCalMonth, setPermCalMonth] = useState<Date>(() => new Date());
   const [permReason, setPermReason] = useState<string>('');
+  const [permAttachment, setPermAttachment] = useState<{ uri: string; name: string; type: string } | null>(null);
   const [permSubmitting, setPermSubmitting] = useState<boolean>(false);
 
   const isUserDraggingRef = useRef<boolean>(false);
@@ -2659,10 +2660,12 @@ export default function AbsensiScreen({ route, navigation }: any) {
         end_date: permEndDate,
         reason: permReason.trim(),
         child_id: selectedChildId,
+        attachment: permAttachment,
       };
       await mobileApiService.submitPortalPermission(payload);
       setIsPermissionModalOpen(false);
       setPermReason('');
+      setPermAttachment(null);
       void loadAttendanceData();
       setFeedbackModal({
         visible: true,
@@ -2682,8 +2685,8 @@ export default function AbsensiScreen({ route, navigation }: any) {
     }
   };
 
-  // ── 7. Staff Leave & Attachment Handlers ──
-  const handlePickDocument = async () => {
+  // ── 7. Staff Leave & Parent Permission Attachment Handlers ──
+  const handlePickDocument = async (target: 'leave' | 'permission' = 'leave') => {
     try {
       const res = await DocumentPicker.getDocumentAsync({
         type: ['application/pdf', 'image/*'],
@@ -2691,18 +2694,20 @@ export default function AbsensiScreen({ route, navigation }: any) {
       });
       if (!res.canceled && res.assets && res.assets.length > 0) {
         const file = res.assets[0];
-        setLeaveAttachment({
+        const picked = {
           uri: file.uri,
           name: file.name || 'lampiran_surat.pdf',
           type: file.mimeType || 'application/pdf',
-        });
+        };
+        if (target === 'permission') setPermAttachment(picked);
+        else setLeaveAttachment(picked);
       }
     } catch (err) {
       console.log('Pick document error:', err);
     }
   };
 
-  const handlePickImage = async () => {
+  const handlePickImage = async (target: 'leave' | 'permission' = 'leave') => {
     try {
       const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -2710,18 +2715,20 @@ export default function AbsensiScreen({ route, navigation }: any) {
       });
       if (!res.canceled && res.assets && res.assets.length > 0) {
         const file = res.assets[0];
-        setLeaveAttachment({
+        const picked = {
           uri: file.uri,
           name: file.fileName || 'lampiran_surat.jpg',
           type: file.mimeType || 'image/jpeg',
-        });
+        };
+        if (target === 'permission') setPermAttachment(picked);
+        else setLeaveAttachment(picked);
       }
     } catch (err) {
       console.log('Pick image error:', err);
     }
   };
 
-  const handleTakePhoto = async () => {
+  const handleTakePhoto = async (target: 'leave' | 'permission' = 'leave') => {
     try {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
@@ -2738,11 +2745,13 @@ export default function AbsensiScreen({ route, navigation }: any) {
       });
       if (!res.canceled && res.assets && res.assets.length > 0) {
         const file = res.assets[0];
-        setLeaveAttachment({
+        const picked = {
           uri: file.uri,
           name: file.fileName || 'foto_surat.jpg',
           type: file.mimeType || 'image/jpeg',
-        });
+        };
+        if (target === 'permission') setPermAttachment(picked);
+        else setLeaveAttachment(picked);
       }
     } catch (err) {
       console.log('Take photo error:', err);
@@ -8102,6 +8111,69 @@ export default function AbsensiScreen({ route, navigation }: any) {
                   style={[styles.formInput, styles.formInputArea]}
                 />
 
+                {/* Upload Lampiran Surat Sakit / Izin */}
+                <Text style={[styles.formFieldLabel, { marginTop: 14 }]}>
+                  {permType === 'Sakit' ? 'Upload Surat Dokter / Keterangan Sakit' : 'Lampiran Surat Izin / Dokumen Pendukung (Opsional)'}
+                </Text>
+                <View style={styles.attachmentSectionBox}>
+                  {permAttachment ? (
+                    <View style={styles.pickedAttachmentCard}>
+                      <MaterialCommunityIcons
+                        name={permAttachment.type.includes('pdf') ? 'file-pdf-box' : 'file-image'}
+                        size={28}
+                        color={permAttachment.type.includes('pdf') ? '#DC2626' : '#059669'}
+                      />
+                      <View style={{ flex: 1, marginLeft: 10 }}>
+                        <Text numberOfLines={1} style={styles.pickedAttachmentName}>
+                          {permAttachment.name}
+                        </Text>
+                        <Text style={styles.pickedAttachmentSub}>Berkas siap diunggah</Text>
+                      </View>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setPermAttachment(null)}
+                        style={styles.removeAttachmentBtn}
+                      >
+                        <MaterialCommunityIcons name="close-circle" size={20} color="#DC2626" />
+                      </TouchableOpacity>
+                    </View>
+                  ) : (
+                    <View style={styles.attachmentPickerRow}>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => void handleTakePhoto('permission')}
+                        style={styles.attachmentPickerOptionBtn}
+                      >
+                        <MaterialCommunityIcons name="camera" size={20} color="#059669" />
+                        <Text style={styles.attachmentPickerOptionText}>Foto</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => void handlePickImage('permission')}
+                        style={styles.attachmentPickerOptionBtn}
+                      >
+                        <MaterialCommunityIcons name="image" size={20} color="#2563EB" />
+                        <Text style={styles.attachmentPickerOptionText}>Galeri</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => void handlePickDocument('permission')}
+                        style={styles.attachmentPickerOptionBtn}
+                      >
+                        <MaterialCommunityIcons name="file-document" size={20} color="#D97706" />
+                        <Text style={styles.attachmentPickerOptionText}>Dokumen/PDF</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                  <Text style={styles.attachmentHintText}>
+                    {permType === 'Sakit'
+                      ? 'Lampirkan foto surat keterangan dokter atau bukti pendukung (Format PDF/JPG/PNG, maks 5MB).'
+                      : 'Opsional: lampirkan foto surat izin atau dokumen pendukung (Format PDF/JPG/PNG, maks 5MB).'}
+                  </Text>
+                </View>
+
                 <Text style={styles.formHelpNote}>
                   Pengajuan akan diteruskan langsung ke sistem Wali Kelas dan tercatat otomatis pada database presensi.
                 </Text>
@@ -8231,7 +8303,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
                     <View style={styles.attachmentPickerRow}>
                       <TouchableOpacity
                         activeOpacity={0.8}
-                        onPress={handleTakePhoto}
+                        onPress={() => void handleTakePhoto('leave')}
                         style={styles.attachmentPickerOptionBtn}
                       >
                         <MaterialCommunityIcons name="camera" size={20} color="#059669" />
@@ -8240,7 +8312,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
 
                       <TouchableOpacity
                         activeOpacity={0.8}
-                        onPress={handlePickImage}
+                        onPress={() => void handlePickImage('leave')}
                         style={styles.attachmentPickerOptionBtn}
                       >
                         <MaterialCommunityIcons name="image" size={20} color="#2563EB" />
@@ -8249,7 +8321,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
 
                       <TouchableOpacity
                         activeOpacity={0.8}
-                        onPress={handlePickDocument}
+                        onPress={() => void handlePickDocument('leave')}
                         style={styles.attachmentPickerOptionBtn}
                       >
                         <MaterialCommunityIcons name="file-document" size={20} color="#D97706" />

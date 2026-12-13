@@ -1063,7 +1063,27 @@ export const mobileApiService = {
     start_date: string;
     end_date: string;
     reason: string;
-  }) => (await api.post('/portal/permissions', payload)).data,
+    attachment?: { uri: string; name: string; type: string } | null;
+  }) => {
+    if (payload.attachment?.uri) {
+      const formData = new FormData();
+      formData.append('type', payload.type);
+      formData.append('start_date', payload.start_date);
+      formData.append('end_date', payload.end_date);
+      formData.append('reason', payload.reason);
+      if (payload.child_id) formData.append('child_id', String(payload.child_id));
+      formData.append('attachment', {
+        uri: payload.attachment.uri,
+        name: payload.attachment.name || 'lampiran_surat.jpg',
+        type: payload.attachment.type || 'image/jpeg',
+      } as any);
+      return (await api.post('/portal/permissions', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })).data;
+    }
+    const { attachment: _unused, ...jsonPayload } = payload;
+    return (await api.post('/portal/permissions', jsonPayload)).data;
+  },
   getTeacherPermissions: async (params: Record<string, any> = {}) => (
     await api.get('/teacher/permissions', { params })
   ).data,
