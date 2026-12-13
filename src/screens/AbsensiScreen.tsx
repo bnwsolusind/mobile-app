@@ -252,8 +252,9 @@ export default function AbsensiScreen({ route, navigation }: any) {
   // Student / Parent Status Filter (Harmonisasi Layout Mutabaah TU)
   const [studentStatusFilter, setStudentStatusFilter] = useState<'all' | 'hadir' | 'izin' | 'sakit' | 'terlambat' | 'alpa'>('all');
 
-  // Filter Mata Pelajaran (Daftar Mapel Scrollable)
+  // Filter Mata Pelajaran (Daftar Mapel Scrollable) & Panel Filter Lanjutan
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>('all');
+  const [isAdvancedFilterOpen, setIsAdvancedFilterOpen] = useState<boolean>(false);
 
   // TU & Manajerial: state rekap kehadiran siswa & pegawai
   const [tuStudentAttendances, setTuStudentAttendances] = useState<any[]>([]);
@@ -4488,121 +4489,320 @@ export default function AbsensiScreen({ route, navigation }: any) {
                 {/* Divider Halus Pemisah Header & Filter */}
                 <View style={styles.unifiedLogDivider} />
 
-                {/* 2. Sub-Header Filter Bar */}
-                <View style={styles.filterBarTitleRow}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <MaterialCommunityIcons name="filter-variant" size={15} color="#059669" />
-                    <Text style={styles.mutabaahFilterCardTitle}>
-                      {isPerizinanMode ? 'Filter Riwayat Perizinan' : 'Filter Log Kehadiran'}
-                    </Text>
+                {/* 2. Compact Search + Date Picker + Filter Toggle (1 Baris Rapi) */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                  <View
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      backgroundColor: '#F8FAFC',
+                      borderWidth: 1,
+                      borderColor: '#E2E8F0',
+                      borderRadius: 12,
+                      paddingHorizontal: 10,
+                      height: 40,
+                      gap: 6,
+                    }}
+                  >
+                    <MaterialCommunityIcons name="magnify" size={17} color="#64748B" />
+                    <TextInput
+                      placeholder={isPerizinanMode ? 'Cari alasan, tujuan, status...' : 'Cari mapel, tanggal, status...'}
+                      placeholderTextColor="#94A3B8"
+                      value={searchQuery}
+                      onChangeText={setSearchQuery}
+                      style={{ flex: 1, fontSize: 12.5, color: '#0F172A', paddingVertical: 0 }}
+                    />
+                    {searchQuery ? (
+                      <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                        <MaterialCommunityIcons name="close-circle" size={15} color="#94A3B8" />
+                      </TouchableOpacity>
+                    ) : null}
                   </View>
-                  {selectedPeriod === 'daily' && (
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setIsDatePickerModalOpen(true)}
-                      style={styles.todayDateBadge}
-                    >
-                      <MaterialCommunityIcons name="calendar-today" size={11} color="#059669" />
-                      <Text style={styles.todayDateBadgeText}>{formatTanggalIndo(todayDateStr)}</Text>
-                      <MaterialCommunityIcons name="calendar-edit" size={11} color="#059669" style={{ marginLeft: 2 }} />
-                    </TouchableOpacity>
-                  )}
-                  {selectedPeriod === 'custom_date' && (
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setIsDatePickerModalOpen(true)}
-                      style={styles.customDateSelectedBadge}
-                    >
-                      <MaterialCommunityIcons name="calendar-check" size={12} color="#047857" />
-                      <Text style={styles.customDateBadgeText}>{formatTanggalIndo(selectedCustomDate || todayDateStr)}</Text>
-                      <MaterialCommunityIcons name="pencil-outline" size={11} color="#047857" style={{ marginLeft: 2 }} />
-                    </TouchableOpacity>
-                  )}
-                </View>
 
-                {/* 3. In-Card Search Input Bar */}
-                <View style={styles.mutabaahSearchBox}>
-                  <MaterialCommunityIcons name="magnify" size={18} color="#64748B" />
-                  <TextInput
-                    placeholder={isPerizinanMode ? 'Cari alasan izin, tujuan keluar, status...' : 'Cari mata pelajaran, tanggal, status...'}
-                    placeholderTextColor="#94A3B8"
-                    value={searchQuery}
-                    onChangeText={setSearchQuery}
-                    style={styles.mutabaahSearchInput}
-                  />
-                  {searchQuery ? (
-                    <TouchableOpacity onPress={() => setSearchQuery('')}>
-                      <MaterialCommunityIcons name="close-circle" size={16} color="#94A3B8" />
-                    </TouchableOpacity>
-                  ) : null}
-                </View>
-
-                {/* 4. Kategori Log (Presensi vs Perizinan Santri) */}
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.mutabaahScopeTabsScroll}
-                >
-                  {!isPerizinanMode && (
-                    <>
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={() => setActiveTab('all')}
-                        style={[styles.mutabaahScopePill, activeTab === 'all' && styles.mutabaahScopePillActive]}
-                      >
-                        <MaterialCommunityIcons name="view-grid-outline" size={13} color={activeTab === 'all' ? '#047857' : '#64748B'} />
-                        <Text numberOfLines={1} style={[styles.mutabaahScopePillText, activeTab === 'all' && styles.mutabaahScopePillTextActive]}>
-                          Semua ({attendanceLogs.length + permissionsHistory.length + dormitoryPermits.length})
-                        </Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={() => setActiveTab('attendance')}
-                        style={[styles.mutabaahScopePill, activeTab === 'attendance' && styles.mutabaahScopePillActive]}
-                      >
-                        <MaterialCommunityIcons name="school-outline" size={13} color={activeTab === 'attendance' ? '#047857' : '#64748B'} />
-                        <Text numberOfLines={1} style={[styles.mutabaahScopePillText, activeTab === 'attendance' && styles.mutabaahScopePillTextActive]}>
-                          Presensi Kelas ({attendanceLogs.length})
-                        </Text>
-                      </TouchableOpacity>
-                    </>
-                  )}
-
+                  {/* Tombol Pilih Tanggal */}
                   <TouchableOpacity
                     activeOpacity={0.8}
-                    onPress={() => setActiveTab('permissions')}
-                    style={[styles.mutabaahScopePill, activeTab === 'permissions' && styles.mutabaahScopePillActive]}
+                    onPress={() => {
+                      setSelectedPeriod('custom_date');
+                      if (!selectedCustomDate) setSelectedCustomDate(todayDateStr);
+                      setIsDatePickerModalOpen(true);
+                    }}
+                    style={{
+                      height: 40,
+                      paddingHorizontal: 10,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: selectedPeriod === 'custom_date' ? '#059669' : '#E2E8F0',
+                      backgroundColor: selectedPeriod === 'custom_date' ? '#ECFDF5' : '#F8FAFC',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
                   >
-                    <MaterialCommunityIcons name="file-document-outline" size={13} color={activeTab === 'permissions' ? '#047857' : '#64748B'} />
-                    <Text numberOfLines={1} style={[styles.mutabaahScopePillText, activeTab === 'permissions' && styles.mutabaahScopePillTextActive]}>
-                      {isPerizinanMode
-                        ? `Semua Izin (${permissionsHistory.length + dormitoryPermits.length})`
-                        : `Izin & Sakit (${permissionsHistory.length})`}
+                    <MaterialCommunityIcons
+                      name="calendar-month-outline"
+                      size={16}
+                      color={selectedPeriod === 'custom_date' ? '#047857' : '#475569'}
+                    />
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: '700',
+                        color: selectedPeriod === 'custom_date' ? '#047857' : '#475569',
+                      }}
+                    >
+                      {selectedPeriod === 'custom_date' && selectedCustomDate
+                        ? formatTanggalSingkat(selectedCustomDate)
+                        : 'Tanggal'}
                     </Text>
                   </TouchableOpacity>
 
-                  {(isPerizinanMode || dormitoryPermits.length > 0) && (
+                  {/* Tombol Filter Lanjutan (Mapel) — hanya jika ada mapel di mode Presensi */}
+                  {!isPerizinanMode && availableSubjects.length > 0 && (
                     <TouchableOpacity
                       activeOpacity={0.8}
-                      onPress={() => setActiveTab('boarding')}
-                      style={[styles.mutabaahScopePill, activeTab === 'boarding' && styles.mutabaahScopePillActive]}
+                      onPress={() => setIsAdvancedFilterOpen((prev) => !prev)}
+                      style={{
+                        height: 40,
+                        width: 40,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: isAdvancedFilterOpen || selectedSubjectFilter !== 'all' ? '#059669' : '#E2E8F0',
+                        backgroundColor: isAdvancedFilterOpen || selectedSubjectFilter !== 'all' ? '#ECFDF5' : '#F8FAFC',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        position: 'relative',
+                      }}
                     >
-                      <MaterialCommunityIcons name="home-city-outline" size={13} color={activeTab === 'boarding' ? '#047857' : '#64748B'} />
-                      <Text numberOfLines={1} style={[styles.mutabaahScopePillText, activeTab === 'boarding' && styles.mutabaahScopePillTextActive]}>
+                      <MaterialCommunityIcons
+                        name="tune-variant"
+                        size={17}
+                        color={isAdvancedFilterOpen || selectedSubjectFilter !== 'all' ? '#047857' : '#475569'}
+                      />
+                      {selectedSubjectFilter !== 'all' && (
+                        <View
+                          style={{
+                            position: 'absolute',
+                            top: 6,
+                            right: 6,
+                            width: 7,
+                            height: 7,
+                            borderRadius: 4,
+                            backgroundColor: '#059669',
+                          }}
+                        />
+                      )}
+                    </TouchableOpacity>
+                  )}
+                </View>
+
+                {/* 3. Segmented Kategori Kompak (1 Baris Proporsional) */}
+                {isPerizinanMode ? (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      backgroundColor: '#F1F5F9',
+                      borderRadius: 11,
+                      padding: 3,
+                      gap: 4,
+                      marginBottom: 10,
+                    }}
+                  >
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => setActiveTab('permissions')}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 5,
+                        paddingVertical: 7,
+                        borderRadius: 9,
+                        backgroundColor: activeTab === 'permissions' ? '#FFFFFF' : 'transparent',
+                        ...(activeTab === 'permissions' ? { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 } : {}),
+                      }}
+                    >
+                      <MaterialCommunityIcons
+                        name="file-document-outline"
+                        size={14}
+                        color={activeTab === 'permissions' ? '#047857' : '#64748B'}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          fontSize: 12,
+                          fontWeight: activeTab === 'permissions' ? '700' : '600',
+                          color: activeTab === 'permissions' ? '#047857' : '#64748B',
+                        }}
+                      >
+                        Semua Izin ({permissionsHistory.length + dormitoryPermits.length})
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => setActiveTab('boarding')}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 5,
+                        paddingVertical: 7,
+                        borderRadius: 9,
+                        backgroundColor: activeTab === 'boarding' ? '#FFFFFF' : 'transparent',
+                        ...(activeTab === 'boarding' ? { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 } : {}),
+                      }}
+                    >
+                      <MaterialCommunityIcons
+                        name="home-city-outline"
+                        size={14}
+                        color={activeTab === 'boarding' ? '#047857' : '#64748B'}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          fontSize: 12,
+                          fontWeight: activeTab === 'boarding' ? '700' : '600',
+                          color: activeTab === 'boarding' ? '#047857' : '#64748B',
+                        }}
+                      >
                         Izin Asrama ({dormitoryPermits.length})
                       </Text>
                     </TouchableOpacity>
-                  )}
+                  </View>
+                ) : (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      backgroundColor: '#F1F5F9',
+                      borderRadius: 11,
+                      padding: 3,
+                      gap: 3,
+                      marginBottom: 10,
+                    }}
+                  >
+                    {[
+                      { key: 'all', label: `Semua (${attendanceLogs.length + permissionsHistory.length + dormitoryPermits.length})` },
+                      { key: 'attendance', label: `Kelas (${attendanceLogs.length})` },
+                      { key: 'permissions', label: `Izin (${permissionsHistory.length})` },
+                      ...(dormitoryPermits.length > 0 ? [{ key: 'boarding', label: `Asrama (${dormitoryPermits.length})` }] : []),
+                    ].map((tabItem) => {
+                      const isTabActive = activeTab === tabItem.key;
+                      return (
+                        <TouchableOpacity
+                          key={tabItem.key}
+                          activeOpacity={0.85}
+                          onPress={() => setActiveTab(tabItem.key as any)}
+                          style={{
+                            flex: 1,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            paddingVertical: 7,
+                            paddingHorizontal: 4,
+                            borderRadius: 9,
+                            backgroundColor: isTabActive ? '#FFFFFF' : 'transparent',
+                            ...(isTabActive ? { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 } : {}),
+                          }}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.8}
+                            style={{
+                              fontSize: 11.5,
+                              fontWeight: isTabActive ? '700' : '600',
+                              color: isTabActive ? '#047857' : '#64748B',
+                            }}
+                          >
+                            {tabItem.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                )}
+
+                {/* 4. Rentang Waktu (1 Baris Horizontal Kompak, Tidak Bertumpuk) */}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 6, paddingVertical: 2 }}
+                >
+                  {[
+                    { key: 'daily', label: 'Hari Ini' },
+                    { key: 'weekly', label: 'Mingguan' },
+                    { key: 'monthly', label: 'Bulanan' },
+                    { key: 'semester', label: 'Semester' },
+                    { key: 'yearly', label: 'Tahun Ajaran' },
+                  ].map((p) => {
+                    const isActive = selectedPeriod === p.key;
+                    return (
+                      <TouchableOpacity
+                        key={p.key}
+                        activeOpacity={0.8}
+                        onPress={() => setSelectedPeriod(p.key as any)}
+                        style={{
+                          paddingHorizontal: 12,
+                          paddingVertical: 6,
+                          borderRadius: 999,
+                          borderWidth: 1,
+                          borderColor: isActive ? '#059669' : '#E2E8F0',
+                          backgroundColor: isActive ? '#059669' : '#FFFFFF',
+                        }}
+                      >
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontSize: 11.5,
+                            fontWeight: isActive ? '700' : '600',
+                            color: isActive ? '#FFFFFF' : '#475569',
+                          }}
+                        >
+                          {p.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </ScrollView>
 
-                {/* 5. DAFTAR MATA PELAJARAN (SCROLL HORIZONTAL) */}
-                {!isPerizinanMode && availableSubjects.length > 0 && (
-                  <View style={styles.subjectFilterContainer}>
+                {/* Active Subject Chip (saat panel filter lanjutan tertutup tapi mapel terpilih) */}
+                {!isPerizinanMode && !isAdvancedFilterOpen && selectedSubjectFilter !== 'all' && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 }}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setSelectedSubjectFilter('all')}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 5,
+                        backgroundColor: '#ECFDF5',
+                        borderWidth: 1,
+                        borderColor: '#A7F3D0',
+                        borderRadius: 999,
+                        paddingHorizontal: 10,
+                        paddingVertical: 4,
+                      }}
+                    >
+                      <MaterialCommunityIcons name="book-outline" size={12} color="#047857" />
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#047857' }}>
+                        Mapel: {selectedSubjectFilter}
+                      </Text>
+                      <MaterialCommunityIcons name="close-circle" size={13} color="#059669" />
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                {/* 5. Panel Filter Mata Pelajaran (Collapsible — dibuka lewat tombol Filter) */}
+                {!isPerizinanMode && isAdvancedFilterOpen && availableSubjects.length > 0 && (
+                  <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#F1F5F9' }}>
                     <View style={styles.subjectSectionLabelRow}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                         <MaterialCommunityIcons name="book-open-page-variant-outline" size={13} color="#059669" />
-                        <Text style={styles.subjectSectionLabel}>Daftar Mata Pelajaran</Text>
+                        <Text style={styles.subjectSectionLabel}>Filter Mata Pelajaran</Text>
                       </View>
                       {selectedSubjectFilter !== 'all' && (
                         <TouchableOpacity onPress={() => setSelectedSubjectFilter('all')}>
@@ -4634,7 +4834,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
                             selectedSubjectFilter === 'all' && styles.subjectChipTextActive,
                           ]}
                         >
-                          Semua Mapel ({availableSubjects.length})
+                          Semua ({availableSubjects.length})
                         </Text>
                       </TouchableOpacity>
 
@@ -4671,87 +4871,6 @@ export default function AbsensiScreen({ route, navigation }: any) {
                     </ScrollView>
                   </View>
                 )}
-
-                {/* 6. Filter Rentang Periode Waktu */}
-                <View style={styles.periodSectionContainer}>
-                  <View style={styles.periodLabelRow}>
-                    <MaterialCommunityIcons name="calendar-clock-outline" size={13} color="#059669" />
-                    <Text style={styles.subjectSectionLabel}>Rentang Waktu:</Text>
-                  </View>
-                  <View style={{ gap: 8 }}>
-                    {[
-                      [
-                        { key: 'daily', label: 'Hari Ini' },
-                        {
-                          key: 'custom_date',
-                          label: selectedPeriod === 'custom_date' && selectedCustomDate
-                            ? `Tgl: ${formatTanggalSingkat(selectedCustomDate)}`
-                            : 'Pilih Tanggal',
-                          icon: 'calendar-search',
-                        },
-                        { key: 'weekly', label: 'Mingguan' },
-                      ],
-                      [
-                        { key: 'monthly', label: 'Bulanan' },
-                        { key: 'semester', label: 'Semester' },
-                        { key: 'yearly', label: 'Tahun Ajaran' },
-                      ],
-                    ].map((rowItems, rowIdx) => (
-                      <View
-                        key={`period-row-${rowIdx}`}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
-                      >
-                        {rowItems.map((p) => {
-                          const isActive = selectedPeriod === p.key;
-                          return (
-                            <TouchableOpacity
-                              key={p.key}
-                              activeOpacity={0.8}
-                              onPress={() => {
-                                if (p.key === 'custom_date') {
-                                  setSelectedPeriod('custom_date');
-                                  if (!selectedCustomDate) setSelectedCustomDate(todayDateStr);
-                                  setIsDatePickerModalOpen(true);
-                                } else {
-                                  setSelectedPeriod(p.key as any);
-                                }
-                              }}
-                              style={[
-                                styles.periodChip,
-                                isActive && styles.periodChipActive,
-                                {
-                                  flex: 1,
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  paddingHorizontal: 6,
-                                  paddingVertical: 8,
-                                },
-                              ]}
-                            >
-                              {p.icon && (
-                                <MaterialCommunityIcons
-                                  name={p.icon as any}
-                                  size={12}
-                                  color={isActive ? '#FFFFFF' : '#64748B'}
-                                  style={{ marginRight: 4 }}
-                                />
-                              )}
-                              <Text
-                                numberOfLines={1}
-                                adjustsFontSizeToFit
-                                minimumFontScale={0.82}
-                                style={[styles.periodChipText, isActive && styles.periodChipTextActive]}
-                              >
-                                {p.label}
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </View>
-                    ))}
-                  </View>
-                </View>
               </View>
             ) : (
               <>
