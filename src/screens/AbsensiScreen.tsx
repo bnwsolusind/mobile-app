@@ -834,20 +834,66 @@ export default function AbsensiScreen({ route, navigation }: any) {
     let sakit = 0;
     let alpa = 0;
 
+    const recordedIzinDates = new Set<string>();
+    const recordedSakitDates = new Set<string>();
+
     attendanceLogs.forEach((item) => {
       const st = (item.status_hadir || item.status_label || item.status || '').toLowerCase();
+      const dateStr = String(item.tanggal || item.attendance_date || item.created_at || '').slice(0, 10);
       if (st.includes('hadir') || st.includes('present')) hadir++;
       else if (st.includes('terlambat') || st.includes('late')) terlambat++;
-      else if (st.includes('izin')) izin++;
-      else if (st.includes('sakit')) sakit++;
-      else if (st.includes('alpa') || st.includes('alpha')) alpa++;
+      else if (st.includes('izin')) {
+        izin++;
+        if (dateStr) recordedIzinDates.add(dateStr);
+      } else if (st.includes('sakit')) {
+        sakit++;
+        if (dateStr) recordedSakitDates.add(dateStr);
+      } else if (st.includes('alpa') || st.includes('alpha')) alpa++;
     });
 
-    const total = attendanceLogs.length;
+    // Sertakan pengajuan izin/sakit disetujui yang belum tercatat di attendanceLogs (tanpa double-count)
+    permissionsHistory.forEach((perm: any) => {
+      const st = String(perm?.status || '').toLowerCase();
+      if (st !== 'approved' && st !== 'disetujui') return;
+      const startStr = String(perm?.start_date || perm?.submitted_at || '').slice(0, 10);
+      const isSick = String(perm?.type || '').toLowerCase().includes('sakit');
+      if (isSick) {
+        if (!startStr || !recordedSakitDates.has(startStr)) {
+          sakit++;
+          if (startStr) recordedSakitDates.add(startStr);
+        }
+      } else {
+        if (!startStr || !recordedIzinDates.has(startStr)) {
+          izin++;
+          if (startStr) recordedIzinDates.add(startStr);
+        }
+      }
+    });
+
+    // Sertakan izin asrama santri Boarding (pesiar/pulang/kegiatan luar/berobat) yang disetujui/keluar/kembali
+    dormitoryPermits.forEach((bp: any) => {
+      const st = String(bp?.status || '').toLowerCase();
+      if (st === 'ditolak' || st === 'rejected' || st === 'diajukan' || st === 'pending' || st === 'cancelled') return;
+      const depStr = String(bp?.scheduled_departure_at || bp?.created_at || '').slice(0, 10);
+      const isMed = String(bp?.permit_type || '').toLowerCase().includes('sakit') || bp?.presence_status === 'berobat';
+      if (isMed) {
+        if (!depStr || !recordedSakitDates.has(depStr)) {
+          sakit++;
+          if (depStr) recordedSakitDates.add(depStr);
+        }
+      } else {
+        if (!depStr || !recordedIzinDates.has(depStr)) {
+          izin++;
+          if (depStr) recordedIzinDates.add(depStr);
+        }
+      }
+    });
+
+    const total = hadir + terlambat + izin + sakit + alpa;
     const percentage = total > 0 ? Math.round(((hadir + terlambat) / total) * 100) : 0;
 
     return { hadir, terlambat, izin, sakit, alpa, total, percentage };
-  }, [attendanceLogs]);
+  }, [attendanceLogs, permissionsHistory, dormitoryPermits]);
 
   // ── 3b. Calculate Stats for Staff / TU (Sourced from Real DB History with Server Stats Integration) ──
   const computedEmployeeStats = useMemo(() => {
@@ -5017,78 +5063,98 @@ export default function AbsensiScreen({ route, navigation }: any) {
                       )}
 
                       {/* Tombol Aksi Musyrif untuk Boarding Pass */}
-                      {(isStaff || isMusyrif) && item.category === 'boarding_pass' && (
-                        <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#E2E8F0', flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                          {item.raw?.extension_status === 'pending' && (
-                            <TouchableOpacity
-                              activeOpacity={0.85}
-                              onPress={() => handleOpenReview(item.raw)}
-                              style={{
-                                flex: 1,
-                                minWidth: 130,
-                                backgroundColor: '#FEF3C7',
-                                borderWidth: 1,
-                                borderColor: '#F59E0B',
-                                borderRadius: 10,
-                                paddingVertical: 7,
-                                paddingHorizontal: 10,
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: 5,
-                              }}
-                            >
-                              <MaterialCommunityIcons name="clock-alert-outline" size={15} color="#B45309" />
-                              <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>Tinjau Perpanjangan</Text>
-                            </TouchableOpacity>
-                          )}
-                          {item.raw?.status === 'keluar' || item.raw?.presence_status === 'di_luar' || item.raw?.presence_status === 'berobat' ? (
-                            <TouchableOpacity
-                              activeOpacity={0.85}
-                              onPress={() => handleMusyrifCheckin(item.raw)}
-                              style={{
-                                flex: 1,
-                                minWidth: 130,
-                                backgroundColor: '#ECFDF5',
-                                borderWidth: 1,
-                                borderColor: '#10B981',
-                                borderRadius: 10,
-                                paddingVertical: 7,
-                                paddingHorizontal: 10,
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: 5,
-                              }}
-                            >
-                              <MaterialCommunityIcons name="home-import-outline" size={15} color="#047857" />
-                              <Text style={{ fontSize: 11, fontWeight: '700', color: '#047857' }}>Konfirmasi Tiba</Text>
-                            </TouchableOpacity>
-                          ) : (
-                            <TouchableOpacity
-                              activeOpacity={0.85}
-                              onPress={() => handleMusyrifCheckout(item.raw)}
-                              style={{
-                                flex: 1,
-                                minWidth: 130,
-                                backgroundColor: '#F0F9FF',
-                                borderWidth: 1,
-                                borderColor: '#0284C7',
-                                borderRadius: 10,
-                                paddingVertical: 7,
-                                paddingHorizontal: 10,
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: 5,
-                              }}
-                            >
-                              <MaterialCommunityIcons name="door-open" size={15} color="#0369A1" />
-                              <Text style={{ fontSize: 11, fontWeight: '700', color: '#0369A1' }}>Tap Keluar Gerbang</Text>
-                            </TouchableOpacity>
-                          )}
-                        </View>
-                      )}
+                      {(isStaff || isMusyrif) && item.category === 'boarding_pass' && (() => {
+                        const raw = item.raw || {};
+                        const rawStatus = String(raw.status || '').toLowerCase();
+                        const rawPresence = String(raw.presence_status || '').toLowerCase();
+                        const isReturned = rawStatus === 'returned' || rawStatus === 'kembali' || Boolean(raw.actual_return_at);
+                        const canConfirmReturn = !isReturned && (
+                          rawStatus === 'keluar' ||
+                          rawStatus === 'disetujui' ||
+                          rawStatus === 'active' ||
+                          rawStatus === 'approved' ||
+                          rawPresence === 'di_luar' ||
+                          rawPresence === 'berobat' ||
+                          rawPresence === 'pulang'
+                        );
+                        const canTapDeparture = !isReturned && rawStatus === 'disetujui' && !raw.actual_departure_at && rawPresence !== 'di_luar';
+                        const hasPendingExtension = raw.extension_status === 'pending';
+                        if (!hasPendingExtension && !canConfirmReturn && !canTapDeparture) return null;
+                        const permitId = String(raw.id || item.id || '');
+                        return (
+                          <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#E2E8F0', flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                            {hasPendingExtension && (
+                              <TouchableOpacity
+                                activeOpacity={0.85}
+                                onPress={() => handleOpenReview(raw)}
+                                style={{
+                                  flex: 1,
+                                  minWidth: 130,
+                                  backgroundColor: '#FEF3C7',
+                                  borderWidth: 1,
+                                  borderColor: '#F59E0B',
+                                  borderRadius: 10,
+                                  paddingVertical: 7,
+                                  paddingHorizontal: 10,
+                                  flexDirection: 'row',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: 5,
+                                }}
+                              >
+                                <MaterialCommunityIcons name="clock-alert-outline" size={15} color="#B45309" />
+                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>Tinjau Perpanjangan</Text>
+                              </TouchableOpacity>
+                            )}
+                            {canConfirmReturn && (
+                              <TouchableOpacity
+                                activeOpacity={0.85}
+                                onPress={() => { if (permitId) void handleMusyrifCheckin(permitId); }}
+                                style={{
+                                  flex: 1,
+                                  minWidth: 130,
+                                  backgroundColor: '#ECFDF5',
+                                  borderWidth: 1,
+                                  borderColor: '#10B981',
+                                  borderRadius: 10,
+                                  paddingVertical: 7,
+                                  paddingHorizontal: 10,
+                                  flexDirection: 'row',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: 5,
+                                }}
+                              >
+                                <MaterialCommunityIcons name="home-import-outline" size={15} color="#047857" />
+                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#047857' }}>Konfirmasi Kembali</Text>
+                              </TouchableOpacity>
+                            )}
+                            {canTapDeparture && (
+                              <TouchableOpacity
+                                activeOpacity={0.85}
+                                onPress={() => { if (permitId) void handleMusyrifCheckout(permitId); }}
+                                style={{
+                                  flex: 1,
+                                  minWidth: 130,
+                                  backgroundColor: '#F0F9FF',
+                                  borderWidth: 1,
+                                  borderColor: '#0284C7',
+                                  borderRadius: 10,
+                                  paddingVertical: 7,
+                                  paddingHorizontal: 10,
+                                  flexDirection: 'row',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: 5,
+                                }}
+                              >
+                                <MaterialCommunityIcons name="door-open" size={15} color="#0369A1" />
+                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#0369A1' }}>Tap Keluar Gerbang</Text>
+                              </TouchableOpacity>
+                            )}
+                          </View>
+                        );
+                      })()}
                     </TouchableOpacity>
                   );
                 })}
@@ -7320,12 +7386,20 @@ export default function AbsensiScreen({ route, navigation }: any) {
                           <Text style={{ fontSize: 12, fontWeight: '700', color: '#B45309' }}>Tinjau Perpanjangan</Text>
                         </TouchableOpacity>
                       )}
-                      {selectedDetail.raw?.status === 'keluar' || selectedDetail.raw?.presence_status === 'di_luar' || selectedDetail.raw?.presence_status === 'berobat' ? (
+                      {selectedDetail.raw?.status !== 'returned' && selectedDetail.raw?.status !== 'kembali' && !selectedDetail.raw?.actual_return_at && (
+                        selectedDetail.raw?.status === 'keluar' ||
+                        selectedDetail.raw?.status === 'disetujui' ||
+                        selectedDetail.raw?.status === 'active' ||
+                        selectedDetail.raw?.status === 'approved' ||
+                        selectedDetail.raw?.presence_status === 'di_luar' ||
+                        selectedDetail.raw?.presence_status === 'berobat'
+                      ) && (
                         <TouchableOpacity
                           activeOpacity={0.85}
                           onPress={() => {
+                            const pid = String(selectedDetail.raw?.id || selectedDetail.id || '');
                             setIsDetailModalOpen(false);
-                            handleMusyrifCheckin(selectedDetail.raw);
+                            if (pid) void handleMusyrifCheckin(pid);
                           }}
                           style={{
                             flex: 1,
@@ -7343,12 +7417,14 @@ export default function AbsensiScreen({ route, navigation }: any) {
                           <MaterialCommunityIcons name="home-import-outline" size={16} color="#FFFFFF" />
                           <Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>Konfirmasi Tiba di Pondok</Text>
                         </TouchableOpacity>
-                      ) : (
+                      )}
+                      {selectedDetail.raw?.status === 'disetujui' && !selectedDetail.raw?.actual_departure_at && selectedDetail.raw?.presence_status !== 'di_luar' && (
                         <TouchableOpacity
                           activeOpacity={0.85}
                           onPress={() => {
+                            const pid = String(selectedDetail.raw?.id || selectedDetail.id || '');
                             setIsDetailModalOpen(false);
-                            handleMusyrifCheckout(selectedDetail.raw);
+                            if (pid) void handleMusyrifCheckout(pid);
                           }}
                           style={{
                             flex: 1,
