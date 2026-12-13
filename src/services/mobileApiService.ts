@@ -519,6 +519,9 @@ export const mobileApiService = {
   getLastHafalan: async (studentId: string) => (
     await api.get(`/tahfizh/last-hafalan/${studentId}`)
   ).data,
+  approveMurajaahReview: async (logId: string, action: 'approve' | 'reject' = 'approve') => (
+    await api.post(`/tahfizh/approve-murajaah/${logId}`, { action })
+  ).data,
   getTahfizhWeeklySheet: async (studentId: string, startDate?: string) => (
     await api.get('/tahfizh/weekly-sheet', { params: { student_id: studentId, start_date: startDate } })
   ).data,

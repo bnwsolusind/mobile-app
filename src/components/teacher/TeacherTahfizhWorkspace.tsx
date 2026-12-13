@@ -172,10 +172,12 @@ export default function TeacherTahfizhWorkspace({
   const [surahNumber, setSurahNumber] = useState<number>(0);
   const [ayatStart, setAyatStart] = useState<number>(1);
   const [ayatEnd, setAyatEnd] = useState<number>(1);
-  const [kelancaran, setKelancaran] = useState<string>('Sangat Lancar');
+  const [kelancaran, setKelancaran] = useState<string>('Lancar');
   const [tajwid, setTajwid] = useState<string>('Baik');
   const [makhraj, setMakhraj] = useState<string>('Baik');
   const [notes, setNotes] = useState<string>('');
+  const [murajaahRequired, setMurajaahRequired] = useState<boolean>(false);
+  const [verifyingMurajaah, setVerifyingMurajaah] = useState<boolean>(false);
 
   // Modals for selection pickers
   const [classPickerVisible, setClassPickerVisible] = useState<boolean>(false);
@@ -630,6 +632,7 @@ export default function TeacherTahfizhWorkspace({
         tajwid,
         makhraj,
         notes_teacher: notes.trim() || undefined,
+        murajaah_required: murajaahRequired,
       };
 
       await mobileApiService.createTeacherTahfizh(payload);
@@ -1960,19 +1963,23 @@ export default function TeacherTahfizhWorkspace({
             <View style={styles.fieldSection}>
               <Text style={styles.fieldLabel}>Kualitas Tilawah & Kelancaran</Text>
               <View style={[styles.qualityGroup, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }]}>
-                {/* 1. Kelancaran */}
+                {/* 1. Kelancaran (seragam Web Musyrif & Guru) */}
                 <View style={styles.qualityRow}>
                   <Text style={styles.qualityTitle}>Kelancaran:</Text>
                   {[
-                    { label: 'Sangat Lancar', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
-                    { label: 'Lancar', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD' },
-                    { label: 'Bimbingan', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3' },
+                    { value: 'Sangat Lancar', label: 'Sangat Lancar', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
+                    { value: 'Lancar', label: 'Lancar', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD' },
+                    { value: 'Cukup', label: 'Cukup', color: '#D97706', bg: '#FFFBEB', border: '#FDE68A' },
+                    { value: 'Kurang', label: 'Kurang', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3' },
                   ].map((k) => {
-                    const isSel = kelancaran === k.label;
+                    const isSel = kelancaran === k.value;
                     return (
                       <TouchableOpacity
-                        key={k.label}
-                        onPress={() => setKelancaran(k.label)}
+                        key={k.value}
+                        onPress={() => {
+                          setKelancaran(k.value);
+                          if (k.value === 'Kurang') setMurajaahRequired(true);
+                        }}
                         style={[
                           styles.qualityPill,
                           {
@@ -1997,19 +2004,19 @@ export default function TeacherTahfizhWorkspace({
                   })}
                 </View>
 
-                {/* 2. Tajwid */}
+                {/* 2. Tajwid (seragam Web Guru) */}
                 <View style={styles.qualityRow}>
                   <Text style={styles.qualityTitle}>Tajwid:</Text>
                   {[
-                    { label: 'Sangat Baik', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
-                    { label: 'Baik', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD' },
-                    { label: 'Bimbingan', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3' },
+                    { value: 'Sangat Baik', label: 'Sangat Baik', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
+                    { value: 'Baik', label: 'Baik', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD' },
+                    { value: 'Perlu Bimbingan', label: 'Perlu Bimbingan', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3' },
                   ].map((t) => {
-                    const isSel = tajwid === t.label;
+                    const isSel = tajwid === t.value;
                     return (
                       <TouchableOpacity
-                        key={t.label}
-                        onPress={() => setTajwid(t.label)}
+                        key={t.value}
+                        onPress={() => setTajwid(t.value)}
                         style={[
                           styles.qualityPill,
                           {
@@ -2034,19 +2041,19 @@ export default function TeacherTahfizhWorkspace({
                   })}
                 </View>
 
-                {/* 3. Makhraj */}
+                {/* 3. Makhraj (seragam Web Guru) */}
                 <View style={styles.qualityRow}>
                   <Text style={styles.qualityTitle}>Makhraj:</Text>
                   {[
-                    { label: 'Sangat Baik', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
-                    { label: 'Baik', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD' },
-                    { label: 'Bimbingan', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3' },
+                    { value: 'Sangat Baik', label: 'Sangat Baik', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
+                    { value: 'Baik', label: 'Baik', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD' },
+                    { value: 'Perlu Bimbingan', label: 'Perlu Bimbingan', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3' },
                   ].map((m) => {
-                    const isSel = makhraj === m.label;
+                    const isSel = makhraj === m.value;
                     return (
                       <TouchableOpacity
-                        key={m.label}
-                        onPress={() => setMakhraj(m.label)}
+                        key={m.value}
+                        onPress={() => setMakhraj(m.value)}
                         style={[
                           styles.qualityPill,
                           {
@@ -2072,6 +2079,96 @@ export default function TeacherTahfizhWorkspace({
                 </View>
               </View>
             </View>
+
+            {/* Wajib Diulang / Murajaah bersama Orang Tua */}
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => setMurajaahRequired((prev) => !prev)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                backgroundColor: murajaahRequired ? '#FFFBEB' : '#F8FAFC',
+                borderWidth: 1.5,
+                borderColor: murajaahRequired ? '#F59E0B' : '#E2E8F0',
+                borderRadius: 14,
+                padding: 12,
+                marginBottom: 14,
+              }}
+            >
+              <MaterialCommunityIcons
+                name={murajaahRequired ? 'checkbox-marked' : 'checkbox-blank-outline'}
+                size={22}
+                color={murajaahRequired ? '#D97706' : '#94A3B8'}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 13, fontWeight: '800', color: murajaahRequired ? '#92400E' : '#334155' }}>
+                  Wajib Diulang (Murajaah) bersama Orang Tua
+                </Text>
+                <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                  Santri tidak dapat lanjut hafalan baru sebelum Orang Tua mengulang &amp; dikonfirmasi Pembimbing.
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            {/* Banner Konfirmasi Murajaah jika santri masih terkunci */}
+            {continueModalData?.hasPendingMurajaah && continueModalData?.pendingMurajaahInfo?.id ? (
+              <View
+                style={{
+                  backgroundColor: '#FFFBEB',
+                  borderWidth: 1.5,
+                  borderColor: '#F59E0B',
+                  borderRadius: 14,
+                  padding: 12,
+                  marginBottom: 14,
+                }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#92400E' }}>
+                  Tanggungan Murajaah Aktif: Surah {continueModalData.pendingMurajaahInfo.surah_name} (Ayat {continueModalData.pendingMurajaahInfo.ayah_start}–{continueModalData.pendingMurajaahInfo.ayah_end})
+                </Text>
+                <TouchableOpacity
+                  disabled={verifyingMurajaah}
+                  onPress={async () => {
+                    if (!continueModalData?.pendingMurajaahInfo?.id) return;
+                    setVerifyingMurajaah(true);
+                    try {
+                      await mobileApiService.approveMurajaahReview(continueModalData.pendingMurajaahInfo.id, 'approve');
+                      setContinueModalData((prev) =>
+                        prev ? { ...prev, hasPendingMurajaah: false, pendingMurajaahInfo: null } : prev
+                      );
+                      setFeedback({
+                        visible: true,
+                        type: 'success',
+                        title: 'Murajaah Dikonfirmasi',
+                        message: 'Murajaah santri telah dikonfirmasi. Santri kini dapat melanjutkan hafalan baru.',
+                      });
+                      await loadData();
+                    } catch (err: any) {
+                      setFeedback({
+                        visible: true,
+                        type: 'error',
+                        title: 'Gagal Konfirmasi',
+                        message: getApiErrorMessage(err, 'Gagal mengonfirmasi murajaah santri.'),
+                      });
+                    } finally {
+                      setVerifyingMurajaah(false);
+                    }
+                  }}
+                  style={{
+                    marginTop: 8,
+                    backgroundColor: '#059669',
+                    borderRadius: 10,
+                    paddingVertical: 8,
+                    paddingHorizontal: 12,
+                    alignSelf: 'flex-start',
+                  }}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
+                    {verifyingMurajaah ? 'Memproses...' : 'Konfirmasi & Buka Kunci Hafalan Baru'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
 
             {/* Teacher Notes */}
             <View style={styles.fieldSection}>
