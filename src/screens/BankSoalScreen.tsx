@@ -97,6 +97,21 @@ export type SubjectGroup = {
 };
 
 export default function BankSoalScreen({ route }: any) {
+  const navigation = useNavigation<any>();
+  const user = useAuthStore((state) => state.user);
+  const roles = useAuthStore((state) => state.roles);
+  const userRoles = useMemo(() => (roles?.length ? roles : user?.roles || []), [roles, user?.roles]);
+  const isTeacher = isTeacherRole(userRoles);
+  const isStaff = isTuRole(userRoles) || isPrincipalRole(userRoles) || isSuperAdminRole(userRoles);
+
+  if (isTeacher || isStaff) {
+    return <TeacherBankSoalWorkspace navigation={navigation} route={route} />;
+  }
+
+  return <StudentBankSoalScreenContent route={route} />;
+}
+
+function StudentBankSoalScreenContent({ route }: any) {
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 36 : 16);
   const navigation = useNavigation<any>();
@@ -104,13 +119,6 @@ export default function BankSoalScreen({ route }: any) {
   const roles = useAuthStore((state) => state.roles);
   const userRoles = useMemo(() => (roles?.length ? roles : user?.roles || []), [roles, user?.roles]);
   const isParent = isParentRole(userRoles);
-  const isTeacher = isTeacherRole(userRoles);
-  const isStaff = isTuRole(userRoles) || isPrincipalRole(userRoles) || isSuperAdminRole(userRoles);
-  const isTeacherOrStaff = isTeacher || isStaff;
-
-  if (isTeacherOrStaff) {
-    return <TeacherBankSoalWorkspace navigation={navigation} route={route} />;
-  }
 
   const globalActiveChildId = useActiveChildStore((state) => state.activeChildId);
   const studentScrollRef = useRef<ScrollView>(null);
