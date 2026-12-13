@@ -556,6 +556,7 @@ export default function GradeScreen({ route }: any) {
   const [showTahfizhVerified, setShowTahfizhVerified] = useState(false);
   const [tahfizhSemester, setTahfizhSemester] = useState<string>(defaultSemester);
   const [tahfizhLogs, setTahfizhLogs] = useState<any[]>([]);
+  const [tahfizhExams, setTahfizhExams] = useState<any[]>([]);
   const [selectedTahfizhItem, setSelectedTahfizhItem] = useState<any | null>(null);
 
   // Mutabaah Tab States (Pembeda Jelas: Sholat Wajib/Sunnah vs Doa & Dzikir)
@@ -641,6 +642,7 @@ export default function GradeScreen({ route }: any) {
       setPayload(emptyPayload);
       setTahfizh(null);
       setTahfizhLogs([]);
+      setTahfizhExams([]);
       setMutabaah(null);
       setMutabaahOverview(null);
       setWorshipContext(null);
@@ -695,6 +697,12 @@ export default function GradeScreen({ route }: any) {
       const freshWorship = unwrapApiData<any>(worshipContextRes);
 
       setTahfizh(freshTahfizh);
+      const freshTahfizhExams = Array.isArray((tahfizhLogsResponse as any)?.exams)
+        ? (tahfizhLogsResponse as any).exams
+        : Array.isArray((freshTahfizhLogs as any)?.exams)
+          ? (freshTahfizhLogs as any).exams
+          : [];
+      setTahfizhExams(freshTahfizhExams);
       setTahfizhLogs(logsList);
       setMutabaah(freshMutabaah);
       if (freshOverview) setMutabaahOverview(freshOverview);
@@ -2099,6 +2107,7 @@ export default function GradeScreen({ route }: any) {
                 {activeTab === 'tahfizh' && (
                   <GradeTahfizhTab
                     tahfizhList={dynamicTahfizhList}
+                    tahfizhExams={tahfizhExams}
                     tahfizhAchievement={tahfizh}
                     averageScore={tahfizhAverage ?? undefined}
                     predicate={tahfizhPredicate}

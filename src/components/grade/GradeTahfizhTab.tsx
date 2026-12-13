@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 interface Props {
   tahfizhList: any[];
+  tahfizhExams?: any[];
   tahfizhAchievement?: any;
   averageScore?: number;
   predicate?: string;
@@ -23,6 +24,7 @@ interface Props {
 
 export const GradeTahfizhTab: React.FC<Props> = ({
   tahfizhList,
+  tahfizhExams = [],
   tahfizhAchievement,
   averageScore,
   predicate,
@@ -517,6 +519,47 @@ const resolveAspect = (
           </View>
         </View>
       </View>
+
+      {/* 4B. NILAI UJIAN TASMI' & MUNAQASYAH */}
+      {Array.isArray(tahfizhExams) && tahfizhExams.length > 0 && (
+        <View style={styles.recentSection}>
+          <View style={styles.recentHeaderRow}>
+            <Text style={styles.recentSectionTitle}>Nilai Ujian Tasmi' & Munaqasyah</Text>
+            <Text style={[styles.recentCountText, { color: '#6D28D9' }]}>{tahfizhExams.length} Ujian</Text>
+          </View>
+
+          <View style={styles.recentList}>
+            {tahfizhExams.map((ex: any) => (
+              <View
+                key={String(ex.id)}
+                style={[styles.recentItemCard, { borderColor: '#E9D5FF', backgroundColor: '#FAF5FF' }]}
+              >
+                <View style={[styles.recentIconBox, { backgroundColor: '#EDE9FE' }]}>
+                  <MaterialCommunityIcons name="medal-outline" size={20} color="#7C3AED" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={1} style={styles.recentSurahName}>
+                    {ex.exam_label || "Ujian Tasmi'"}{ex.juz_number ? ` · Juz ${ex.juz_number}` : ''}
+                  </Text>
+                  <Text style={styles.recentMetaText}>
+                    {ex.exam_date || '-'}
+                    {ex.tajwid_grade ? ` • Tajwid: ${ex.tajwid_grade}` : ''}
+                    {ex.makhraj_grade ? ` • Makhraj: ${ex.makhraj_grade}` : ''}
+                  </Text>
+                </View>
+                <View style={[styles.recentScoreBadge, { backgroundColor: '#EDE9FE' }]}>
+                  <Text style={[styles.recentScoreNum, { color: '#6D28D9' }]}>
+                    {ex.final_score != null ? ex.final_score : '—'}
+                  </Text>
+                  {ex.predicate ? (
+                    <Text style={[styles.recentScorePred, { color: '#7C3AED' }]}>{ex.predicate}</Text>
+                  ) : null}
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
 
       {/* 5. CUPLIKAN 3 SETORAN TERAKHIR SEBAGAI BUKTI NYATA (RECENT HIGHLIGHTS) */}
       {recentItems.length > 0 && (

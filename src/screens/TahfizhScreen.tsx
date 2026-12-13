@@ -579,6 +579,7 @@ export default function TahfizhScreen({ route, navigation }: any) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [logs, setLogs] = useState<any[]>([]);
+  const [tahfizhExams, setTahfizhExams] = useState<any[]>([]);
   const [kpiData, setKpiData] = useState<any>(null);
   const [targetData, setTargetData] = useState<any>(null);
   const [tahfizhAchievement, setTahfizhAchievement] = useState<any>(null);
@@ -1212,6 +1213,12 @@ export default function TahfizhScreen({ route, navigation }: any) {
               : [];
 
       setLogs(items);
+      const freshExams = Array.isArray(res?.exams)
+        ? res.exams
+        : Array.isArray(data?.exams)
+          ? data.exams
+          : [];
+      setTahfizhExams(freshExams);
 
       const freshKpi = res?.kpi || data?.kpi || null;
       const freshTarget = res?.target || res?.tahfizh_target || data?.target || data?.tahfizh_target || null;
@@ -3352,6 +3359,91 @@ export default function TahfizhScreen({ route, navigation }: any) {
                           <MaterialCommunityIcons name="book-open-variant" size={16} color="#FFFFFF" />
                           <Text style={styles.activeMurajaahTaskBtnText}>Lapor Murajaah Mandiri (Di Rumah)</Text>
                         </TouchableOpacity>
+                      )}
+
+                      {/* CARD 4B: RIWAYAT UJIAN TASMI' & MUNAQASYAH */}
+                      {tahfizhExams.length > 0 && (
+                        <View style={[styles.tahfizhGroupCard, { borderColor: '#C4B5FD', backgroundColor: '#FAF5FF', marginBottom: 14 }]}>
+                          <View style={[styles.tahfizhGroupCardHeaderRow, { borderBottomColor: '#E9D5FF' }]}>
+                            <View style={styles.tahfizhGroupCardHeaderLeft}>
+                              <View style={[styles.tahfizhGroupHeaderIconBox, { backgroundColor: '#7C3AED' }]}>
+                                <MaterialCommunityIcons name="medal-outline" size={16} color="#FFFFFF" />
+                              </View>
+                              <View style={{ flex: 1 }}>
+                                <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#4C1D95' }]}>
+                                  Ujian Tasmi' & Munaqasyah
+                                </Text>
+                                <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#6D28D9' }]}>
+                                  Hasil ujian sekali duduk & sertifikasi juz
+                                </Text>
+                              </View>
+                            </View>
+                            <View style={[styles.tahfizhGroupActionBadge, { backgroundColor: '#EDE9FE' }]}>
+                              <Text style={[styles.tahfizhGroupActionBadgeText, { color: '#6D28D9' }]}>
+                                {tahfizhExams.length} Ujian
+                              </Text>
+                            </View>
+                          </View>
+
+                          <View style={{ padding: 12, gap: 10 }}>
+                            {tahfizhExams.map((ex: any) => (
+                              <View
+                                key={String(ex.id)}
+                                style={{
+                                  backgroundColor: '#FFFFFF',
+                                  borderRadius: 14,
+                                  padding: 12,
+                                  borderWidth: 1,
+                                  borderColor: '#E9D5FF',
+                                }}
+                              >
+                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                                  <View style={{ flex: 1 }}>
+                                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#1E293B' }}>
+                                      {ex.exam_label || "Ujian Tasmi'"}{ex.juz_number ? ` · Juz ${ex.juz_number}` : ''}
+                                    </Text>
+                                    <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
+                                      {ex.exam_date || '-'} • {ex.examiner_name || "Penguji Tasmi'"}
+                                    </Text>
+                                  </View>
+                                  {ex.final_score != null && (
+                                    <View style={{ backgroundColor: '#F3E8FF', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, alignItems: 'center' }}>
+                                      <Text style={{ fontSize: 14, fontWeight: '800', color: '#6D28D9' }}>
+                                        {ex.final_score}
+                                      </Text>
+                                      {ex.predicate ? (
+                                        <Text style={{ fontSize: 9.5, fontWeight: '700', color: '#7C3AED' }}>
+                                          {ex.predicate}
+                                        </Text>
+                                      ) : null}
+                                    </View>
+                                  )}
+                                </View>
+
+                                {(ex.tajwid_grade || ex.makhraj_grade) && (
+                                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                                    {ex.tajwid_grade ? (
+                                      <View style={{ backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+                                        <Text style={{ fontSize: 11, fontWeight: '600', color: '#334155' }}>Tajwid: {ex.tajwid_grade}</Text>
+                                      </View>
+                                    ) : null}
+                                    {ex.makhraj_grade ? (
+                                      <View style={{ backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+                                        <Text style={{ fontSize: 11, fontWeight: '600', color: '#334155' }}>Makhraj: {ex.makhraj_grade}</Text>
+                                      </View>
+                                    ) : null}
+                                  </View>
+                                )}
+
+                                {ex.notes ? (
+                                  <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 6, lineHeight: 16 }}>
+                                    {ex.notes}
+                                  </Text>
+                                ) : null}
+                              </View>
+                            ))}
+                          </View>
+                        </View>
                       )}
 
                       {/* CARD 5: DAFTAR CATATAN & RIWAYAT SETORAN (GROUP CARD EMERALD) */}
