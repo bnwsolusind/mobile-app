@@ -867,6 +867,7 @@ export default function HomeScreen({ navigation, route }: any) {
             if (targetIdx !== activeChildIndexRef.current) {
               activeChildIndexRef.current = targetIdx;
               setActiveChildIndex(targetIdx);
+              setSelectedPortalChild(currentList[targetIdx]);
               lastHandledGlobalChildIdRef.current = String(currentGlobalId);
             }
             setTimeout(() => {
@@ -928,7 +929,7 @@ export default function HomeScreen({ navigation, route }: any) {
       return () => {
         isMounted = false;
       };
-    }, [studentSnapInterval, setUnreadNotificationCount, getLocalTodayDateStr, fetchTodayTimeline, fetchHomeWidgets])
+    }, [studentSnapInterval, setUnreadNotificationCount, getLocalTodayDateStr, fetchTodayTimeline, fetchHomeWidgets, setActiveChildIndex, scrollToActiveChild])
   );
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -9972,15 +9973,18 @@ export default function HomeScreen({ navigation, route }: any) {
                       elevation: isChildLocked ? 2.5 : isSelected ? 3 : 1.5,
                     }}
                     onPress={() => {
-                      goToLoopChild(cIdx, true);
-                      setIsChildViewActive(true);
-                      if (childId) {
+                      const targetIdStr = childId != null ? String(childId) : '';
+                      activeChildIndexRef.current = cIdx;
+                      if (targetIdStr) {
+                        selectChildById(targetIdStr, true);
                         setSelectedPortalChild(parentChildren[cIdx]);
-                        useActiveChildStore.getState().setActiveChildId(childId);
+                        lastHandledGlobalChildIdRef.current = targetIdStr;
+                        useActiveChildStore.getState().setActiveChildId(targetIdStr);
+                      } else {
+                        goToLoopChild(cIdx, true);
                       }
-                      requestAnimationFrame(() => {
-                        setShowChildSelectorModal(false);
-                      });
+                      setIsChildViewActive(true);
+                      setShowChildSelectorModal(false);
                     }}
                   >
                     {/* Avatar Siswa dengan Ukuran Proporsional & Senada */}

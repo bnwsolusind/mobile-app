@@ -28,8 +28,12 @@ export function useCarouselFilter<T>({
   initialKey,
   onKeyChange,
 }: UseCarouselFilterProps<T>): UseCarouselFilterReturn<T> {
+  const itemsRef = useRef<T[]>(items);
+  itemsRef.current = items;
   const keyExtractorRef = useRef(keyExtractor);
   keyExtractorRef.current = keyExtractor;
+  const onKeyChangeRef = useRef(onKeyChange);
+  onKeyChangeRef.current = onKeyChange;
 
   const [activeKey, setActiveKey] = useState<string>(() => {
     if (initialKey && items.some(item => keyExtractorRef.current(item) === initialKey)) {
@@ -54,6 +58,7 @@ export function useCarouselFilter<T>({
     prevInitialKeyRef.current = initialKey;
 
     if (initialKeyChanged && initialKey && items.some(item => keyExtractorRef.current(item) === initialKey)) {
+      lastEmittedKeyRef.current = initialKey;
       setActiveKey(initialKey);
       return;
     }
@@ -62,9 +67,10 @@ export function useCarouselFilter<T>({
       const fallback = initialKey && items.some(item => keyExtractorRef.current(item) === initialKey)
         ? initialKey
         : keyExtractorRef.current(items[0]);
+      lastEmittedKeyRef.current = fallback;
       setActiveKey(fallback);
     }
-  }, [initialKey, items]);
+  }, [initialKey, items, activeKey]);
 
   // Turunkan index aktif secara deklaratif murni
   const activeIndex = useMemo(() => {
@@ -91,8 +97,9 @@ export function useCarouselFilter<T>({
   }, []);
 
   const selectByKey = useCallback((key: string, isDirectTap = false) => {
-    if (items.length === 0) return;
-    const targetIdx = items.findIndex(item => keyExtractor(item) === key);
+    const currentItems = itemsRef.current;
+    if (currentItems.length === 0) return;
+    const targetIdx = currentItems.findIndex(item => keyExtractorRef.current(item) === key);
     if (targetIdx < 0) return;
 
     if (isDirectTap) {
@@ -101,18 +108,20 @@ export function useCarouselFilter<T>({
     }
 
     setActiveKey(key);
-    const targetItem = items[targetIdx];
-    if (onKeyChange && lastEmittedKeyRef.current !== key) {
+    const targetItem = currentItems[targetIdx];
+    const cb = onKeyChangeRef.current;
+    if (cb && lastEmittedKeyRef.current !== key) {
       lastEmittedKeyRef.current = key;
-      onKeyChange(targetItem, key, targetIdx);
+      cb(targetItem, key, targetIdx);
     }
-  }, [items, keyExtractor, lockProgrammaticScroll, onKeyChange]);
+  }, [lockProgrammaticScroll]);
 
   const selectByIndex = useCallback((index: number, isDirectTap = false) => {
-    if (items.length === 0) return;
-    const clamped = Math.max(0, Math.min(items.length - 1, index));
-    const targetItem = items[clamped];
-    const key = keyExtractor(targetItem);
+    const currentItems = itemsRef.current;
+    if (currentItems.length === 0) return;
+    const clamped = Math.max(0, Math.min(currentItems.length - 1, index));
+    const targetItem = currentItems[clamped];
+    const key = keyExtractorRef.current(targetItem);
 
     if (isDirectTap) {
       lastDirectTapTimeRef.current = Date.now();
@@ -120,11 +129,12 @@ export function useCarouselFilter<T>({
     }
 
     setActiveKey(key);
-    if (onKeyChange && lastEmittedKeyRef.current !== key) {
+    const cb = onKeyChangeRef.current;
+    if (cb && lastEmittedKeyRef.current !== key) {
       lastEmittedKeyRef.current = key;
-      onKeyChange(targetItem, key, clamped);
+      cb(targetItem, key, clamped);
     }
-  }, [items, keyExtractor, lockProgrammaticScroll, onKeyChange]);
+  }, [lockProgrammaticScroll]);
 
   return {
     activeKey,
