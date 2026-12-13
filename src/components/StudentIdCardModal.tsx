@@ -34,8 +34,6 @@ export const StudentIdCardModal: React.FC<StudentIdCardModalProps> = ({
   const [idCardSide, setIdCardSide] = useState<'front' | 'back'>('front');
   const mobileConfig = useMobileConfigStore((state) => state.config);
 
-  if (!student) return null;
-
   const unitThemeKey = String(student?.education_unit?.theme || student?.education_unit?.card_theme || '').toLowerCase();
   const activeCardTheme = CARD_THEMES[unitThemeKey] || CARD_THEMES.green;
   const sName = student?.full_name || student?.nama_lengkap || student?.name || 'Siswa';
@@ -112,6 +110,8 @@ export const StudentIdCardModal: React.FC<StudentIdCardModalProps> = ({
       'QR Code digunakan untuk absensi gerbang & verifikasi Dareliman Edu.',
     ];
   }, [rawRules, mobileConfig.branding?.school_name, student?.education_unit?.name]);
+
+  if (!student) return null;
 
   return (
     <Modal
