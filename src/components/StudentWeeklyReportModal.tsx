@@ -495,6 +495,19 @@ export const StudentWeeklyReportModal: React.FC<StudentWeeklyReportModalProps> =
                       </View>
                     ))
                   )}
+                  {/* Ringkasan Catatan Kedisiplinan Periode Ini */}
+                  {previewData?.discipline_summary && Number(previewData.discipline_summary.total ?? 0) > 0 && (
+                    <View style={{ marginTop: 8, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 8, padding: 8 }}>
+                      <Text style={{ fontSize: 10, fontWeight: '800', color: '#0F172A', marginBottom: 4 }}>
+                        Catatan Kedisiplinan ({previewData.discipline_summary.positive_count ?? 0} Baik · {previewData.discipline_summary.violation_count ?? 0} Pembinaan)
+                      </Text>
+                      {(previewData.discipline_summary.items || []).slice(0, 4).map((dItem: any, dIdx: number) => (
+                        <Text key={dIdx} style={{ fontSize: 9.5, color: dItem.type === 'baik' ? '#047857' : '#B45309', marginTop: 2 }}>
+                          • [{dItem.date}] {dItem.description}
+                        </Text>
+                      ))}
+                    </View>
+                  )}
                 </View>
               </View>
 
@@ -570,10 +583,43 @@ export const StudentWeeklyReportModal: React.FC<StudentWeeklyReportModalProps> =
                 </View>
               </View>
 
-              {/* 4. CATATAN & TANDA TANGAN */}
+              {/* 4. KEHADIRAN MATA PELAJARAN (TABEL RESMI) */}
+              <View style={{ marginBottom: 14 }}>
+                <Text style={{ fontSize: 11, fontWeight: '900', color: '#4338CA', marginBottom: 6, letterSpacing: 0.4 }}>
+                  4. KEHADIRAN MATA PELAJARAN
+                </Text>
+                <View style={{ borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+                  <View style={{ flexDirection: 'row', backgroundColor: '#EEF2FF', borderBottomWidth: 1, borderBottomColor: '#CBD5E1' }}>
+                    <Text style={{ width: '46%', padding: 6, fontSize: 9.5, fontWeight: '800', color: '#312E81' }}>Mata Pelajaran</Text>
+                    <Text style={{ width: '13%', padding: 6, fontSize: 9.5, fontWeight: '800', color: '#312E81', textAlign: 'center', borderLeftWidth: 1, borderColor: '#CBD5E1' }}>H</Text>
+                    <Text style={{ width: '13%', padding: 6, fontSize: 9.5, fontWeight: '800', color: '#312E81', textAlign: 'center', borderLeftWidth: 1, borderColor: '#CBD5E1' }}>I/S</Text>
+                    <Text style={{ width: '13%', padding: 6, fontSize: 9.5, fontWeight: '800', color: '#312E81', textAlign: 'center', borderLeftWidth: 1, borderColor: '#CBD5E1' }}>A</Text>
+                    <Text style={{ width: '15%', padding: 6, fontSize: 9.5, fontWeight: '800', color: '#312E81', textAlign: 'center', borderLeftWidth: 1, borderColor: '#CBD5E1' }}>%</Text>
+                  </View>
+                  {(!Array.isArray(previewData?.subject_attendance) || previewData.subject_attendance.length === 0) ? (
+                    <View style={{ padding: 10 }}>
+                      <Text style={{ fontSize: 10, color: '#64748B', textAlign: 'center' }}>
+                        Belum ada catatan presensi mata pelajaran pada periode ini.
+                      </Text>
+                    </View>
+                  ) : (
+                    previewData.subject_attendance.map((sa: any, sIdx: number) => (
+                      <View key={sIdx} style={{ flexDirection: 'row', borderBottomWidth: sIdx < previewData.subject_attendance.length - 1 ? 1 : 0, borderBottomColor: '#E2E8F0' }}>
+                        <Text style={{ width: '46%', padding: 6, fontSize: 9.5, fontWeight: '700', color: '#0F172A' }} numberOfLines={2}>{sa.subject_name}</Text>
+                        <Text style={{ width: '13%', padding: 6, fontSize: 9.5, fontWeight: '700', color: '#059669', textAlign: 'center', borderLeftWidth: 1, borderColor: '#E2E8F0' }}>{(sa.hadir || 0) + (sa.terlambat || 0)}</Text>
+                        <Text style={{ width: '13%', padding: 6, fontSize: 9.5, color: '#D97706', textAlign: 'center', borderLeftWidth: 1, borderColor: '#E2E8F0' }}>{(sa.izin || 0) + (sa.sakit || 0)}</Text>
+                        <Text style={{ width: '13%', padding: 6, fontSize: 9.5, color: '#DC2626', textAlign: 'center', borderLeftWidth: 1, borderColor: '#E2E8F0' }}>{sa.alpa || 0}</Text>
+                        <Text style={{ width: '15%', padding: 6, fontSize: 9.5, fontWeight: '800', color: '#4338CA', textAlign: 'center', borderLeftWidth: 1, borderColor: '#E2E8F0' }}>{sa.percentage ?? 0}%</Text>
+                      </View>
+                    ))
+                  )}
+                </View>
+              </View>
+
+              {/* 5. CATATAN & TANDA TANGAN */}
               <View style={{ backgroundColor: '#FFFBEB', borderRadius: 10, borderWidth: 1, borderColor: '#FDE68A', padding: 10, marginBottom: 12 }}>
                 <Text style={{ fontSize: 10, fontWeight: '800', color: '#B45309', marginBottom: 4 }}>
-                  4. CATATAN PEMBIMBING &amp; KEMITRAAN
+                  5. CATATAN PEMBIMBING &amp; KEMITRAAN
                 </Text>
                 <Text style={{ fontSize: 10, color: '#334155', fontStyle: 'italic' }}>
                   {previewData?.supervisor_notes || reportData?.latest_note?.content || 'Terus tingkatkan pembiasaan ibadah harian ananda.'}
@@ -711,6 +757,18 @@ export const StudentWeeklyReportModal: React.FC<StudentWeeklyReportModalProps> =
                     </Text>
                   </View>
                 </View>
+                {previewData?.discipline_summary && Number(previewData.discipline_summary.total ?? 0) > 0 && (
+                  <View style={{ marginTop: 8, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 9, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                    <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#0F172A' }}>
+                      Kedisiplinan: {previewData.discipline_summary.positive_count ?? 0} Catatan Baik · {previewData.discipline_summary.violation_count ?? 0} Pembinaan
+                    </Text>
+                    {(previewData.discipline_summary.items || []).slice(0, 2).map((dItem: any, dIdx: number) => (
+                      <Text key={dIdx} numberOfLines={2} style={{ fontSize: 10.5, color: dItem.type === 'baik' ? '#047857' : '#B45309', marginTop: 2 }}>
+                        • {dItem.description}
+                      </Text>
+                    ))}
+                  </View>
+                )}
               </View>
 
               {/* 2. AKTIVITAS IBADAH & MUTABA'AH */}
@@ -718,17 +776,36 @@ export const StudentWeeklyReportModal: React.FC<StudentWeeklyReportModalProps> =
                 <View style={styles.sectionTitleRow}>
                   <MaterialCommunityIcons name="mosque" size={16} color="#0284C7" />
                   <Text style={styles.sectionTitle}>
-                    2. Aktivitas Ibadah & Mutaba'ah
+                    2. Absensi Shalat Berjamaah &amp; Mutaba&apos;ah
                   </Text>
                 </View>
                 <View style={styles.mutabaahBox}>
                   <Text style={styles.mutabaahLabel}>
-                    Rekap Mutaba&apos;ah Yaumiyyah ({rangeTitleWord})
+                    Rekap Shalat &amp; Mutaba&apos;ah ({rangeTitleWord})
                   </Text>
                   <Text style={styles.mutabaahValue}>
-                    {previewData?.summary && Number(previewData.summary.filled_days ?? 0) > 0
-                      ? `${Math.round(Number(previewData.summary.score ?? 0))}% (${previewData.summary.filled_days}/${previewData.summary.total_days ?? 7} hari terisi) · ${previewData.summary.status_label || 'Tercatat'}`
-                      : `Belum ada pengisian pada periode ${rangeTitleWord.toLowerCase()} ini`}
+                    {(() => {
+                      const worshipRows: any[] = Array.isArray(previewData?.weekly_worship) ? previewData.weekly_worship : [];
+                      let berjamaahCnt = 0;
+                      let filledPrayerCnt = 0;
+                      worshipRows.forEach((w) => {
+                        ['subuh_label', 'zuhur_label', 'ashar_label', 'maghrib_label', 'isya_label'].forEach((k) => {
+                          const v = w?.[k];
+                          if (v && v !== '—') {
+                            filledPrayerCnt++;
+                            if (v === 'Berjamaah') berjamaahCnt++;
+                          }
+                        });
+                      });
+                      const mutabaahFilled = Number(previewData?.summary?.filled_days ?? 0);
+                      if (filledPrayerCnt > 0) {
+                        return `${berjamaahCnt} Shalat Berjamaah (${filledPrayerCnt} waktu tercatat)` + (mutabaahFilled > 0 ? ` · Mutaba'ah ${Math.round(Number(previewData?.summary?.score ?? 0))}%` : '');
+                      }
+                      if (mutabaahFilled > 0) {
+                        return `${Math.round(Number(previewData.summary.score ?? 0))}% (${mutabaahFilled}/${previewData.summary.total_days ?? 7} hari terisi) · ${previewData.summary.status_label || 'Tercatat'}`;
+                      }
+                      return `Belum ada catatan shalat/mutaba'ah pada periode ${rangeTitleWord.toLowerCase()} ini`;
+                    })()}
                   </Text>
                 </View>
               </View>
@@ -771,19 +848,47 @@ export const StudentWeeklyReportModal: React.FC<StudentWeeklyReportModalProps> =
                 </View>
               </View>
 
-              {/* 4. PEMBELAJARAN & TUGAS */}
+              {/* 4. KEHADIRAN MATA PELAJARAN & TUGAS */}
               <View style={styles.sectionCard}>
                 <View style={styles.sectionTitleRow}>
                   <MaterialCommunityIcons name="notebook-outline" size={16} color="#4F46E5" />
                   <Text style={styles.sectionTitle}>
-                    4. Pembelajaran & Penugasan Akademik
+                    4. Kehadiran Mata Pelajaran &amp; Akademik
                   </Text>
                 </View>
-                <Text style={styles.academicText}>
-                  {reportData?.latest_grades && reportData.latest_grades.length > 0
-                    ? `Tercatat ${reportData.latest_grades.length} rekaman evaluasi mata pelajaran terbaru.`
-                    : 'Seluruh sesi KBM terkoordinasi aktif dengan jadwal sekolah.'}
-                </Text>
+                {Array.isArray(previewData?.subject_attendance) && previewData.subject_attendance.length > 0 ? (
+                  <View style={{ gap: 6, marginBottom: 8 }}>
+                    {previewData.subject_attendance.slice(0, 5).map((sa: any, sIdx: number) => (
+                      <View
+                        key={sIdx}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          backgroundColor: '#F8FAFC',
+                          borderWidth: 1,
+                          borderColor: '#E2E8F0',
+                          borderRadius: 10,
+                          paddingHorizontal: 10,
+                          paddingVertical: 7,
+                        }}
+                      >
+                        <Text numberOfLines={1} style={{ flex: 1, fontSize: 11.5, fontWeight: '700', color: '#0F172A', marginRight: 8 }}>
+                          {sa.subject_name}
+                        </Text>
+                        <Text style={{ fontSize: 11, fontWeight: '800', color: '#4338CA' }}>
+                          {(sa.hadir || 0) + (sa.terlambat || 0)}/{sa.total || 0} Hadir ({sa.percentage ?? 0}%)
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={styles.academicText}>
+                    {reportData?.latest_grades && reportData.latest_grades.length > 0
+                      ? `Tercatat ${reportData.latest_grades.length} rekaman evaluasi mata pelajaran terbaru.`
+                      : 'Belum ada sesi presensi mata pelajaran tercatat pada periode ini.'}
+                  </Text>
+                )}
                 <View style={styles.academicPresensiRow}>
                   <Text style={styles.academicPresensiLabel}>Status Presensi Akademik</Text>
                   <Text style={styles.academicPresensiValue}>
