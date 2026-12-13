@@ -1651,6 +1651,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
             return (todayDateStr >= startDate && todayDateStr <= endDate) || itDate === todayDateStr;
           }
           if (it.category === 'boarding_pass') {
+            if (activeTab === 'permissions' || activeTab === 'boarding') return true;
             const rawStatus = (it.raw as any)?.status;
             if (rawStatus === 'active' || rawStatus === 'keluar') return true;
             return itDate === todayDateStr;
@@ -1668,6 +1669,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
             return targetDate >= startDate && targetDate <= endDate;
           }
           if (it.category === 'boarding_pass') {
+            if (activeTab === 'permissions' || activeTab === 'boarding') return true;
             const rawStatus = (it.raw as any)?.status;
             if (rawStatus === 'active' || rawStatus === 'keluar') return true;
             return itDate === targetDate;

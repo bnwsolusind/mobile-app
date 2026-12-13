@@ -628,6 +628,12 @@ export const mobileApiService = {
   getDormitoryPermits: async (childId?: string) => (
     await api.get('/portal/dormitory-permits', childRequest(childId))
   ).data,
+  getPortalClinicLogs: async (childId?: string) => (
+    await api.get('/portal/clinic-logs', childRequest(childId))
+  ).data,
+  getPortalDeposits: async (childId?: string) => (
+    await api.get('/portal/deposits', childRequest(childId))
+  ).data,
   applyDormitoryPermit: async (payload: {
     child_id: string;
     permit_type: string;

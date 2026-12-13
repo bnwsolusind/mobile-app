@@ -69,6 +69,7 @@ const ROUTE_TO_MENU_KEY: Record<string, string> = {
   Mutabaah: 'mutabaah',
   Absensi: 'attendance',
   Perizinan: 'attendance',
+  BoardingServices: 'mutabaah',
   KisiKisi: 'kisi',
   BankSoal: 'kisi',
   Ujian: 'ujian',

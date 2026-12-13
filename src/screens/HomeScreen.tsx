@@ -6960,9 +6960,13 @@ export default function HomeScreen({ navigation, route }: any) {
                 Wallet: { route: 'StudentWallet', label: 'Dompet Santri' },
               };
 
-              let resolvedDest: { route: string; label: string } | null = null;
-              if (['titipan', 'kesehatan', 'kosakata'].includes(actType)) {
+              let resolvedDest: { route: string; label: string; tab?: string } | null = null;
+              if (actType === 'kosakata') {
                 resolvedDest = null;
+              } else if (actType === 'kesehatan') {
+                resolvedDest = { route: 'BoardingServices', label: 'Kesehatan Asrama', tab: 'kesehatan' };
+              } else if (actType === 'titipan') {
+                resolvedDest = { route: 'BoardingServices', label: 'Penitipan Barang', tab: 'titipan' };
               } else if (actType === 'kedisiplinan') {
                 resolvedDest = { route: 'StudentDiscipline', label: 'Kedisiplinan' };
               } else if (actType === 'perizinan_asrama') {
@@ -6971,11 +6975,17 @@ export default function HomeScreen({ navigation, route }: any) {
                 resolvedDest = { route: 'Perizinan', label: 'Perizinan' };
               } else if (actType === 'wallet') {
                 resolvedDest = { route: 'StudentWallet', label: 'Dompet Santri' };
+              } else if (rawScreen === 'BoardingServices') {
+                resolvedDest = {
+                  route: 'BoardingServices',
+                  label: selectedActivity?.screen_label || 'Layanan Asrama',
+                  tab: selectedActivity?.screen_tab,
+                };
               } else if (rawScreen && ROUTE_BY_SCREEN[rawScreen]) {
                 resolvedDest = ROUTE_BY_SCREEN[rawScreen];
               }
 
-              const buttonLabel = selectedActivity?.screen_label || resolvedDest?.label;
+              const buttonLabel = resolvedDest?.label || selectedActivity?.screen_label;
 
               return (
                 <View style={styles.activityModalActionsRow}>
@@ -6984,12 +6994,21 @@ export default function HomeScreen({ navigation, route }: any) {
                       activeOpacity={0.8}
                       onPress={() => {
                         const targetRoute = resolvedDest.route;
+                        const targetTab = resolvedDest.tab;
                         setSelectedActivity(null);
                         try {
                           const targetCid = activeChildId ? String(activeChildId) : undefined;
+                          const navParams: Record<string, any> = {};
+                          if (targetCid) {
+                            navParams.child_id = targetCid;
+                            navParams.student_id = targetCid;
+                          }
+                          if (targetTab) {
+                            navParams.tab = targetTab;
+                          }
                           navigation.navigate(
                             targetRoute,
-                            targetCid ? { child_id: targetCid, student_id: targetCid } : undefined
+                            Object.keys(navParams).length > 0 ? navParams : undefined
                           );
                         } catch {}
                       }}

@@ -59,6 +59,7 @@ import TahfizhScreen from '../screens/TahfizhScreen';
 import GradeScreen from '../screens/GradeScreen';
 import StudentNotesScreen from '../screens/StudentNotesScreen';
 import StudentDisciplineScreen from '../screens/StudentDisciplineScreen';
+import BoardingServicesScreen from '../screens/BoardingServicesScreen';
 import StudentWalletScreen from '../screens/StudentWalletScreen';
 import MutabaahScreen from '../screens/MutabaahScreen';
 import ExamGridsScreen from '../screens/ExamGridsScreen';
@@ -1069,6 +1070,15 @@ export default function BottomTabs() {
         <Tab.Screen
           name="StudentWallet"
           component={StudentWalletScreen}
+          options={{
+            headerShown: false,
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' as const },
+          }}
+        />
+        <Tab.Screen
+          name="BoardingServices"
+          component={BoardingServicesScreen}
           options={{
             headerShown: false,
             tabBarButton: () => null,
