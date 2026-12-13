@@ -14,7 +14,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { mobileApiService } from '../services/mobileApiService';
 import {
   checkPortalGateAccess,
-  isGateExemptRoute,
+  isNisMissingGate,
+  isRouteLockedByGate,
   usePortalGateStore,
 } from '../stores/portalGateStore';
 import { getStudentAvatarSource } from '../utils/profile';
@@ -41,11 +42,10 @@ export function ChildSelectorModal({
   resolveUnitName,
 }: ChildSelectorModalProps) {
   const gatesByStudent = usePortalGateStore((state) => state.gatesByStudent);
-  const exempt = isGateExemptRoute(routeName);
   const [loadingGates, setLoadingGates] = useState(false);
 
   useEffect(() => {
-    if (!visible || exempt || !childrenList || childrenList.length === 0) {
+    if (!visible || !childrenList || childrenList.length === 0) {
       setLoadingGates(false);
       return;
     }
@@ -96,7 +96,7 @@ export function ChildSelectorModal({
     return () => {
       cancelled = true;
     };
-  }, [visible, exempt, childrenList]);
+  }, [visible, childrenList]);
 
   return (
     <Modal
@@ -169,13 +169,19 @@ export function ChildSelectorModal({
                 (typeof c?.kelas === 'string' && c.kelas) ||
                 '';
 
-              const isLocked = false;
+              const childGate = gatesByStudent[cId] || c?.portal_gate || null;
+              const isLocked = isRouteLockedByGate(routeName, childGate);
+              const isNisMissing = isNisMissingGate(childGate);
 
               return (
                 <TouchableOpacity
                   key={cId || idx}
                   activeOpacity={0.82}
                   onPress={() => {
+                    if (isLocked && childGate) {
+                      checkPortalGateAccess(routeName, cId, childGate, navigation, onClose);
+                      return;
+                    }
                     onClose();
                     onSelectChild(cId, idx, c);
                   }}
@@ -205,7 +211,9 @@ export function ChildSelectorModal({
                       {isLocked && (
                         <View style={styles.lockedBadge}>
                           <MaterialCommunityIcons name="lock" size={10} color="#E11D48" />
-                          <Text style={styles.lockedBadgeText}>Locked</Text>
+                          <Text style={styles.lockedBadgeText}>
+                            {isNisMissing ? 'NIS Belum Terdaftar' : 'Tunggakan'}
+                          </Text>
                         </View>
                       )}
                     </View>

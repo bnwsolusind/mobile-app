@@ -29,6 +29,7 @@ import { useActiveChildStore } from '../stores/activeChildStore';
 import {
   checkPortalGateAccess,
   isGateExemptRoute,
+  isRouteLockedByGate,
   usePortalGateStore,
 } from '../stores/portalGateStore';
 import { appHaptics } from '../utils/haptics';
@@ -304,13 +305,17 @@ function ModuleHeader({
                         const isSelected = childIdStr === String(activeChildId);
                         const shortName = (child.name || child.full_name || 'Ananda').split(' ')[0];
                         const childGate = gatesByStudent[childIdStr] || child?.portal_gate || null;
-                        const isChildLocked = false;
+                        const isChildLocked = isRouteLockedByGate(route?.name || 'HomeScreen', childGate);
 
                         return (
                           <TouchableOpacity
                             key={childIdStr}
                             activeOpacity={0.75}
                             onPress={() => {
+                              if (isChildLocked && childGate) {
+                                checkPortalGateAccess(route?.name || 'HomeScreen', childIdStr, childGate, navigation);
+                                return;
+                              }
                               setActiveChildId(childIdStr);
                               try {
                                 navigation?.setParams?.({

@@ -304,10 +304,22 @@ export default function MutabaahScreen({ route, navigation }: any) {
 
   const [mainTab, setMainTab] = useState<'today' | 'history'>('today');
   const [children, setChildren] = useState<any[]>(() => useActiveChildStore.getState().children || []);
+  const globalActiveChildId = useActiveChildStore((s) => s.activeChildId);
   const [selectedChildId, setSelectedChildId] = useState<string | undefined>(
     route?.params?.child_id || route?.params?.student_id || useActiveChildStore.getState().activeChildId
   );
   const [activeChildIndex, setActiveChildIndex] = useState<number>(0);
+
+  // Sinkronkan anak aktif jika berubah dari layar lain (Beranda / Profil / modul lain)
+  useEffect(() => {
+    if (!isParent || !globalActiveChildId) return;
+    const strId = String(globalActiveChildId);
+    if (strId !== String(selectedChildId || '')) {
+      setSelectedChildId(strId);
+      const idx = children.findIndex((c: any) => String(c?.id || c?.student_id) === strId);
+      if (idx >= 0) setActiveChildIndex(idx);
+    }
+  }, [isParent, globalActiveChildId, children]);
   const handledParamIdRef = useRef<string | undefined>(
     route?.params?.child_id || route?.params?.student_id
   );

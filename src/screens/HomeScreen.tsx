@@ -864,11 +864,14 @@ export default function HomeScreen({ navigation, route }: any) {
             (c: any) => String(c.id || c.student_id) === String(currentGlobalId)
           );
           if (targetIdx !== -1) {
-            if (targetIdx !== activeChildIndexRef.current) {
+            const globalIdStr = String(currentGlobalId);
+            if (targetIdx !== activeChildIndexRef.current || globalIdStr !== lastHandledGlobalChildIdRef.current) {
               activeChildIndexRef.current = targetIdx;
-              setActiveChildIndex(targetIdx);
+              selectChildById(globalIdStr, false);
               setSelectedPortalChild(currentList[targetIdx]);
-              lastHandledGlobalChildIdRef.current = String(currentGlobalId);
+              lastHandledGlobalChildIdRef.current = globalIdStr;
+              void fetchTodayTimeline(globalIdStr, undefined, true);
+              void fetchHomeWidgets(globalIdStr);
             }
             setTimeout(() => {
               if (!isUserDraggingRef.current && !isScrollingToTargetRef.current) {
@@ -929,7 +932,7 @@ export default function HomeScreen({ navigation, route }: any) {
       return () => {
         isMounted = false;
       };
-    }, [studentSnapInterval, setUnreadNotificationCount, getLocalTodayDateStr, fetchTodayTimeline, fetchHomeWidgets, setActiveChildIndex, scrollToActiveChild])
+    }, [studentSnapInterval, setUnreadNotificationCount, getLocalTodayDateStr, fetchTodayTimeline, fetchHomeWidgets, selectChildById, setActiveChildIndex, scrollToActiveChild])
   );
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -1132,16 +1135,17 @@ export default function HomeScreen({ navigation, route }: any) {
           clearTimeout(scrollingSafetyTimeoutRef.current);
           scrollingSafetyTimeoutRef.current = null;
         }
+        const targetSid = String(allChildren[targetIndex]?.id || allChildren[targetIndex]?.student_id || reopenChildId);
         activeChildIndexRef.current = targetIndex;
-        setActiveChildIndex(targetIndex);
+        selectChildById(targetSid, false);
         setSelectedPortalChild(allChildren[targetIndex]);
-        syncLoopChildId(targetIndex);
+        lastHandledGlobalChildIdRef.current = targetSid;
+        useActiveChildStore.getState().setActiveChildId(targetSid);
 
         // Langsung segarkan data aktivitas & widget untuk ananda yang dibuka kembali
-        const targetSid = allChildren[targetIndex]?.id || allChildren[targetIndex]?.student_id || reopenChildId;
         if (targetSid) {
-          void fetchTodayTimeline(String(targetSid), undefined, true);
-          void fetchHomeWidgets(String(targetSid));
+          void fetchTodayTimeline(targetSid, undefined, true);
+          void fetchHomeWidgets(targetSid);
         }
 
         requestAnimationFrame(() => {
@@ -9905,8 +9909,8 @@ export default function HomeScreen({ navigation, route }: any) {
                 const childClassName = getSafeStudentClassName(child) || '-';
                 const childNis = child.nis || child.student_nis || '-';
                 const childGate = (childId ? gatesByStudent[String(childId)] : null) || child?.portal_gate || null;
-                const isChildLocked = false;
-                const isNisMissing = false;
+                const isNisMissing = isNisMissingGate(childGate);
+                const isChildLocked = Boolean(childGate && childGate.allowed === false);
 
                 // Warna tema bergantian sesuai 4 palet harmonis pada Layanan Sekolah (Tanpa Garis Hitam)
                 const SERVICE_THEMES = [
@@ -9974,6 +9978,16 @@ export default function HomeScreen({ navigation, route }: any) {
                     }}
                     onPress={() => {
                       const targetIdStr = childId != null ? String(childId) : '';
+                      if (isChildLocked && childGate) {
+                        checkPortalGateAccess(
+                          'HomeScreen',
+                          targetIdStr || undefined,
+                          childGate,
+                          navigation,
+                          () => setShowChildSelectorModal(false)
+                        );
+                        return;
+                      }
                       activeChildIndexRef.current = cIdx;
                       if (targetIdStr) {
                         selectChildById(targetIdStr, true);

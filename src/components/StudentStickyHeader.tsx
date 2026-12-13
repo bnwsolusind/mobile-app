@@ -249,7 +249,14 @@ export const StudentStickyHeader: React.FC<StudentStickyHeaderProps> = ({
   );
 
   const handleBack = () => {
-    const currentActiveChildId = (student as any)?.id || (student as any)?.student_id || selectedChildId || useActiveChildStore.getState().activeChildId || route?.params?.child_id || route?.params?.student_id;
+    // Prioritaskan anak aktif terakhir dari global store (diperbarui segera saat pengguna ganti anak di dalam modul)
+    const currentActiveChildId =
+      useActiveChildStore.getState().activeChildId ||
+      selectedChildId ||
+      (student as any)?.id ||
+      (student as any)?.student_id ||
+      route?.params?.child_id ||
+      route?.params?.student_id;
     const handled = useNavigationHistoryStore.getState().goBackDynamic(navigation, {
       ...route?.params,
       child_id: currentActiveChildId,
