@@ -357,20 +357,25 @@ export default function AbsensiScreen({ route, navigation }: any) {
     }
   }, [route?.params?.tab, route?.params?.defaultSubject, navigation]);
 
-  // Sinkronkan selectedChildId dengan parameter rute dan store anak aktif global
+  // Sinkronkan selectedChildId saat parameter rute berubah dari navigasi luar
   useEffect(() => {
-    const isSingleChild = route?.params?.single_child_only === true;
     const incomingId = route?.params?.child_id || route?.params?.student_id;
     if (incomingId) {
-      if (String(incomingId) !== String(selectedChildId)) {
-        setSelectedChildId(String(incomingId));
-      }
-    } else if (globalActiveChildId && !isSingleChild) {
-      if (String(globalActiveChildId) !== String(selectedChildId)) {
-        setSelectedChildId(String(globalActiveChildId));
+      const strId = String(incomingId);
+      setSelectedChildId(strId);
+      if (route?.params?.single_child_only !== true) {
+        useActiveChildStore.getState().setActiveChildId(strId);
       }
     }
-  }, [route?.params?.child_id, route?.params?.student_id, route?.params?.single_child_only, globalActiveChildId, selectedChildId]);
+  }, [route?.params?.child_id, route?.params?.student_id, route?.params?.single_child_only]);
+
+  // Sinkronkan selectedChildId saat anak aktif global berubah (dari modal pilih anak atau layar lain)
+  useEffect(() => {
+    const isSingleChild = route?.params?.single_child_only === true;
+    if (globalActiveChildId && !isSingleChild) {
+      setSelectedChildId(String(globalActiveChildId));
+    }
+  }, [globalActiveChildId, route?.params?.single_child_only]);
 
   // Modals
   const [selectedDetail, setSelectedDetail] = useState<any | null>(null);
@@ -7163,11 +7168,12 @@ export default function AbsensiScreen({ route, navigation }: any) {
         onClose={() => setShowChildSelectorModal(false)}
         childrenList={children}
         selectedChildId={selectedChildId}
-        routeName="Absensi"
+        routeName={isPerizinanMode ? 'Perizinan' : 'Absensi'}
         navigation={navigation}
         onSelectChild={(cId, idx) => {
           setSelectedChildId(cId);
           useActiveChildStore.getState().setActiveChildId(cId);
+          navigation?.setParams?.({ child_id: cId, student_id: cId });
           goToLoopChild(idx);
         }}
       />
