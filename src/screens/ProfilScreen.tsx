@@ -884,7 +884,13 @@ export default function ProfilScreen({ navigation }: any) {
           accessibilityLabel="Notifikasi"
         >
           <MaterialCommunityIcons name="bell-outline" size={20} color="#004D32" />
-          {unreadNotificationCount > 0 && <View style={styles.heroBellDot} />}
+          {unreadNotificationCount > 0 && (
+            <View style={styles.heroBellDot}>
+              <Text style={styles.heroBellDotText}>
+                {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+              </Text>
+            </View>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -1899,14 +1905,24 @@ const styles = StyleSheet.create({
   },
   heroBellDot: {
     position: 'absolute',
-    top: 9,
-    right: 9,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    top: -3,
+    right: -4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3.5,
     backgroundColor: '#EF4444',
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBellDotText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
+    lineHeight: 11,
+    includeFontPadding: false,
   },
 
   scrollContent: {

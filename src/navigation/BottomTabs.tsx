@@ -255,7 +255,11 @@ function ModuleHeader({
               >
                 <MaterialCommunityIcons name="bell-outline" size={20} color="#059669" />
                 {unreadNotificationCount > 0 && (
-                  <View style={moduleHeaderStyles.bellBadgeDot} />
+                  <View style={moduleHeaderStyles.bellBadgeDot}>
+                    <Text style={moduleHeaderStyles.bellBadgeDotText}>
+                      {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                    </Text>
+                  </View>
                 )}
               </Pressable>
             </View>
@@ -407,7 +411,11 @@ function ModuleHeader({
               >
                 <MaterialCommunityIcons name="bell-outline" size={20} color="#059669" />
                 {unreadNotificationCount > 0 && (
-                  <View style={moduleHeaderStyles.bellBadgeDot} />
+                  <View style={moduleHeaderStyles.bellBadgeDot}>
+                    <Text style={moduleHeaderStyles.bellBadgeDotText}>
+                      {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                    </Text>
+                  </View>
                 )}
               </Pressable>
             </View>
@@ -1415,14 +1423,24 @@ const moduleHeaderStyles = StyleSheet.create({
   },
   bellBadgeDot: {
     position: 'absolute',
-    top: 7,
-    right: 7,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    top: -3,
+    right: -4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3.5,
     backgroundColor: '#EF4444',
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellBadgeDotText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
+    lineHeight: 11,
+    includeFontPadding: false,
   },
   eyebrow: {
     fontSize: 8.5,

@@ -3350,7 +3350,13 @@ export default function HomeScreen({ navigation, route }: any) {
                 size={18}
                 color={(parent || student || teacher || musyrif || principal || divisi) ? '#064E3B' : '#FFFFFF'}
               />
-              {unreadNotificationCount > 0 && <View style={styles.stickyBellBadgeDot} />}
+              {unreadNotificationCount > 0 && (
+                <View style={styles.stickyBellBadgeDot}>
+                  <Text style={styles.notifBadgeCountText}>
+                    {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                  </Text>
+                </View>
+              )}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -4517,7 +4523,13 @@ export default function HomeScreen({ navigation, route }: any) {
                       accessibilityLabel="Notifikasi"
                     >
                       <MaterialCommunityIcons name="bell" size={24} color="#047857" />
-                      {unreadNotificationCount > 0 && <View style={styles.parentUnreadDot} />}
+                      {unreadNotificationCount > 0 && (
+                        <View style={styles.parentUnreadDot}>
+                          <Text style={styles.notifBadgeCountText}>
+                            {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                          </Text>
+                        </View>
+                      )}
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -5045,7 +5057,11 @@ export default function HomeScreen({ navigation, route }: any) {
                     >
                       <MaterialCommunityIcons name="bell-outline" size={20} color="#FFFFFF" />
                       {unreadNotificationCount > 0 && (
-                        <View style={styles.unreadBadgeDot} />
+                        <View style={styles.unreadBadgeDot}>
+                          <Text style={styles.notifBadgeCountText}>
+                            {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                          </Text>
+                        </View>
                       )}
                     </TouchableOpacity>
 
@@ -5081,7 +5097,11 @@ export default function HomeScreen({ navigation, route }: any) {
                     >
                       <MaterialCommunityIcons name="bell-outline" size={20} color="#059669" />
                       {unreadNotificationCount > 0 && (
-                        <View style={styles.unreadBadgeDot} />
+                        <View style={styles.unreadBadgeDot}>
+                          <Text style={styles.notifBadgeCountText}>
+                            {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                          </Text>
+                        </View>
                       )}
                     </TouchableOpacity>
 
@@ -11118,14 +11138,24 @@ const styles = StyleSheet.create({
   },
   stickyBellBadgeDot: {
     position: 'absolute',
-    top: 6,
-    right: 6,
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
+    top: -3,
+    right: -4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3.5,
     backgroundColor: '#EF4444',
     borderWidth: 1.5,
-    borderColor: '#064E3B',
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notifBadgeCountText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
+    lineHeight: 11,
+    includeFontPadding: false,
   },
   stickyAvatarSquircleBtn: {
     width: 34,
@@ -11726,14 +11756,17 @@ const styles = StyleSheet.create({
   },
   unreadBadgeDot: {
     position: 'absolute',
-    top: 6,
-    right: 6,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    top: -3,
+    right: -4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3.5,
     backgroundColor: '#EF4444',
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   carouselHeaderRow: {
     flexDirection: 'row',
@@ -15495,14 +15528,17 @@ const styles = StyleSheet.create({
   },
   parentUnreadDot: {
     position: 'absolute',
-    top: 9,
-    right: 10,
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
+    top: 2,
+    right: 2,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 8.5,
+    paddingHorizontal: 4,
     backgroundColor: '#EF4444',
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   parentAvatarBtn: {
     width: 42,

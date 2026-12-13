@@ -333,7 +333,11 @@ export const StudentStickyHeader: React.FC<StudentStickyHeaderProps> = ({
         >
           <MaterialCommunityIcons name={icons.bell as never} size={20} color={palette.squircleIcon} />
           {unreadNotificationCount > 0 && (
-            <View style={[styles.heroBellDot, { backgroundColor: palette.bellDot }]} />
+            <View style={[styles.heroBellDot, { backgroundColor: palette.bellDot }]}>
+              <Text style={styles.heroBellDotText}>
+                {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+              </Text>
+            </View>
           )}
         </TouchableOpacity>
       </View>
@@ -394,18 +398,15 @@ export const StudentStickyHeader: React.FC<StudentStickyHeaderProps> = ({
                 <MaterialCommunityIcons name={icons.bellRing as never} size={16} color={palette.miniActionIcon} />
                 {unreadNotificationCount > 0 && (
                   <View
-                    style={{
-                      position: 'absolute',
-                      top: -2,
-                      right: -2,
-                      width: 8,
-                      height: 8,
-                      borderRadius: 4,
-                      backgroundColor: palette.bellDot,
-                      borderWidth: 1.5,
-                      borderColor: '#FFFFFF',
-                    }}
-                  />
+                    style={[
+                      styles.heroBellDot,
+                      { top: -5, right: -5, backgroundColor: palette.bellDot },
+                    ]}
+                  >
+                    <Text style={styles.heroBellDotText}>
+                      {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                    </Text>
+                  </View>
                 )}
               </TouchableOpacity>
 
@@ -544,13 +545,23 @@ const styles = StyleSheet.create({
   },
   heroBellDot: {
     position: 'absolute',
-    top: 7,
-    right: 7,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    top: -3,
+    right: -4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3.5,
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBellDotText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
+    lineHeight: 11,
+    includeFontPadding: false,
   },
   stickyLeftIdentity: {
     flex: 1,
