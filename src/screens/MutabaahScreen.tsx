@@ -1652,40 +1652,6 @@ export default function MutabaahScreen({ route, navigation }: any) {
     route?.params?.from_child_portal
   );
 
-  // Proteksi akses untuk akun Tata Usaha jika tidak memiliki tugas bimbingan/orang tua
-  if (isTu && !isParentContext && !hasMutabaahAuthority) {
-    return (
-      <View style={[styles.rootContainer, { justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
-        <MaterialCommunityIcons name="shield-lock-outline" size={56} color="#64748B" />
-        <Text style={{ fontSize: 18, fontWeight: '800', color: '#1E293B', marginTop: 16, textAlign: 'center' }}>
-          Akses Terbatas
-        </Text>
-        <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', marginTop: 8, lineHeight: 20 }}>
-          Fitur Mutaba’ah Yaumiyyah dikhususkan untuk Pembimbing Mutaba’ah, Guru Tahfizh, Musyrif Asrama, Wali Santri, dan Santri.
-        </Text>
-        <TouchableOpacity
-          style={{ marginTop: 24, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: '#059669', borderRadius: 12 }}
-          onPress={() => {
-            if (navigation?.canGoBack?.()) navigation.goBack();
-            else navigation?.navigate('Beranda');
-          }}
-        >
-          <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>Kembali ke Beranda</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
-  // Buka workspace pengelolaan guru/musyrif HANYA jika bukan dalam konteks melihat ananda/santri terpilih
-  if (canAccessMutabaahWorkspace && !isParentContext) {
-    return (
-      <TeacherMutabaahWorkspace
-        navigation={navigation}
-        onBack={handleBack}
-      />
-    );
-  }
-
   // Agregasi Data Multi-Periode Pemantauan Terpadu (100% Dinamis dari Data Backend PostgreSQL)
   const periods = useMemo(() => {
     return {
@@ -1811,6 +1777,41 @@ export default function MutabaahScreen({ route, navigation }: any) {
       tahfizh_logs: raw?.tahfizh_logs || [],
     };
   }, [periods, overview?.semester]);
+
+  // Proteksi akses untuk akun Tata Usaha jika tidak memiliki tugas bimbingan/orang tua
+  // (Ditempatkan setelah seluruh hook agar tidak memicu "Rendered more hooks than during the previous render")
+  if (isTu && !isParentContext && !hasMutabaahAuthority) {
+    return (
+      <View style={[styles.rootContainer, { justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
+        <MaterialCommunityIcons name="shield-lock-outline" size={56} color="#64748B" />
+        <Text style={{ fontSize: 18, fontWeight: '800', color: '#1E293B', marginTop: 16, textAlign: 'center' }}>
+          Akses Terbatas
+        </Text>
+        <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', marginTop: 8, lineHeight: 20 }}>
+          Fitur Mutaba’ah Yaumiyyah dikhususkan untuk Pembimbing Mutaba’ah, Guru Tahfizh, Musyrif Asrama, Wali Santri, dan Santri.
+        </Text>
+        <TouchableOpacity
+          style={{ marginTop: 24, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: '#059669', borderRadius: 12 }}
+          onPress={() => {
+            if (navigation?.canGoBack?.()) navigation.goBack();
+            else navigation?.navigate('Beranda');
+          }}
+        >
+          <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>Kembali ke Beranda</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  // Buka workspace pengelolaan guru/musyrif HANYA jika bukan dalam konteks melihat ananda/santri terpilih
+  if (canAccessMutabaahWorkspace && !isParentContext) {
+    return (
+      <TeacherMutabaahWorkspace
+        navigation={navigation}
+        onBack={handleBack}
+      />
+    );
+  }
 
   // Helper Renderer: Kartu Kategori KPI Dinamis (100% dari Kategori Database)
   const renderKpiCategoryCards = () => {
