@@ -3943,7 +3943,21 @@ export default function AbsensiScreen({ route, navigation }: any) {
                       );
                       const isOutOfBoarding = Boolean(activeBoardingPermit);
                       const isMedicalExit = activeBoardingPermit?.permit_type === 'sakit_berobat' || activeBoardingPermit?.presence_status === 'berobat';
+                      const isStaffSupervisedExit =
+                        activeBoardingPermit?.permit_type === 'kegiatan_luar' ||
+                        Boolean(activeBoardingPermit?.pic_employee_id) ||
+                        Boolean(activeBoardingPermit?.medical_escort_name);
+                      const isWithParentCustody = isOutOfBoarding && !isStaffSupervisedExit;
                       const isOverdueReturn = activeBoardingPermit?.deadline_status === 'overdue';
+                      const formattedReturnJam = formatJamIndo(activeBoardingPermit?.scheduled_return_at);
+                      const returnTimeLabel = formattedReturnJam.toUpperCase().includes('WIB')
+                        ? formattedReturnJam
+                        : `${formattedReturnJam} WIB`;
+                      const staffPicLabel =
+                        activeBoardingPermit?.pic_name ||
+                        activeBoardingPermit?.medical_escort_name ||
+                        activeBoardingPermit?.guardian_name ||
+                        'Musyrif / Guru Pembina';
 
                       return (
                         <View style={{ marginTop: 12, width: '100%' }}>
@@ -3966,12 +3980,16 @@ export default function AbsensiScreen({ route, navigation }: any) {
                               <View style={{ marginBottom: 8 }}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                   <MaterialCommunityIcons
-                                    name={isMedicalExit ? 'hospital-box' : 'home-alert'}
+                                    name={isMedicalExit ? 'hospital-box' : isStaffSupervisedExit ? 'account-tie' : 'home-alert'}
                                     size={18}
                                     color={isOverdueReturn ? '#DC2626' : isMedicalExit ? '#D97706' : '#059669'}
                                   />
                                   <Text style={{ fontSize: 12, fontWeight: '800', color: isOverdueReturn ? '#DC2626' : isMedicalExit ? '#B45309' : '#047857' }}>
-                                    {isMedicalExit ? 'STATUS: SEDANG BEROBAT MEDIS' : 'STATUS: SEDANG DI LUAR PONDOK'}
+                                    {isMedicalExit
+                                      ? 'STATUS: SEDANG BEROBAT MEDIS'
+                                      : isStaffSupervisedExit
+                                      ? 'STATUS: KEGIATAN DI LUAR ASRAMA'
+                                      : 'STATUS: SEDANG DI LUAR PONDOK'}
                                   </Text>
                                 </View>
                                 <View style={{ alignSelf: 'flex-start', marginTop: 6, backgroundColor: isOverdueReturn ? '#FEE2E2' : '#DCFCE7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
@@ -3982,10 +4000,12 @@ export default function AbsensiScreen({ route, navigation }: any) {
                               </View>
 
                               {/* Target Return Time */}
-                              <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14, padding: 10, marginBottom: 10, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                                <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600' }}>Wajib Kembali ke Asrama Sebelum:</Text>
+                              <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14, padding: 10, marginBottom: isWithParentCustody ? 10 : 0, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                                <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600' }}>
+                                  {isStaffSupervisedExit ? 'Jadwal Kembali ke Asrama:' : 'Wajib Kembali ke Asrama Sebelum:'}
+                                </Text>
                                 <Text style={{ fontSize: 14, fontWeight: '800', color: isOverdueReturn ? '#DC2626' : '#0F172A', marginTop: 2 }}>
-                                  {formatTanggalSingkat(activeBoardingPermit.scheduled_return_at)}, {formatJamIndo(activeBoardingPermit.scheduled_return_at)} WIB
+                                  {formatTanggalSingkat(activeBoardingPermit.scheduled_return_at)}, {returnTimeLabel}
                                 </Text>
                                 {isOverdueReturn ? (
                                   <Text style={{ fontSize: 11, fontWeight: '700', color: '#DC2626', marginTop: 3 }}>
@@ -3996,46 +4016,56 @@ export default function AbsensiScreen({ route, navigation }: any) {
                                     Tujuan: {activeBoardingPermit.medical_destination || activeBoardingPermit.destination || 'Kediaman Orang Tua'}
                                   </Text>
                                 )}
+                                {isStaffSupervisedExit && (
+                                  <Text style={{ fontSize: 11, fontWeight: '600', color: '#0F766E', marginTop: 4 }}>
+                                    Penanggung Jawab: {staffPicLabel} (dalam pendampingan sekolah/asrama)
+                                  </Text>
+                                )}
                               </View>
 
-                              {/* Primary Action Button: Drop-off Return */}
-                              <TouchableOpacity
-                                activeOpacity={0.85}
-                                onPress={() => setBoardingReturnModalVisible(true)}
-                                style={[styles.gateCheckActionBtn, { backgroundColor: '#059669', width: '100%', borderRadius: 14, paddingVertical: 12 }]}
-                              >
-                                <MaterialCommunityIcons name="account-arrow-left" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
-                                <Text style={styles.gateCheckActionBtnText}>
-                                  Pengantaran Kembali Ke Pondok
-                                </Text>
-                              </TouchableOpacity>
+                              {/* Aksi Pengantaran & Perpanjangan HANYA tampil jika santri berada di posisi orang tua/wali */}
+                              {isWithParentCustody && (
+                                <>
+                                  {/* Primary Action Button: Drop-off Return */}
+                                  <TouchableOpacity
+                                    activeOpacity={0.85}
+                                    onPress={() => setBoardingReturnModalVisible(true)}
+                                    style={[styles.gateCheckActionBtn, { backgroundColor: '#059669', width: '100%', borderRadius: 14, paddingVertical: 12 }]}
+                                  >
+                                    <MaterialCommunityIcons name="account-arrow-left" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+                                    <Text style={styles.gateCheckActionBtnText}>
+                                      Pengantaran Kembali Ke Pondok
+                                    </Text>
+                                  </TouchableOpacity>
 
-                              {/* Secondary Action: Minta Perpanjangan Waktu */}
-                              <TouchableOpacity
-                                activeOpacity={0.8}
-                                onPress={() => {
-                                  setTargetExtensionPermit(activeBoardingPermit);
-                                  setRequestedReturnAt(activeBoardingPermit.scheduled_return_at ? String(activeBoardingPermit.scheduled_return_at).slice(0, 16) : '');
-                                  setBoardingExtensionModalVisible(true);
-                                }}
-                                style={{
-                                  marginTop: 8,
-                                  paddingVertical: 9,
-                                  borderRadius: 14,
-                                  borderWidth: 1,
-                                  borderColor: '#0D9488',
-                                  backgroundColor: 'rgba(13, 148, 136, 0.08)',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  flexDirection: 'row',
-                                  gap: 6,
-                                }}
-                              >
-                                <MaterialCommunityIcons name="clock-fast" size={15} color="#0D9488" />
-                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#0F766E' }}>
-                                  Ajukan Perpanjangan Jam Kembali
-                                </Text>
-                              </TouchableOpacity>
+                                  {/* Secondary Action: Minta Perpanjangan Waktu */}
+                                  <TouchableOpacity
+                                    activeOpacity={0.8}
+                                    onPress={() => {
+                                      setTargetExtensionPermit(activeBoardingPermit);
+                                      setRequestedReturnAt(activeBoardingPermit.scheduled_return_at ? String(activeBoardingPermit.scheduled_return_at).slice(0, 16) : '');
+                                      setBoardingExtensionModalVisible(true);
+                                    }}
+                                    style={{
+                                      marginTop: 8,
+                                      paddingVertical: 9,
+                                      borderRadius: 14,
+                                      borderWidth: 1,
+                                      borderColor: '#0D9488',
+                                      backgroundColor: 'rgba(13, 148, 136, 0.08)',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      flexDirection: 'row',
+                                      gap: 6,
+                                    }}
+                                  >
+                                    <MaterialCommunityIcons name="clock-fast" size={15} color="#0D9488" />
+                                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#0F766E' }}>
+                                      Ajukan Perpanjangan Jam Kembali
+                                    </Text>
+                                  </TouchableOpacity>
+                                </>
+                              )}
                             </View>
                           ) : (
                             <View
