@@ -6940,37 +6940,81 @@ export default function HomeScreen({ navigation, route }: any) {
             </View>
 
             {/* Action Buttons */}
-            <View style={styles.activityModalActionsRow}>
-              {selectedActivity?.screen && (
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    const targetScreen = selectedActivity.screen;
-                    setSelectedActivity(null);
-                    try {
-                      navigation.navigate(targetScreen);
-                    } catch {}
-                  }}
-                  style={styles.activityModalPrimaryBtn}
-                >
-                  <MaterialCommunityIcons name="arrow-right-circle-outline" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
-                  <Text style={styles.activityModalPrimaryBtnText}>
-                    Buka {selectedActivity.screen}
-                  </Text>
-                </TouchableOpacity>
-              )}
+            {(() => {
+              const actType = String(selectedActivity?.type || '').toLowerCase();
+              const rawScreen = String(selectedActivity?.screen || '').trim();
+              const ROUTE_BY_SCREEN: Record<string, { route: string; label: string }> = {
+                Absensi: { route: 'Absensi', label: 'Presensi' },
+                Perizinan: { route: 'Perizinan', label: 'Perizinan' },
+                Kalender: { route: 'Kalender', label: 'Kalender' },
+                Jadwal: { route: 'Jadwal', label: 'Jadwal' },
+                Materi: { route: 'Materi', label: 'Materi' },
+                Tugas: { route: 'Tugas', label: 'Tugas LMS' },
+                Tahfizh: { route: 'Tahfizh', label: 'Tahfizh' },
+                Mutabaah: { route: 'Mutabaah', label: "Mutaba'ah" },
+                Nilai: { route: 'Nilai', label: 'Penilaian' },
+                Komentar: { route: 'Komentar', label: 'Buku Hubung' },
+                StudentDiscipline: { route: 'StudentDiscipline', label: 'Kedisiplinan' },
+                Pelanggaran: { route: 'StudentDiscipline', label: 'Kedisiplinan' },
+                StudentWallet: { route: 'StudentWallet', label: 'Dompet Santri' },
+                Wallet: { route: 'StudentWallet', label: 'Dompet Santri' },
+              };
 
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => setSelectedActivity(null)}
-                style={[
-                  styles.activityModalCloseActionBtn,
-                  !selectedActivity?.screen && { flex: 1 },
-                ]}
-              >
-                <Text style={styles.activityModalCloseActionBtnText}>Tutup</Text>
-              </TouchableOpacity>
-            </View>
+              let resolvedDest: { route: string; label: string } | null = null;
+              if (['titipan', 'kesehatan', 'kosakata'].includes(actType)) {
+                resolvedDest = null;
+              } else if (actType === 'kedisiplinan') {
+                resolvedDest = { route: 'StudentDiscipline', label: 'Kedisiplinan' };
+              } else if (actType === 'perizinan_asrama') {
+                resolvedDest = { route: 'Perizinan', label: 'Perizinan' };
+              } else if (actType === 'kegiatan_luar' && rawScreen === 'Mutabaah') {
+                resolvedDest = { route: 'Perizinan', label: 'Perizinan' };
+              } else if (actType === 'wallet') {
+                resolvedDest = { route: 'StudentWallet', label: 'Dompet Santri' };
+              } else if (rawScreen && ROUTE_BY_SCREEN[rawScreen]) {
+                resolvedDest = ROUTE_BY_SCREEN[rawScreen];
+              }
+
+              const buttonLabel = selectedActivity?.screen_label || resolvedDest?.label;
+
+              return (
+                <View style={styles.activityModalActionsRow}>
+                  {resolvedDest && (
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        const targetRoute = resolvedDest.route;
+                        setSelectedActivity(null);
+                        try {
+                          const targetCid = activeChildId ? String(activeChildId) : undefined;
+                          navigation.navigate(
+                            targetRoute,
+                            targetCid ? { child_id: targetCid, student_id: targetCid } : undefined
+                          );
+                        } catch {}
+                      }}
+                      style={styles.activityModalPrimaryBtn}
+                    >
+                      <MaterialCommunityIcons name="arrow-right-circle-outline" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+                      <Text style={styles.activityModalPrimaryBtnText}>
+                        Buka {buttonLabel}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setSelectedActivity(null)}
+                    style={[
+                      styles.activityModalCloseActionBtn,
+                      !resolvedDest && { flex: 1 },
+                    ]}
+                  >
+                    <Text style={styles.activityModalCloseActionBtnText}>Tutup</Text>
+                  </TouchableOpacity>
+                </View>
+              );
+            })()}
           </View>
         </View>
       </Modal>
