@@ -220,13 +220,16 @@ export default function AbsensiScreen({ route, navigation }: any) {
 
   // UI Filtering & Search
   const routeTab = route?.params?.tab;
+  const isPerizinanMode = !isStaff && (route?.name === 'Perizinan' || routeTab === 'permissions');
   const initialMappedTab = routeTab === 'asrama' ? 'boarding' : routeTab;
   const [activeTab, setActiveTab] = useState<'all' | 'attendance' | 'permissions' | 'boarding' | 'rekap_siswa' | 'rekap_pegawai'>(
     initialMappedTab && ['all', 'attendance', 'permissions', 'boarding', 'rekap_siswa', 'rekap_pegawai'].includes(initialMappedTab)
       ? (initialMappedTab as any)
-      : isStaff
-        ? 'attendance'
-        : 'all'
+      : isPerizinanMode
+        ? 'permissions'
+        : isStaff
+          ? 'attendance'
+          : 'all'
   );
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -318,7 +321,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState<boolean>(false);
 
   // Judul mengikuti tab route (Presensi vs Perizinan Santri)
-  const pageTitle = routeTab === 'permissions' ? 'Perizinan Santri' : 'Presensi';
+  const pageTitle = isPerizinanMode || routeTab === 'permissions' ? 'Perizinan Santri' : 'Presensi';
 
   const [selectedIdCardStudent, setSelectedIdCardStudent] = useState<any>(null);
   const [selectedQrStudent, setSelectedQrStudent] = useState<any>(null);
@@ -3356,9 +3359,108 @@ export default function AbsensiScreen({ route, navigation }: any) {
           )}
 
           {/* ══════════════════════════════════════════════════════════════
-              SECTION 2: RINGKASAN & STATISTIK PRESENSI (IDENTIK BANK SOAL)
+              SECTION 2: RINGKASAN & STATISTIK (PRESENSI vs PERIZINAN SANTRI)
              ══════════════════════════════════════════════════════════════ */}
-          {!isStaff && (
+          {!isStaff && isPerizinanMode && (() => {
+            const approvedPermCount = permissionsHistory.filter((p: any) => {
+              const st = String(p?.status || '').toLowerCase();
+              return st === 'approved' || st === 'disetujui';
+            }).length;
+            const pendingPermCountLocal = permissionsHistory.filter((p: any) => {
+              const st = String(p?.status || '').toLowerCase();
+              return st === 'pending' || st === 'diajukan';
+            }).length;
+            const activeOutCount = dormitoryPermits.filter((bp: any) => {
+              const st = String(bp?.status || '').toLowerCase();
+              return (st === 'keluar' || st === 'disetujui' || bp?.presence_status === 'di_luar' || bp?.presence_status === 'berobat') && !bp?.actual_return_at && st !== 'kembali' && st !== 'returned';
+            }).length;
+            const returnedBoardingCount = dormitoryPermits.filter((bp: any) => {
+              const st = String(bp?.status || '').toLowerCase();
+              return st === 'kembali' || st === 'returned' || Boolean(bp?.actual_return_at);
+            }).length;
+            const totalAllPerms = permissionsHistory.length + dormitoryPermits.length;
+
+            return (
+              <View style={[styles.bankSoalGroupCard, { marginTop: 6 }]}>
+                <LinearGradient
+                  colors={['#0F766E', '#0D9488']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.bankSoalGroupHeaderGradient}
+                >
+                  <View style={styles.bankSoalGroupHeaderLeft}>
+                    <View style={styles.bankSoalGroupHeaderIconBoxWhite}>
+                      <MaterialCommunityIcons name="file-document-edit-outline" size={18} color="#0F766E" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text numberOfLines={1} style={styles.bankSoalGroupTitleWhite}>
+                        Ringkasan Perizinan Santri
+                      </Text>
+                      <Text numberOfLines={1} style={styles.bankSoalGroupSubWhite}>
+                        {isParent && activeStudentName
+                          ? `Izin sekolah & izin asrama ${activeStudentName}`
+                          : 'Riwayat izin sekolah & izin keluar asrama'}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.bankSoalGroupBadge}>
+                    <MaterialCommunityIcons name="file-check-outline" size={12} color="#0F766E" style={{ marginRight: 3 }} />
+                    <Text style={styles.bankSoalGroupBadgeText}>{totalAllPerms} Data</Text>
+                  </View>
+                </LinearGradient>
+
+                <View style={styles.kpiRowModern}>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setActiveTab('permissions')}
+                    style={[
+                      styles.kpiCardModern,
+                      {
+                        borderColor: activeTab === 'permissions' ? '#D97706' : '#FED7AA',
+                        backgroundColor: activeTab === 'permissions' ? '#FEF3C7' : '#FFF7ED',
+                      },
+                    ]}
+                  >
+                    <View style={[styles.kpiIconWrap, { backgroundColor: '#FED7AA' }]}>
+                      <MaterialCommunityIcons name="file-document-outline" size={20} color="#C2410C" />
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin & Sakit</Text>
+                      <Text style={[styles.kpiValueModern, { color: '#C2410C' }]}>{permissionsHistory.length}</Text>
+                      <Text numberOfLines={1} style={styles.kpiSubModern}>
+                        {approvedPermCount} Disetujui · {pendingPermCountLocal} Menunggu
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setActiveTab('boarding')}
+                    style={[
+                      styles.kpiCardModern,
+                      {
+                        borderColor: activeTab === 'boarding' ? '#0D9488' : '#99F6E4',
+                        backgroundColor: activeTab === 'boarding' ? '#CCFBF1' : '#F0FDFA',
+                      },
+                    ]}
+                  >
+                    <View style={[styles.kpiIconWrap, { backgroundColor: '#99F6E4' }]}>
+                      <MaterialCommunityIcons name="home-city-outline" size={20} color="#0F766E" />
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin Asrama</Text>
+                      <Text style={[styles.kpiValueModern, { color: '#0F766E' }]}>{dormitoryPermits.length}</Text>
+                      <Text numberOfLines={1} style={styles.kpiSubModern}>
+                        {activeOutCount} Aktif · {returnedBoardingCount} Kembali
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            );
+          })()}
+
+          {!isStaff && !isPerizinanMode && (
             <View style={[styles.bankSoalGroupCard, { marginTop: 6 }]}>
               <LinearGradient
                 colors={['#059669', '#047857']}
@@ -3466,8 +3568,8 @@ export default function AbsensiScreen({ route, navigation }: any) {
             </View>
           </View>
 
-          {/* Sticky Filter Pills Row (Semua, Hadir, Izin, Sakit, Terlambat, Alpa) */}
-          {!isStaff && (
+          {/* Sticky Filter Pills Row (Semua, Hadir, Izin, Sakit, Terlambat, Alpa) — khusus mode Presensi */}
+          {!isStaff && !isPerizinanMode && (
             <View style={styles.stickyAbsensiHeaderShell}>
               <Animated.View
                 pointerEvents="none"
@@ -3771,7 +3873,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
                 </View>
               </View>
             </View>
-          ) : isParent && activeTab === 'permissions' ? (
+          ) : isParent && (isPerizinanMode || activeTab === 'permissions') ? (
             <View style={styles.containerBlock}>
               <View style={styles.actionBannerCard}>
                 <View style={styles.actionBannerHeader}>
@@ -3802,7 +3904,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
               SECTION 3B: PRESENSI GERBANG MANDIRI (TAP LOKASI GPS ALA TU)
               Untuk Santri / Siswa & Orang Tua (Tab Semua & Kehadiran)
              ══════════════════════════════════════════════════════════════ */}
-          {!isStaff && (isParent || isStudent) && (activeTab === 'all' || activeTab === 'attendance') && (
+          {!isStaff && !isPerizinanMode && (isParent || isStudent) && (activeTab === 'all' || activeTab === 'attendance') && (
             <View style={styles.containerBlock}>
               <View style={styles.gateLiveClockCard}>
                 <LinearGradient colors={['#F0FDFA', '#CCFBF1']} style={styles.gateLiveClockGradient}>
@@ -4326,18 +4428,22 @@ export default function AbsensiScreen({ route, navigation }: any) {
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text numberOfLines={1} style={styles.unifiedLogCardTitle}>
-                        {isParent && activeStudentName
-                          ? `Riwayat & Log Kehadiran "${activeStudentName}"`
-                          : 'Riwayat & Log Kehadiran'}
+                        {isPerizinanMode
+                          ? isParent && activeStudentName
+                            ? `Riwayat Perizinan "${activeStudentName}"`
+                            : 'Riwayat Perizinan Santri'
+                          : isParent && activeStudentName
+                            ? `Riwayat & Log Kehadiran "${activeStudentName}"`
+                            : 'Riwayat & Log Kehadiran'}
                       </Text>
                       <Text style={styles.unifiedLogCardSub}>
-                        {unifiedItems.length} catatan aktivitas{selectedPeriod === 'daily' ? ' hari ini' : selectedPeriod === 'custom_date' ? ` pd ${formatTanggalSingkat(selectedCustomDate || todayDateStr)}` : selectedPeriod === 'weekly' ? ' 7 hari terakhir' : ''}
+                        {unifiedItems.length} {isPerizinanMode ? 'catatan izin' : 'catatan aktivitas'}{selectedPeriod === 'daily' ? ' hari ini' : selectedPeriod === 'custom_date' ? ` pd ${formatTanggalSingkat(selectedCustomDate || todayDateStr)}` : selectedPeriod === 'weekly' ? ' 7 hari terakhir' : ''}
                       </Text>
                     </View>
                   </View>
 
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                    {isParent && activeTab === 'permissions' && (
+                    {isParent && (isPerizinanMode || activeTab === 'permissions') ? (
                       <TouchableOpacity
                         activeOpacity={0.8}
                         onPress={() => setIsPermissionModalOpen(true)}
@@ -4346,15 +4452,27 @@ export default function AbsensiScreen({ route, navigation }: any) {
                         <MaterialCommunityIcons name="plus" size={13} color="#059669" />
                         <Text style={styles.headerActionPillText}>Ajukan Izin</Text>
                       </TouchableOpacity>
-                    )}
-                    {(searchQuery.length > 0 || studentStatusFilter !== 'all' || activeTab !== 'all' || selectedPeriod !== 'daily' || selectedSubjectFilter !== 'all' || Boolean(selectedCustomDate)) ? (
+                    ) : isParent ? (
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => navigation?.navigate?.('Perizinan', {
+                          tab: 'permissions',
+                          ...(selectedChildId ? { child_id: String(selectedChildId), student_id: String(selectedChildId) } : {}),
+                        })}
+                        style={styles.headerActionPillBtn}
+                      >
+                        <MaterialCommunityIcons name="file-document-edit-outline" size={13} color="#059669" />
+                        <Text style={styles.headerActionPillText}>Perizinan</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    {(searchQuery.length > 0 || studentStatusFilter !== 'all' || (!isPerizinanMode && activeTab !== 'all') || (isPerizinanMode && activeTab !== 'permissions') || selectedPeriod !== 'daily' || selectedSubjectFilter !== 'all' || Boolean(selectedCustomDate)) ? (
                       <TouchableOpacity
                         activeOpacity={0.8}
                         onPress={() => {
                           setSearchQuery('');
                           setStudentStatusFilter('all');
                           setSelectedSubjectFilter('all');
-                          setActiveTab('all');
+                          setActiveTab(isPerizinanMode ? 'permissions' : 'all');
                           setSelectedPeriod('daily');
                           setSelectedCustomDate('');
                         }}
@@ -4374,7 +4492,9 @@ export default function AbsensiScreen({ route, navigation }: any) {
                 <View style={styles.filterBarTitleRow}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <MaterialCommunityIcons name="filter-variant" size={15} color="#059669" />
-                    <Text style={styles.mutabaahFilterCardTitle}>Filter Log Kehadiran</Text>
+                    <Text style={styles.mutabaahFilterCardTitle}>
+                      {isPerizinanMode ? 'Filter Riwayat Perizinan' : 'Filter Log Kehadiran'}
+                    </Text>
                   </View>
                   {selectedPeriod === 'daily' && (
                     <TouchableOpacity
@@ -4404,7 +4524,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
                 <View style={styles.mutabaahSearchBox}>
                   <MaterialCommunityIcons name="magnify" size={18} color="#64748B" />
                   <TextInput
-                    placeholder="Cari mata pelajaran, tanggal, status..."
+                    placeholder={isPerizinanMode ? 'Cari alasan izin, tujuan keluar, status...' : 'Cari mata pelajaran, tanggal, status...'}
                     placeholderTextColor="#94A3B8"
                     value={searchQuery}
                     onChangeText={setSearchQuery}
@@ -4417,33 +4537,37 @@ export default function AbsensiScreen({ route, navigation }: any) {
                   ) : null}
                 </View>
 
-                {/* 4. Kategori Log Presensi (Semua, Presensi Kelas, Izin, Asrama) */}
+                {/* 4. Kategori Log (Presensi vs Perizinan Santri) */}
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.mutabaahScopeTabsScroll}
                 >
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setActiveTab('all')}
-                    style={[styles.mutabaahScopePill, activeTab === 'all' && styles.mutabaahScopePillActive]}
-                  >
-                    <MaterialCommunityIcons name="view-grid-outline" size={13} color={activeTab === 'all' ? '#047857' : '#64748B'} />
-                    <Text numberOfLines={1} style={[styles.mutabaahScopePillText, activeTab === 'all' && styles.mutabaahScopePillTextActive]}>
-                      Semua ({attendanceLogs.length + permissionsHistory.length + dormitoryPermits.length})
-                    </Text>
-                  </TouchableOpacity>
+                  {!isPerizinanMode && (
+                    <>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setActiveTab('all')}
+                        style={[styles.mutabaahScopePill, activeTab === 'all' && styles.mutabaahScopePillActive]}
+                      >
+                        <MaterialCommunityIcons name="view-grid-outline" size={13} color={activeTab === 'all' ? '#047857' : '#64748B'} />
+                        <Text numberOfLines={1} style={[styles.mutabaahScopePillText, activeTab === 'all' && styles.mutabaahScopePillTextActive]}>
+                          Semua ({attendanceLogs.length + permissionsHistory.length + dormitoryPermits.length})
+                        </Text>
+                      </TouchableOpacity>
 
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setActiveTab('attendance')}
-                    style={[styles.mutabaahScopePill, activeTab === 'attendance' && styles.mutabaahScopePillActive]}
-                  >
-                    <MaterialCommunityIcons name="school-outline" size={13} color={activeTab === 'attendance' ? '#047857' : '#64748B'} />
-                    <Text numberOfLines={1} style={[styles.mutabaahScopePillText, activeTab === 'attendance' && styles.mutabaahScopePillTextActive]}>
-                      Presensi Kelas ({attendanceLogs.length})
-                    </Text>
-                  </TouchableOpacity>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setActiveTab('attendance')}
+                        style={[styles.mutabaahScopePill, activeTab === 'attendance' && styles.mutabaahScopePillActive]}
+                      >
+                        <MaterialCommunityIcons name="school-outline" size={13} color={activeTab === 'attendance' ? '#047857' : '#64748B'} />
+                        <Text numberOfLines={1} style={[styles.mutabaahScopePillText, activeTab === 'attendance' && styles.mutabaahScopePillTextActive]}>
+                          Presensi Kelas ({attendanceLogs.length})
+                        </Text>
+                      </TouchableOpacity>
+                    </>
+                  )}
 
                   <TouchableOpacity
                     activeOpacity={0.8}
@@ -4452,11 +4576,13 @@ export default function AbsensiScreen({ route, navigation }: any) {
                   >
                     <MaterialCommunityIcons name="file-document-outline" size={13} color={activeTab === 'permissions' ? '#047857' : '#64748B'} />
                     <Text numberOfLines={1} style={[styles.mutabaahScopePillText, activeTab === 'permissions' && styles.mutabaahScopePillTextActive]}>
-                      Izin & Sakit ({permissionsHistory.length})
+                      {isPerizinanMode
+                        ? `Semua Izin (${permissionsHistory.length + dormitoryPermits.length})`
+                        : `Izin & Sakit (${permissionsHistory.length})`}
                     </Text>
                   </TouchableOpacity>
 
-                  {dormitoryPermits.length > 0 && (
+                  {(isPerizinanMode || dormitoryPermits.length > 0) && (
                     <TouchableOpacity
                       activeOpacity={0.8}
                       onPress={() => setActiveTab('boarding')}
@@ -4471,7 +4597,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
                 </ScrollView>
 
                 {/* 5. DAFTAR MATA PELAJARAN (SCROLL HORIZONTAL) */}
-                {availableSubjects.length > 0 && (
+                {!isPerizinanMode && availableSubjects.length > 0 && (
                   <View style={styles.subjectFilterContainer}>
                     <View style={styles.subjectSectionLabelRow}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
