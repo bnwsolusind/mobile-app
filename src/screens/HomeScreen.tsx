@@ -41,6 +41,7 @@ import { EmptyStateCard } from '../components/EmptyStateCard';
 import { appFeedback } from '../stores/feedbackStore';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  isAdminUnitRole,
   isAlumniRole,
   isDivisiRole,
   isFoundationRole,
@@ -419,6 +420,7 @@ export default function HomeScreen({ navigation, route }: any) {
   const roles = useAuthStore((state) => state.roles);
   const foundation = isFoundationRole(roles);
   const superAdmin = isSuperAdminRole(roles);
+  const adminUnit = isAdminUnitRole(roles);
   const principal = isPrincipalRole(roles);
   const teacher = isTeacherRole(roles);
   const parent = isParentRole(roles);
@@ -1704,44 +1706,124 @@ export default function HomeScreen({ navigation, route }: any) {
         ['Pengaturan', 'cog-outline', '#64748B', '#F1F5F9', 'Lainnya'],
       ];
     }
-    if (principal) {
+    if (principal && !adminUnit) {
       return [
         ['Dashboard Kepala Sekolah', 'view-dashboard-outline', '#059669', '#E6F4EA', 'PrincipalDashboard'],
         ['Supervisi KBM', 'human-male-board', '#0F766E', '#F0FDFA', 'SupervisiKbm'],
         ['Presensi Guru', 'account-check-outline', '#059669', '#ECFDF5', 'RekapPresensiGuru', 'pegawai'],
         ['Presensi Siswa', 'account-group', '#0284C7', '#E0F2FE', 'RekapPresensiSiswa', 'siswa'],
         ['Presensi Mandiri', 'account-clock-outline', '#10B981', '#ECFDF5', 'PresensiMandiriStaff'],
+        ['Verifikasi Izin', 'file-document-edit', '#D97706', '#FEF3C7', 'Absensi', 'permissions'],
         ['Pantau Kelas & Rombel', 'google-classroom', '#D97706', '#FEF3C7', 'PantauKelas'],
         ['Buku Induk Siswa', 'account-school-outline', '#0284C7', '#E0F2FE', 'MasterSiswa'],
         ['Data SDM Guru & Staf', 'account-group-outline', '#7C3AED', '#F5F3FF', 'Data', 'employees'],
         ['Kelola Alumni & Mutasi', 'account-switch', '#7C3AED', '#F5F3FF', 'MutasiSiswa'],
-        ['Izin & Cuti Sekolah', 'file-document-edit', '#D97706', '#FEF3C7', 'Perizinan', 'permissions'],
         ['Jadwal Pelajaran', 'calendar-clock', '#2563EB', '#EFF6FF', 'Jadwal'],
         ['Kalender Akademik', 'calendar-month', '#0891B2', '#CFFAFE', 'Kalender'],
+        ['Capaian & Tujuan', 'target', '#059669', '#ECFDF5', 'CpTpManagement'],
         ['Supervisi Materi', 'book-open-page-variant', '#0D9488', '#CCFBF1', 'Materi'],
+        ['Forum Diskusi', 'forum-outline', '#0D9488', '#ECFDF5', 'ForumDiskusi'],
+        ['Kisi-kisi Ujian', 'file-question', '#EF4444', '#FEF2F2', 'KisiKisi'],
+        ['Bank Soal', 'database-outline', '#0D9488', '#E6FFFA', 'BankSoal'],
+        ['CBT Ujian Online', 'laptop', '#2563EB', '#EFF6FF', 'CbtExams'],
         ['Monitoring Tugas', 'clipboard-text', '#F59E0B', '#FEF9EC', 'Tugas'],
         ['Penilaian & Rapor', 'card-account-details-star-outline', '#059669', '#E6F4EA', 'Nilai'],
-        ['Monitoring Tahfizh', 'book-open-variant', '#059669', '#E6F4EA', 'Tahfizh'],
-        ['Rekap Mutaba\'ah', 'clipboard-check', '#E11D48', '#FFE4E6', 'Mutabaah'],
-        ['Al-Qur\'an', 'book-open-variant', '#0284C7', '#E0F2FE', 'Quran'],
-        ['Doa & Dzikir', 'hands-pray', '#0D9488', '#E6FFFA', 'DoaDzikir'],
+        ['Monitoring Tahfizh', 'book-open-variant', '#2563EB', '#EFF6FF', 'Tahfizh'],
+        ['Rekap Mutaba\'ah', 'clipboard-check', '#D97706', '#FEF3C7', 'Mutabaah'],
+        ['Tata Tertib & Poin', 'shield-alert-outline', '#EA580C', '#FFF7ED', '__OPEN_DISCIPLINE_MODAL__'],
+        ['Dompet & Tagihan', 'cash-multiple', '#059669', '#ECFDF5', 'Tagihan'],
+        ['Al-Qur\'an', 'book-open-variant', '#059669', '#F0FDF4', 'Quran'],
+        ['Doa & Dzikir', 'hands-pray', '#F97316', '#FFF7ED', 'DoaDzikir'],
         ['Chat Pegawai', 'message-text-outline', '#059669', '#ECFDF5', 'Chat Guru'],
-        ['Informasi Sekolah', 'bullhorn-outline', '#0284C7', '#E0F2FE', 'Informasi'],
+        ['Informasi Sekolah', 'bullhorn-outline', '#E11D48', '#FFF1F2', 'Informasi'],
         ['Pengaturan', 'cog-outline', '#64748B', '#F1F5F9', 'Lainnya'],
       ];
     }
-    if (foundation || superAdmin || divisi) {
+    if (adminUnit && !superAdmin) {
       return [
+        ['Pusat Data Unit', 'database-outline', '#059669', '#E6F4EA', 'Data'],
+        ['Buku Induk Siswa', 'account-school-outline', '#0284C7', '#E0F2FE', 'MasterSiswa'],
+        ['Pantau Kelas & Rombel', 'google-classroom', '#D97706', '#FEF3C7', 'PantauKelas'],
+        ['Presensi Siswa', 'account-group', '#0284C7', '#E0F2FE', 'RekapPresensiSiswa', 'siswa'],
+        ['Presensi Guru', 'account-check-outline', '#059669', '#ECFDF5', 'RekapPresensiGuru', 'pegawai'],
+        ['Presensi KBM', 'calendar-check-outline', '#059669', '#ECFDF5', 'PresensiKbmPengganti'],
+        ['Absensi Gerbang', 'door-open', '#0D9488', '#E6FFFA', 'AbsensiGerbangTerminal'],
+        ['Verifikasi Izin', 'file-document-edit', '#D97706', '#FEF3C7', 'Absensi', 'permissions'],
+        ['Jadwal Pelajaran', 'calendar-clock', '#7C3AED', '#F5F3FF', 'Jadwal'],
+        ['Kalender Akademik', 'calendar-month', '#0891B2', '#CFFAFE', 'Kalender'],
+        ['Capaian & Tujuan', 'target', '#059669', '#ECFDF5', 'CpTpManagement'],
+        ['Materi Belajar', 'book-multiple', '#0D9488', '#E6FFFA', 'Materi'],
+        ['Forum Diskusi', 'forum-outline', '#0D9488', '#ECFDF5', 'ForumDiskusi'],
+        ['Kisi-kisi Ujian', 'file-question', '#EF4444', '#FEF2F2', 'KisiKisi'],
+        ['Bank Soal', 'database-outline', '#0D9488', '#E6FFFA', 'BankSoal'],
+        ['CBT Ujian Online', 'laptop', '#2563EB', '#EFF6FF', 'CbtExams'],
+        ['Tugas Siswa', 'clipboard-text', '#F59E0B', '#FEF9EC', 'Tugas'],
+        ['Penilaian & Rapor', 'chart-box', '#10B981', '#E8FAF2', 'Nilai'],
+        ['Mutaba\'ah Yaumiyah', 'clipboard-check', '#D97706', '#FEF3C7', 'Mutabaah'],
+        ['Setoran Tahfizh', 'book-open-variant', '#2563EB', '#EFF6FF', 'Tahfizh'],
+        ['Tata Tertib & Poin', 'shield-alert-outline', '#EA580C', '#FFF7ED', '__OPEN_DISCIPLINE_MODAL__'],
+        ['Kelola Alumni & Mutasi', 'account-switch', '#7C3AED', '#F5F3FF', 'MutasiSiswa'],
+        ['Dompet & Tagihan', 'cash-multiple', '#E11D48', '#FFF1F2', 'Tagihan'],
+        ['Al-Qur\'an', 'book-open-variant', '#059669', '#F0FDF4', 'Quran'],
+        ['Doa & Dzikir', 'hands-pray', '#F97316', '#FFF7ED', 'DoaDzikir'],
+        ['Informasi Sekolah', 'bullhorn', '#E11D48', '#FFF1F2', 'Informasi'],
+        ['Pengaturan', 'cog-outline', '#64748B', '#F1F5F9', 'Lainnya'],
+      ];
+    }
+    if (divisi && !foundation && !superAdmin) {
+      return [
+        ['Ruang Kerja Divisi', 'shield-account-outline', '#059669', '#ECFDF5', 'DivisiWorkspace'],
+        ['Pusat Data', 'database-outline', '#059669', '#E6F4EA', 'Data'],
+        ['Pantau Kelas & Rombel', 'google-classroom', '#D97706', '#FEF3C7', 'PantauKelas'],
+        ['Presensi Siswa', 'account-group', '#0284C7', '#E0F2FE', 'RekapPresensiSiswa', 'siswa'],
+        ['Presensi Guru', 'account-check-outline', '#059669', '#ECFDF5', 'RekapPresensiGuru', 'pegawai'],
+        ['Verifikasi Izin', 'file-document-edit', '#D97706', '#FEF3C7', 'Absensi', 'permissions'],
+        ['Jadwal Pelajaran', 'calendar-clock', '#7C3AED', '#F5F3FF', 'Jadwal'],
+        ['Capaian & Tujuan', 'target', '#059669', '#ECFDF5', 'CpTpManagement'],
+        ['Materi Belajar', 'book-multiple', '#0D9488', '#E6FFFA', 'Materi'],
+        ['Forum Diskusi', 'forum-outline', '#0D9488', '#ECFDF5', 'ForumDiskusi'],
+        ['Kisi-kisi Ujian', 'file-question', '#EF4444', '#FEF2F2', 'KisiKisi'],
+        ['Bank Soal', 'database-outline', '#0D9488', '#E6FFFA', 'BankSoal'],
+        ['CBT Ujian Online', 'laptop', '#2563EB', '#EFF6FF', 'CbtExams'],
+        ['Tugas Siswa', 'clipboard-text', '#F59E0B', '#FEF9EC', 'Tugas'],
+        ['Penilaian & Rapor', 'chart-box', '#10B981', '#E8FAF2', 'Nilai'],
+        ['Mutaba\'ah Yaumiyah', 'clipboard-check', '#D97706', '#FEF3C7', 'Mutabaah'],
+        ['Setoran Tahfizh', 'book-open-variant', '#2563EB', '#EFF6FF', 'Tahfizh'],
+        ['Tata Tertib & Poin', 'shield-alert-outline', '#EA580C', '#FFF7ED', '__OPEN_DISCIPLINE_MODAL__'],
+        ['Kelola Alumni & Mutasi', 'account-switch', '#7C3AED', '#F5F3FF', 'MutasiSiswa'],
+        ['Informasi Sekolah', 'bullhorn', '#E11D48', '#FFF1F2', 'Informasi'],
+        ['Pengaturan', 'cog-outline', '#64748B', '#F1F5F9', 'Lainnya'],
+      ];
+    }
+    if (foundation && !superAdmin) {
+      return [
+        ['Pusat Data Yayasan', 'database-outline', '#059669', '#E6F4EA', 'Data'],
+        ['Presensi Unit', 'account-group', '#0284C7', '#E0F2FE', 'RekapPresensiSiswa', 'siswa'],
+        ['Data SDM & Guru', 'account-check-outline', '#059669', '#ECFDF5', 'RekapPresensiGuru', 'pegawai'],
+        ['Jadwal Pelajaran', 'calendar-clock', '#7C3AED', '#F5F3FF', 'Jadwal'],
+        ['Kalender Akademik', 'calendar-month-outline', '#0891B2', '#CFFAFE', 'Kalender'],
+        ['Mutaba\'ah Yaumiyah', 'check-decagram-outline', '#D97706', '#FEF3C7', 'Mutabaah'],
+        ['Tata Tertib & Poin', 'shield-alert-outline', '#EA580C', '#FFF7ED', '__OPEN_DISCIPLINE_MODAL__'],
+        ['Kelola Alumni & Mutasi', 'account-switch', '#7C3AED', '#F5F3FF', 'MutasiSiswa'],
+        ['Informasi Sekolah', 'bullhorn', '#E11D48', '#FFF1F2', 'Informasi'],
+        ['Pengaturan', 'cog-outline', '#64748B', '#F1F5F9', 'Lainnya'],
+      ];
+    }
+    if (superAdmin) {
+      return [
+        ['Ruang Kerja Divisi', 'shield-account-outline', '#059669', '#ECFDF5', 'DivisiWorkspace'],
         ['Pusat Data', 'database-outline', '#059669', '#E6F4EA', 'Data'],
         ['Presensi Siswa', 'account-group', '#0284C7', '#E0F2FE', 'RekapPresensiSiswa', 'siswa'],
         ['Presensi Guru', 'account-check-outline', '#059669', '#ECFDF5', 'RekapPresensiGuru', 'pegawai'],
         ['Presensi Mandiri', 'account-clock-outline', '#10B981', '#ECFDF5', 'PresensiMandiriStaff'],
+        ['Kalender Akademik', 'calendar-month-outline', '#0891B2', '#CFFAFE', 'Kalender'],
+        ['Verifikasi Izin', 'calendar-check-outline', '#D97706', '#FEF3C7', 'Absensi', 'permissions'],
+        ['Tahfizh', 'book-open-variant', '#2563EB', '#EFF6FF', 'Tahfizh'],
+        ['Mutaba\'ah Yaumiyah', 'check-decagram-outline', '#059669', '#E6F4EA', 'Mutabaah'],
+        ['Tata Tertib & Poin', 'shield-alert-outline', '#EA580C', '#FFF7ED', '__OPEN_DISCIPLINE_MODAL__'],
+        ['Kelola Alumni & Mutasi', 'account-switch', '#7C3AED', '#F5F3FF', 'MutasiSiswa'],
         ['Al-Qur\'an', 'book-open-variant', '#059669', '#E6F4EA', 'Quran'],
         ['Doa & Dzikir', 'hands-pray', '#0D9488', '#E6FFFA', 'DoaDzikir'],
-        ['Kalender Akademik', 'calendar-month-outline', '#0891B2', '#CFFAFE', 'Kalender'],
-        ['Presensi Unit', 'calendar-check-outline', '#0D9488', '#E6FFFA', 'Absensi'],
-        ['Tahfizh', 'book-open-page-variant', '#10B981', '#ECFDF5', 'Tahfizh'],
-        ['Mutabaah Yaumiyah', 'check-decagram-outline', '#059669', '#E6F4EA', 'Mutabaah'],
         ['Informasi Sekolah', 'bullhorn', '#E11D48', '#FFF1F2', 'Informasi'],
         ['Pengaturan', 'cog-outline', '#64748B', '#F1F5F9', 'Lainnya'],
       ];
@@ -1821,33 +1903,26 @@ export default function HomeScreen({ navigation, route }: any) {
         ['Surau TV', 'television-classic', '#059669', '#ECFDF5', 'SurauTv'],
       ];
     }
-    // ── Tata Usaha — menu sesuai akses web-dashboard TU
+    // ── Tata Usaha — 100% selaras akses web-dashboard TU (tanpa kebocoran LMS)
     if (tu) {
       return [
         ['Presensi Mandiri', 'account-check-outline', '#10B981', '#ECFDF5', 'PresensiMandiriStaff'],
         ['Presensi KBM', 'calendar-check-outline', '#059669', '#ECFDF5', 'PresensiKbmPengganti'],
         ['Absensi Gerbang', 'door-open', '#0D9488', '#E6FFFA', 'AbsensiGerbangTerminal'],
-        ['Rekap Siswa', 'clipboard-list-outline', '#059669', '#E6F4EA', 'RekapPresensiSiswa'],
+        ['Verifikasi Izin', 'file-document-edit', '#D97706', '#FEF3C7', 'Absensi', 'permissions'],
+        ['Rekap Siswa', 'clipboard-list-outline', '#0284C7', '#E0F2FE', 'RekapPresensiSiswa'],
         ['Data Master', 'database-outline', '#059669', '#E6F4EA', 'Data'],
-        ['Kelola Alumni', 'school', '#D97706', '#FFFBEB', 'Data', 'alumni'],
+        ['Kelola Alumni', 'school', '#7C3AED', '#F5F3FF', 'MutasiSiswa'],
         ['Jadwal Pelajaran', 'calendar-clock', '#7C3AED', '#F5F3FF', 'Jadwal'],
-        ['Bahan Ajar', 'book-multiple', '#0D9488', '#E6FFFA', 'Materi', 'materials'],
-        ['Forum Diskusi', 'forum-outline', '#0D9488', '#ECFDF5', 'ForumDiskusi'],
-        ['Capaian & Tujuan', 'target', '#059669', '#ECFDF5', 'CpTpManagement'],
-        ['Tugas LMS', 'clipboard-text', '#F59E0B', '#FEF9EC', 'Tugas'],
-        ['Ujian CBT', 'laptop', '#2563EB', '#EFF6FF', 'CbtExams'],
-        ['Bank Soal', 'database-outline', '#0D9488', '#E6FFFA', 'BankSoal'],
-        ['Kisi-kisi', 'file-question', '#EF4444', '#FEF2F2', 'KisiKisi'],
-        ['Nilai Siswa', 'chart-box', '#10B981', '#E8FAF2', 'Nilai'],
-        ['Tata Tertib & Poin', 'shield-alert-outline', '#E11D48', '#FFF1F2', '__OPEN_DISCIPLINE_MODAL__'],
-        ['Catatan Siswa', 'book-open-page-variant', '#8B5CF6', '#F5F3FF', 'Komentar'],
-        ['Tagihan Siswa', 'cash-multiple', '#E11D48', '#FFF1F2', 'Tagihan'],
-        ['Kalender', 'calendar-month', '#2563EB', '#EFF6FF', 'Kalender'],
-        ['Informasi', 'bullhorn', '#E11D48', '#FFF1F2', 'Informasi'],
-        ['Chat Pegawai', 'message-text-outline', '#059669', '#E6F4EA', 'Chat Guru'],
-        ['Tahfizh', 'book-open-variant', '#2563EB', '#EFF6FF', 'Tahfizh'],
+        ['Kalender Akademik', 'calendar-month', '#2563EB', '#EFF6FF', 'Kalender'],
+        ['Mutaba\'ah Yaumiyah', 'clipboard-check', '#D97706', '#FEF3C7', 'Mutabaah'],
+        ['Setoran Tahfizh', 'book-open-variant', '#2563EB', '#EFF6FF', 'Tahfizh'],
+        ['Tata Tertib & Poin', 'shield-alert-outline', '#EA580C', '#FFF7ED', '__OPEN_DISCIPLINE_MODAL__'],
+        ['Dompet & Tagihan', 'cash-multiple', '#E11D48', '#FFF1F2', 'Tagihan'],
         ['Al-Qur\'an', 'book-open-variant', '#059669', '#F0FDF4', 'Quran'],
         ['Doa & Dzikir', 'hands-pray', '#F97316', '#FFF7ED', 'DoaDzikir'],
+        ['Chat Pegawai', 'message-text-outline', '#059669', '#E6F4EA', 'Chat Guru'],
+        ['Informasi', 'bullhorn', '#E11D48', '#FFF1F2', 'Informasi'],
         ['Profil Staf', 'account-circle-outline', '#0D9488', '#E6FFFA', 'Profil'],
       ];
     }
@@ -1862,7 +1937,7 @@ export default function HomeScreen({ navigation, route }: any) {
       ['Profil Staf', 'account-circle-outline', '#0D9488', '#E6FFFA', 'Profil'],
       ['Pengaturan', 'cog-outline', '#64748B', '#F1F5F9', 'Lainnya'],
     ];
-  }, [principal, foundation, superAdmin, divisi, musyrif, alumni, teacher, parent, student, tu, isDualRole, dualRoleMode, mobileConfig?.role_menus]);
+  }, [principal, adminUnit, foundation, superAdmin, divisi, musyrif, alumni, teacher, parent, student, tu, isDualRole, dualRoleMode, mobileConfig?.role_menus]);
 
   const primaryMenuItems = useMemo(() => {
     if (student || parent) {
@@ -7462,11 +7537,11 @@ export default function HomeScreen({ navigation, route }: any) {
                       <View style={[styles.webCardFooter, { backgroundColor: activeCardTheme.primary, borderTopColor: activeCardTheme.accent }]}>
                         <View style={{ flex: 1 }}>
                           <Text numberOfLines={1} style={styles.webCardFooterAddress}>
-                            Jl. Gajah Mada No. 28 Padang, Sumatera Barat
+                            {(mobileConfig?.branding?.contact as any)?.address || (mobileConfig?.branding as any)?.address || ''}
                           </Text>
                         </View>
                         <Text style={styles.webCardFooterPhone}>
-                          Telp: (0751) 123456 · dareliman.or.id
+                          {mobileConfig?.branding?.contact?.phone ? `Telp: ${mobileConfig.branding.contact.phone}` : ''}
                         </Text>
                       </View>
                     </View>
@@ -8465,17 +8540,12 @@ export default function HomeScreen({ navigation, route }: any) {
                         const styleItem = palette[uIdx % palette.length];
                         return {
                           name: u.name,
-                          phone: u.phone || mobileConfig?.branding?.contact?.phone || '08116661141',
+                          phone: u.phone || mobileConfig?.branding?.contact?.phone || '',
                           icon: styleItem.icon,
                           color: styleItem.color,
                         };
                       })
-                    : [
-                        { name: 'TKIT Dar El-Iman', phone: mobileConfig?.branding?.contact?.phone || '08116661141', icon: 'school-outline', color: '#F59E0B' },
-                        { name: 'SDIT 01 & 02 Dar El-Iman', phone: mobileConfig?.branding?.contact?.phone || '08116661141', icon: 'book-open-page-variant', color: '#10B981' },
-                        { name: 'SMPIT Dar El-Iman', phone: mobileConfig?.branding?.contact?.phone || '08116661141', icon: 'account-school', color: '#0284C7' },
-                        { name: 'SMAIT & Ponpes Dar El-Iman', phone: mobileConfig?.branding?.contact?.phone || '08116661141', icon: 'mosque', color: '#6366F1' },
-                      ]
+                    : []
                   ).map((unit: any, uIdx: number) => (
                     <TouchableOpacity
                       key={`unit-contact-${uIdx}`}
@@ -9365,22 +9435,42 @@ export default function HomeScreen({ navigation, route }: any) {
             activeOpacity={1}
             onPress={() => setShowAllMenusModal(false)}
           />
-          <View style={styles.allMenusModalContent}>
-            <View style={styles.allMenusModalHeader}>
-              <View>
-                <Text style={styles.allMenusModalTitle}>Semua Menu</Text>
-                <Text style={styles.allMenusModalSub}>Pilih layanan & modul sistem terpadu</Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setShowAllMenusModal(false)}
-                style={styles.allMenusModalCloseBtn}
+          <View style={[styles.allMenusModalContent, !(parent || student) && { padding: 0, overflow: 'hidden' }]}>
+            {!(parent || student) ? (
+              <LinearGradient
+                colors={['#047857', '#059669', '#10B981']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, marginBottom: 14 }}
               >
-                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
-              </TouchableOpacity>
-            </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.allMenusModalTitle, { color: '#FFFFFF' }]}>Semua Menu</Text>
+                  <Text style={[styles.allMenusModalSub, { color: '#D1FAE5' }]}>Pilih layanan & modul sistem terpadu</Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => setShowAllMenusModal(false)}
+                  style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <MaterialCommunityIcons name="close" size={20} color="#FFFFFF" />
+                </TouchableOpacity>
+              </LinearGradient>
+            ) : (
+              <View style={styles.allMenusModalHeader}>
+                <View>
+                  <Text style={styles.allMenusModalTitle}>Semua Menu</Text>
+                  <Text style={styles.allMenusModalSub}>Pilih layanan & modul sistem terpadu</Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => setShowAllMenusModal(false)}
+                  style={styles.allMenusModalCloseBtn}
+                >
+                  <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+                </TouchableOpacity>
+              </View>
+            )}
 
             <ScrollView
-              contentContainerStyle={styles.allMenusGridScroll}
+              contentContainerStyle={[styles.allMenusGridScroll, !(parent || student) && { paddingHorizontal: 16, paddingBottom: 24 }]}
               showsVerticalScrollIndicator={false}
             >
               <View style={styles.allMenusGrid}>
@@ -10243,9 +10333,13 @@ export default function HomeScreen({ navigation, route }: any) {
                 elevation: 1.5,
               }}
               onPress={() => {
-                const schoolName = mobileConfig.branding?.school_name || 'Yayasan Dar El-Iman';
-                const csPhone = mobileConfig.branding?.contact?.phone || '08116661141';
+                const schoolName = mobileConfig.branding?.school_name || 'Sekolah Terpadu';
+                const csPhone = mobileConfig.branding?.contact?.phone || '';
                 const cleanPhone = csPhone.replace(/\D/g, '').replace(/^0/, '62');
+                if (!cleanPhone) {
+                  appFeedback.info('Kontak Belum Tersedia', 'Nomor WhatsApp admin belum diatur pada konfigurasi sekolah.');
+                  return;
+                }
                 const parentName = (user as any)?.name || 'Wali Santri';
                 const waMessage = encodeURIComponent(
                   `Assalamu'alaikum Warahmatullahi Wabarakatuh, Admin Tata Usaha & Pendaftaran ${schoolName}.\nSaya ${parentName}, bermaksud menambahkan / menghubungkan data ananda dari unit lain ke akun portal saya.`

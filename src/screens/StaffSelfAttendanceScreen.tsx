@@ -266,11 +266,11 @@ export default function StaffSelfAttendanceScreen({ navigation, route }: any) {
         const st = statsRes.value?.data || statsRes.value;
         if (st) {
           setEmpStats({
-            hadir: st.hadir ?? 22,
-            terlambat: st.terlambat ?? 1,
+            hadir: st.hadir ?? 0,
+            terlambat: st.terlambat ?? 0,
             izin: st.izin ?? 0,
             sakit: st.sakit ?? 0,
-            dinas_luar: st.dinas_luar ?? 2,
+            dinas_luar: st.dinas_luar ?? 0,
             alpa: st.alpa ?? 0,
           });
         }
@@ -323,8 +323,8 @@ export default function StaffSelfAttendanceScreen({ navigation, route }: any) {
     radiusMeter: number;
   }>({
     name: staffUnit,
-    latitude: Number(userAny?.unit?.latitude ?? userAny?.education_unit?.latitude ?? -0.9242000),
-    longitude: Number(userAny?.unit?.longitude ?? userAny?.education_unit?.longitude ?? 100.3621000),
+    latitude: Number(userAny?.unit?.latitude ?? userAny?.education_unit?.latitude ?? 0),
+    longitude: Number(userAny?.unit?.longitude ?? userAny?.education_unit?.longitude ?? 0),
     radiusMeter: Math.min(Number(userAny?.unit?.radius_meter ?? userAny?.education_unit?.radius_meter ?? 30), 30),
   });
 
@@ -507,8 +507,8 @@ export default function StaffSelfAttendanceScreen({ navigation, route }: any) {
           confirmText: 'Simulasi Area Unit',
           cancelText: 'Batal',
           onConfirm: () => {
-            const fallbackLat = Number(unitLocation.latitude || -0.9242000);
-            const fallbackLng = Number(unitLocation.longitude || 100.3621000);
+            const fallbackLat = Number(unitLocation.latitude || 0);
+            const fallbackLng = Number(unitLocation.longitude || 0);
             const simulated = { latitude: fallbackLat, longitude: fallbackLng, accuracy: 5 };
             setUserLocation(simulated);
             resolve(simulated);
@@ -622,8 +622,8 @@ export default function StaffSelfAttendanceScreen({ navigation, route }: any) {
               unitName: staffUnit,
               userLatitude: capturedCoords?.latitude,
               userLongitude: capturedCoords?.longitude,
-              unitLatitude: Number(userAny?.unit?.latitude ?? userAny?.education_unit?.latitude ?? -6.200000),
-              unitLongitude: Number(userAny?.unit?.longitude ?? userAny?.education_unit?.longitude ?? 106.816666),
+              unitLatitude: Number(userAny?.unit?.latitude ?? userAny?.education_unit?.latitude ?? unitLocation.latitude ?? 0),
+              unitLongitude: Number(userAny?.unit?.longitude ?? userAny?.education_unit?.longitude ?? unitLocation.longitude ?? 0),
             },
       });
     } finally {
@@ -685,8 +685,8 @@ export default function StaffSelfAttendanceScreen({ navigation, route }: any) {
               unitName: staffUnit,
               userLatitude: capturedCoords?.latitude,
               userLongitude: capturedCoords?.longitude,
-              unitLatitude: Number(userAny?.unit?.latitude ?? userAny?.education_unit?.latitude ?? -6.200000),
-              unitLongitude: Number(userAny?.unit?.longitude ?? userAny?.education_unit?.longitude ?? 106.816666),
+              unitLatitude: Number(userAny?.unit?.latitude ?? userAny?.education_unit?.latitude ?? unitLocation.latitude ?? 0),
+              unitLongitude: Number(userAny?.unit?.longitude ?? userAny?.education_unit?.longitude ?? unitLocation.longitude ?? 0),
             },
       });
     } finally {

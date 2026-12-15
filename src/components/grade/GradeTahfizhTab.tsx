@@ -275,7 +275,8 @@ const resolveAspect = (
       return Math.min(100, Math.max(0, Math.round(Number(tahfizhAchievement.progress_percentage))));
     }
     if (Array.isArray(tahfizhList) && tahfizhList.length > 0) {
-      const targetCount = Number(tahfizhAchievement?.target_count) || 10;
+      const targetCount = Number(tahfizhAchievement?.target_count || 0);
+      if (targetCount <= 0) return 0;
       return Math.min(100, Math.round((tahfizhList.length / targetCount) * 100));
     }
     return 0;

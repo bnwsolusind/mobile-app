@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { UI_COLORS, UI_RADIUS } from './tokens';
 
 interface AppBottomSheetProps {
@@ -17,6 +18,7 @@ interface AppBottomSheetProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
+  headerColors?: readonly [string, string, ...string[]];
   children: React.ReactNode;
   footer?: React.ReactNode;
   maxHeightPercent?: `${number}%`;
@@ -24,13 +26,14 @@ interface AppBottomSheetProps {
 
 /**
  * Bottom Sheet terstandar (pengganti Modal pageSheet/fullScreen native OS)
- * dengan drag handle, safe-area inset, dan sticky footer opsional.
+ * dengan header gradien Emerald cerah, drag handle, safe-area inset, dan sticky footer opsional.
  */
 export default function AppBottomSheet({
   visible,
   onClose,
   title,
   subtitle,
+  headerColors = ['#047857', '#059669', '#10B981'],
   children,
   footer,
   maxHeightPercent = '88%',
@@ -46,20 +49,22 @@ export default function AppBottomSheet({
       >
         <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
         <View style={[styles.sheet, { maxHeight: maxHeightPercent }]}>
-          <View style={styles.handleWrap}>
-            <View style={styles.handle} />
-          </View>
-          <View style={styles.header}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title} numberOfLines={1}>{title}</Text>
-              {subtitle ? (
-                <Text style={styles.subtitle} numberOfLines={2}>{subtitle}</Text>
-              ) : null}
+          <LinearGradient colors={headerColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+            <View style={styles.handleWrap}>
+              <View style={styles.handle} />
             </View>
-            <TouchableOpacity activeOpacity={0.8} onPress={onClose} style={styles.closeBtn}>
-              <MaterialCommunityIcons name="close" size={20} color={UI_COLORS.textSecondary} />
-            </TouchableOpacity>
-          </View>
+            <View style={styles.header}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title} numberOfLines={1}>{title}</Text>
+                {subtitle ? (
+                  <Text style={styles.subtitle} numberOfLines={2}>{subtitle}</Text>
+                ) : null}
+              </View>
+              <TouchableOpacity activeOpacity={0.8} onPress={onClose} style={styles.closeBtn}>
+                <MaterialCommunityIcons name="close" size={20} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          </LinearGradient>
           <View style={styles.body}>{children}</View>
           {footer ? (
             <View style={[styles.footer, { paddingBottom: bottomPad }]}>{footer}</View>
@@ -93,35 +98,35 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: UI_COLORS.borderStrong,
+    backgroundColor: 'rgba(255, 255, 255, 0.45)',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 8,
+    paddingTop: 6,
     paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: UI_COLORS.border,
     gap: 12,
   },
   title: {
     fontSize: 18,
     fontWeight: '900',
-    color: UI_COLORS.text,
+    color: '#FFFFFF',
     letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: 12,
-    color: UI_COLORS.textMuted,
+    color: '#D1FAE5',
     marginTop: 2,
   },
   closeBtn: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: UI_COLORS.surfaceMuted,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
     alignItems: 'center',
     justifyContent: 'center',
   },

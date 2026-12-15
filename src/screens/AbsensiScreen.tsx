@@ -32,7 +32,11 @@ const getLocationModule = (): any => {
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { getApiErrorMessage } from '../services/api';
-import { getStudentAttendanceStatus } from '../utils/studentAttendanceHelper';
+import {
+  getStudentAttendanceStatus,
+  normalizeGateTodayPayload,
+  resolveStudentGateTapPolicy,
+} from '../utils/studentAttendanceHelper';
 import { AttendancePayload, mobileApiService, unwrapApiData, unwrapCollection } from '../services/mobileApiService';
 import { useAuthStore } from '../stores/authStore';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
@@ -212,6 +216,9 @@ export default function AbsensiScreen({ route, navigation }: any) {
     dormitory_permit?: any;
   } | null>(null);
   const [gateLoading, setGateLoading] = useState<boolean>(false);
+  const [portalDashboardStudent, setPortalDashboardStudent] = useState<any>(null);
+  const [portalAttendanceDetail, setPortalAttendanceDetail] = useState<any>(null);
+  const [portalTodaySchedules, setPortalTodaySchedules] = useState<any[]>([]);
 
   // Employee Specific Data
   const [employeeHistory, setEmployeeHistory] = useState<any[]>([]);
@@ -641,39 +648,74 @@ export default function AbsensiScreen({ route, navigation }: any) {
   }, [headerStudent]);
 
   // Resolusi Dinamis Status Kehadiran Siswa Hari Ini — Single Source of Truth selaras dengan HomeScreen
+  const effectivePortalStudent = useMemo(() => {
+    if (!headerStudent && !portalDashboardStudent) return null;
+    return {
+      ...(headerStudent || {}),
+      ...(portalDashboardStudent || {}),
+      education_unit:
+        portalDashboardStudent?.education_unit ||
+        portalDashboardStudent?.educationUnit ||
+        headerStudent?.education_unit ||
+        headerStudent?.educationUnit,
+      attendance_today:
+        portalAttendanceDetail ||
+        portalDashboardStudent?.attendance_today ||
+        headerStudent?.attendance_today,
+    };
+  }, [headerStudent, portalDashboardStudent, portalAttendanceDetail]);
+
   const attendanceStatus = useMemo(() => {
-    return getStudentAttendanceStatus(headerStudent);
-  }, [headerStudent]);
+    return getStudentAttendanceStatus(effectivePortalStudent);
+  }, [effectivePortalStudent]);
 
   // ── 2. Load Attendance & Permissions Data ──
   const loadAttendanceData = useCallback(async () => {
     setError('');
     const cacheKey = offlineCache.buildKey('absensi', user?.id, selectedChildId || 'staff');
     // 1. Baca cache dulu
-    const cached = await offlineCache.get<{ logs: AttendanceItem[]; perms: PermissionItem[]; dorms: any[]; empHistory: any[]; empStats: any; gateToday?: any }>(cacheKey);
+    const cached = await offlineCache.get<{
+      logs: AttendanceItem[];
+      perms: PermissionItem[];
+      dorms: any[];
+      empHistory: any[];
+      empStats: any;
+      gateToday?: any;
+      portalDashboardStudent?: any;
+      portalAttendanceDetail?: any;
+      portalTodaySchedules?: any[];
+    }>(cacheKey);
     if (cached) {
       if (cached.logs?.length > 0) setAttendanceLogs(cached.logs);
       if (cached.perms?.length > 0) setPermissionsHistory(cached.perms);
       if (cached.dorms?.length > 0) setDormitoryPermits(cached.dorms);
       if (cached.empHistory?.length > 0) setEmployeeHistory(cached.empHistory);
       if (cached.empStats) setEmployeeStats(cached.empStats);
-      if (cached.gateToday) setGateToday(cached.gateToday);
+      if (cached.gateToday) setGateToday(normalizeGateTodayPayload(cached.gateToday));
+      if (cached.portalDashboardStudent) setPortalDashboardStudent(cached.portalDashboardStudent);
+      if (cached.portalAttendanceDetail) setPortalAttendanceDetail(cached.portalAttendanceDetail);
+      if (cached.portalTodaySchedules?.length) setPortalTodaySchedules(cached.portalTodaySchedules);
     }
     // 2. Fetch dari backend
     try {
       if (isParent || isStudent) {
         const targetId = isParent ? selectedChildId : undefined;
-        const [attRes, permRes, dormRes, gateRes] = await Promise.allSettled([
+        const [attRes, permRes, dormRes, gateRes, dashRes, schedRes] = await Promise.allSettled([
           mobileApiService.getPortalAttendance(targetId),
           mobileApiService.getPortalPermissions(targetId),
           mobileApiService.getDormitoryPermits(targetId),
           mobileApiService.getPortalGateAttendanceToday(targetId),
+          mobileApiService.getPortalDashboard(targetId),
+          mobileApiService.getPortalSchedules({ child_id: targetId }),
         ]);
 
         let logs: AttendanceItem[] = [];
         let perms: PermissionItem[] = [];
         let dorms: any[] = [];
         let gateData: any = null;
+        let dashStudentData: any = null;
+        let dashAttDetailData: any = null;
+        let schedListData: any[] = [];
 
         if (attRes.status === 'fulfilled') {
           const raw = attRes.value?.data || attRes.value || [];
@@ -691,16 +733,40 @@ export default function AbsensiScreen({ route, navigation }: any) {
           setDormitoryPermits(dorms);
         }
         if (gateRes.status === 'fulfilled') {
-          const rawG = gateRes.value?.data || gateRes.value;
-          gateData = rawG || null;
+          gateData = normalizeGateTodayPayload(gateRes.value);
           setGateToday(gateData);
+        }
+        if (dashRes.status === 'fulfilled') {
+          const dashPayload = unwrapApiData<any>(dashRes.value) || dashRes.value?.data || dashRes.value;
+          dashStudentData = dashPayload?.student || null;
+          dashAttDetailData = dashPayload?.attendance_today_detail || dashPayload?.student?.attendance_today || null;
+          setPortalDashboardStudent(dashStudentData);
+          setPortalAttendanceDetail(dashAttDetailData);
+          if (isStudent && dashStudentData) {
+            setStudentInfo((prev: any) => ({ ...(prev || {}), ...dashStudentData }));
+          }
+        }
+        if (schedRes.status === 'fulfilled') {
+          const rawSched = schedRes.value?.data || schedRes.value || [];
+          schedListData = Array.isArray(rawSched?.data) ? rawSched.data : (Array.isArray(rawSched) ? rawSched : []);
+          setPortalTodaySchedules(schedListData);
         }
         if (isStudent) {
           setStudentInfo((prev: any) => prev || user?.student || user);
         }
         // 3. Simpan ke cache
-        if (logs.length > 0 || perms.length > 0 || dorms.length > 0 || gateData) {
-          void offlineCache.set(cacheKey, { logs, perms, dorms, empHistory: [], empStats: null, gateToday: gateData });
+        if (logs.length > 0 || perms.length > 0 || dorms.length > 0 || gateData || dashStudentData) {
+          void offlineCache.set(cacheKey, {
+            logs,
+            perms,
+            dorms,
+            empHistory: [],
+            empStats: null,
+            gateToday: gateData,
+            portalDashboardStudent: dashStudentData,
+            portalAttendanceDetail: dashAttDetailData,
+            portalTodaySchedules: schedListData,
+          });
         }
       } else if (isStaff) {
         const empIdParam = effectiveEmployeeId ? String(effectiveEmployeeId) : undefined;
@@ -1677,7 +1743,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
         if (studentStatusFilter === 'hadir') return it.category !== 'permission' && (k.includes('hadir') || k.includes('present'));
         if (studentStatusFilter === 'izin') {
           return (k.includes('izin') && !k.includes('sakit')) ||
-                 (it.category === 'permission' && (rawType.includes('izin') || (!rawType.includes('sakit') && !titleLower.includes('sakit'))));
+            (it.category === 'permission' && (rawType.includes('izin') || (!rawType.includes('sakit') && !titleLower.includes('sakit'))));
         }
         if (studentStatusFilter === 'sakit') {
           return k.includes('sakit') || (it.category === 'permission' && (rawType.includes('sakit') || titleLower.includes('sakit')));
@@ -1943,6 +2009,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
   // Realtime Clock untuk Presensi Gerbang & Mandiri (ala TU)
   const [currentTime, setCurrentTime] = useState<string>('');
   const [currentDateText, setCurrentDateText] = useState<string>('');
+  const [currentMinuteTick, setCurrentMinuteTick] = useState<number>(() => Math.floor(Date.now() / 30000));
 
   useEffect(() => {
     const updateTime = () => {
@@ -1953,6 +2020,8 @@ export default function AbsensiScreen({ route, navigation }: any) {
       setCurrentDateText(
         now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
       );
+      const nextTick = Math.floor(now.getTime() / 30000);
+      setCurrentMinuteTick((prev) => (prev === nextTick ? prev : nextTick));
     };
     updateTime();
     const interval = setInterval(updateTime, 1000);
@@ -1964,20 +2033,46 @@ export default function AbsensiScreen({ route, navigation }: any) {
   const [locatingGps, setLocatingGps] = useState<boolean>(false);
 
   const gateTargetUnit = useMemo(() => {
-    const studentUnit = headerStudent?.unit || headerStudent?.unit_name || headerStudent?.education_unit?.name || '';
+    const studentUnit =
+      effectivePortalStudent?.unit ||
+      effectivePortalStudent?.unit_name ||
+      effectivePortalStudent?.education_unit?.name ||
+      '';
     const matched = masterEducationUnits.find(
       (u: any) =>
-        (headerStudent?.unit_id && String(u.id) === String(headerStudent.unit_id)) ||
+        (effectivePortalStudent?.unit_id && String(u.id) === String(effectivePortalStudent.unit_id)) ||
         (studentUnit && (String(u.name || '').toLowerCase().includes(studentUnit.toLowerCase()) || studentUnit.toLowerCase().includes(String(u.name || '').toLowerCase())))
-    ) || masterEducationUnits[0];
+    ) || effectivePortalStudent?.education_unit || effectivePortalStudent?.educationUnit || masterEducationUnits[0];
 
-    const lat = Number(matched?.latitude || -0.9242000);
-    const lng = Number(matched?.longitude || 100.3621000);
+    const lat = Number(matched?.latitude || 0);
+    const lng = Number(matched?.longitude || 0);
     const name = matched?.name || studentUnit || 'Gerbang Sekolah';
     const radius = Math.min(Number(matched?.radius_meter || 30), 50);
 
-    return { lat, lng, name, radius };
-  }, [headerStudent, masterEducationUnits]);
+    return { lat, lng, name, radius, rawUnit: matched };
+  }, [effectivePortalStudent, masterEducationUnits]);
+
+  const gatePolicy = useMemo(() => {
+    return resolveStudentGateTapPolicy({
+      headerStudent: effectivePortalStudent,
+      gateToday,
+      permissionsHistory,
+      attendanceLogs,
+      dashboardAttendanceDetail: portalAttendanceDetail,
+      educationUnit: gateTargetUnit.rawUnit,
+      todaySchedules: portalTodaySchedules,
+      now: new Date(currentMinuteTick * 30000),
+    });
+  }, [
+    effectivePortalStudent,
+    gateToday,
+    permissionsHistory,
+    attendanceLogs,
+    portalAttendanceDetail,
+    gateTargetUnit.rawUnit,
+    portalTodaySchedules,
+    currentMinuteTick,
+  ]);
 
   // Haversine Distance Formula (Meter) ala TU
   const calculateHaversineDistance = useCallback((lat1: number, lon1: number, lat2: number, lon2: number): number => {
@@ -1987,9 +2082,9 @@ export default function AbsensiScreen({ route, navigation }: any) {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
   }, []);
@@ -2197,7 +2292,31 @@ export default function AbsensiScreen({ route, navigation }: any) {
   };
 
   const handleGateTap = async (forcedType?: 'in' | 'out') => {
-    const typeParam = forcedType || (gateToday?.has_check_in && !gateToday?.has_check_out ? 'out' : 'in');
+    const typeParam = forcedType || (gatePolicy.hasCheckedIn && !gatePolicy.hasCheckedOut ? 'out' : 'in');
+
+    if (typeParam === 'in' && !gatePolicy.canTapIn) {
+      setFeedbackModal({
+        visible: true,
+        type: 'info',
+        title: 'Tap Masuk Tidak Tersedia',
+        message: gatePolicy.lockNotice || 'Ananda sudah tercatat hadir/masuk hari ini.',
+      });
+      return;
+    }
+
+    if (typeParam === 'out' && !gatePolicy.canTapOut) {
+      setFeedbackModal({
+        visible: true,
+        type: 'warning',
+        title: 'Tap Pulang Tidak Tersedia',
+        message:
+          gatePolicy.lockNotice ||
+          (!gatePolicy.hasCheckedIn
+            ? 'Tap Pulang baru tersedia setelah presensi masuk tercatat.'
+            : 'Presensi pulang hari ini sudah selesai atau batas jam pulang berakhir.'),
+      });
+      return;
+    }
 
     // Jika posisi user terdeteksi di luar radius gerbang, buka modal keterangan pengantaran/penjemputan
     if (distanceToGate !== null && distanceToGate > gateTargetUnit.radius) {
@@ -2970,47 +3089,40 @@ export default function AbsensiScreen({ route, navigation }: any) {
 
   return (
     <View style={styles.rootContainer}>
-      {/* ── LATAR GAMBAR ILUSTRASI SEKOLAH (IDENTIK HALAMAN BANK SOAL, JERNIH & CRISP) ── */}
-      {!isStaff && (
-        <View style={[styles.topFoliageWrapper, { height: 380 }]} pointerEvents="none">
-          <Image
-            source={PARENT_HOME_BG}
-            style={styles.topFoliageBgImage}
-            resizeMode="cover"
-          />
-          <LinearGradient
-            colors={['rgba(236, 253, 245, 0)', 'rgba(236, 253, 245, 0.45)', '#ECFDF5']}
-            locations={[0, 0.45, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
-      )}
+      {/* ── LATAR GAMBAR ILUSTRASI SEKOLAH (SERAGAM MUTABAAH, TAHFIZH & BANK SOAL) ── */}
+      <View style={[styles.topFoliageWrapper, { height: 380 }]} pointerEvents="none">
+        <Image
+          source={PARENT_HOME_BG}
+          style={styles.topFoliageBgImage}
+          resizeMode="cover"
+        />
+        <LinearGradient
+          colors={['rgba(16, 185, 129, 0.22)', 'rgba(16, 185, 129, 0.10)', '#ECFDF5']}
+          locations={[0, 0.45, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+      </View>
 
-      {/* 0. HEADER HALAMAN: DATA MASTER STYLE UNTUK STAFF / CLEAN TOPBAR UNTUK WALI (IDENTIK BANK SOAL) */}
+      {/* 0. HEADER HALAMAN: CLEAN MINT HERO (SERAGAM MUTABAAH, TAHFIZH & BANK SOAL) */}
       {isStaff ? (
         <>
-          {/* ── FIXED HEADER HALAMAN DATA MASTER TERPADU ── */}
-          <LinearGradient
-            colors={['#065F46', '#059669', '#10B981']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.masterHeaderContainer, { paddingTop: topInset + 6 }]}
-          >
+          {/* ── CLEAN MINT HERO HEADER DATA PRESENSI TERPADU ── */}
+          <View style={[styles.masterHeaderContainer, { paddingTop: topInset + 6 }]}>
             <View style={styles.masterHeaderTopRow}>
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={0.75}
                 onPress={handleBack}
                 style={styles.masterBackButton}
                 accessibilityRole="button"
                 accessibilityLabel="Kembali"
               >
-                <MaterialCommunityIcons name="arrow-left" size={22} color="#FFFFFF" />
+                <MaterialCommunityIcons name="arrow-left" size={21} color="#064E3B" />
               </TouchableOpacity>
 
               <View style={styles.masterHeaderTitleWrap}>
                 <View style={styles.masterHeaderBadge}>
-                  <MaterialCommunityIcons name="database-check" size={12} color="#D1FAE5" />
-                  <Text style={styles.masterHeaderBadgeText}>PUSAT DATA MASTER PRESENSI</Text>
+                  <MaterialCommunityIcons name="calendar-check-outline" size={12} color="#FFFFFF" />
+                  <Text style={styles.masterHeaderBadgeText}>Portal Guru & Musyrif</Text>
                 </View>
                 <Text style={styles.masterHeaderMainTitle} numberOfLines={1}>
                   Data Presensi Terpadu
@@ -3019,31 +3131,31 @@ export default function AbsensiScreen({ route, navigation }: any) {
 
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={0.75}
                   onPress={() => navigation?.navigate?.('Notifikasi')}
                   style={styles.masterRefreshButton}
                   accessibilityRole="button"
                   accessibilityLabel="Notifikasi"
                 >
-                  <MaterialCommunityIcons name="bell-outline" size={20} color="#FFFFFF" />
+                  <MaterialCommunityIcons name="bell-outline" size={19} color="#064E3B" />
                   {unreadNotificationCount > 0 && <View style={styles.heroBellDot} />}
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={0.75}
                   onPress={onRefresh}
                   style={styles.masterRefreshButton}
                   accessibilityRole="button"
                   accessibilityLabel="Segarkan"
                 >
-                  <MaterialCommunityIcons name="refresh" size={20} color="#FFFFFF" />
+                  <MaterialCommunityIcons name="refresh" size={19} color="#064E3B" />
                 </TouchableOpacity>
               </View>
             </View>
 
-            {/* Search Bar langsung di Header Gradient */}
+            {/* Search Bar Mint Border (Identik Mutaba'ah & Rekap Presensi) */}
             <View style={styles.masterSearchBar}>
-              <MaterialCommunityIcons name="magnify" size={20} color="#64748B" />
+              <MaterialCommunityIcons name="magnify" size={20} color="#059669" />
               <TextInput
                 style={styles.masterSearchInput}
                 placeholder="Cari catatan presensi, nama, atau izin..."
@@ -3059,36 +3171,36 @@ export default function AbsensiScreen({ route, navigation }: any) {
               )}
             </View>
 
-            {/* 3 KPI Cards Row (Harmonisasi Data Master) */}
+            {/* 3 KPI Cards Row (Warna Semantik Cerah & Hidup) */}
             <View style={styles.masterKpiCardsRow}>
               {/* Card 1: Hadir */}
-              <View style={[styles.masterKpiBox, { borderColor: 'rgba(5, 150, 105, 0.22)' }]}>
-                <LinearGradient colors={['#FFFFFF', '#ECFDF5']} style={styles.masterKpiBoxGradient}>
+              <View style={[styles.masterKpiBox, { borderColor: '#34D399' }]}>
+                <LinearGradient colors={['#ECFDF5', '#D1FAE5']} style={styles.masterKpiBoxGradient}>
                   <View style={styles.masterKpiHeaderRow}>
                     <View style={[styles.masterKpiIconSquare, { backgroundColor: '#059669' }]}>
                       <MaterialCommunityIcons name="account-check" size={14} color="#FFFFFF" />
                     </View>
-                    <Text style={[styles.masterKpiVal, { color: '#059669' }]}>
+                    <Text style={[styles.masterKpiVal, { color: '#047857' }]}>
                       {computedEmployeeStats.hadir}
                     </Text>
                   </View>
-                  <Text style={[styles.masterKpiLbl, { color: '#059669' }]} numberOfLines={1}>Hadir</Text>
+                  <Text style={[styles.masterKpiLbl, { color: '#065F46' }]} numberOfLines={1}>Hadir</Text>
                   <Text style={styles.masterKpiSub} numberOfLines={1}>Presensi Terekam</Text>
                 </LinearGradient>
               </View>
 
               {/* Card 2: Izin & Sakit */}
-              <View style={[styles.masterKpiBox, { borderColor: 'rgba(37, 99, 235, 0.18)' }]}>
-                <LinearGradient colors={['#FFFFFF', '#EFF6FF']} style={styles.masterKpiBoxGradient}>
+              <View style={[styles.masterKpiBox, { borderColor: '#60A5FA' }]}>
+                <LinearGradient colors={['#EFF6FF', '#DBEAFE']} style={styles.masterKpiBoxGradient}>
                   <View style={styles.masterKpiHeaderRow}>
                     <View style={[styles.masterKpiIconSquare, { backgroundColor: '#2563EB' }]}>
                       <MaterialCommunityIcons name="file-document-outline" size={14} color="#FFFFFF" />
                     </View>
-                    <Text style={[styles.masterKpiVal, { color: '#2563EB' }]}>
+                    <Text style={[styles.masterKpiVal, { color: '#1D4ED8' }]}>
                       {computedEmployeeStats.izin + computedEmployeeStats.sakit}
                     </Text>
                   </View>
-                  <Text style={[styles.masterKpiLbl, { color: '#2563EB' }]} numberOfLines={1}>Izin & Sakit</Text>
+                  <Text style={[styles.masterKpiLbl, { color: '#1E40AF' }]} numberOfLines={1}>Izin & Sakit</Text>
                   <Text style={styles.masterKpiSub} numberOfLines={1}>
                     {`${computedEmployeeStats.izin} Izin · ${computedEmployeeStats.sakit} Sakit`}
                   </Text>
@@ -3096,26 +3208,26 @@ export default function AbsensiScreen({ route, navigation }: any) {
               </View>
 
               {/* Card 3: Telat & Alpa */}
-              <View style={[styles.masterKpiBox, { borderColor: 'rgba(225, 29, 72, 0.18)' }]}>
-                <LinearGradient colors={['#FFFFFF', '#FFF1F2']} style={styles.masterKpiBoxGradient}>
+              <View style={[styles.masterKpiBox, { borderColor: '#FB7185' }]}>
+                <LinearGradient colors={['#FFF1F2', '#FFE4E6']} style={styles.masterKpiBoxGradient}>
                   <View style={styles.masterKpiHeaderRow}>
                     <View style={[styles.masterKpiIconSquare, { backgroundColor: '#E11D48' }]}>
                       <MaterialCommunityIcons name="clock-alert-outline" size={14} color="#FFFFFF" />
                     </View>
-                    <Text style={[styles.masterKpiVal, { color: '#E11D48' }]}>
+                    <Text style={[styles.masterKpiVal, { color: '#BE123C' }]}>
                       {computedEmployeeStats.terlambat + computedEmployeeStats.alpa}
                     </Text>
                   </View>
-                  <Text style={[styles.masterKpiLbl, { color: '#E11D48' }]} numberOfLines={1}>Telat & Alpa</Text>
+                  <Text style={[styles.masterKpiLbl, { color: '#9F1239' }]} numberOfLines={1}>Telat & Alpa</Text>
                   <Text style={styles.masterKpiSub} numberOfLines={1}>
                     {`${computedEmployeeStats.terlambat} Telat · ${computedEmployeeStats.alpa} Alpa`}
                   </Text>
                 </LinearGradient>
               </View>
             </View>
-          </LinearGradient>
+          </View>
 
-          {/* ── SEGMENTED SUB-TABS (Tepat di bawah Header, Persis Data Master) ── */}
+          {/* ── SEGMENTED SUB-TABS (Berwarna Semantik & Rapi) ── */}
           <View style={styles.masterSegmentContainer}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.masterSegmentScroll}>
               <TouchableOpacity
@@ -3123,18 +3235,20 @@ export default function AbsensiScreen({ route, navigation }: any) {
                 onPress={() => setActiveTab('attendance')}
                 style={[
                   styles.masterSegmentBtn,
-                  activeTab === 'attendance' && styles.masterSegmentBtnActive,
+                  activeTab === 'attendance'
+                    ? { backgroundColor: '#059669', borderColor: '#059669' }
+                    : { backgroundColor: '#D1FAE5', borderColor: '#34D399' },
                 ]}
               >
                 <MaterialCommunityIcons
                   name="calendar-check-outline"
-                  size={16}
-                  color={activeTab === 'attendance' ? '#FFFFFF' : '#475569'}
+                  size={15}
+                  color={activeTab === 'attendance' ? '#FFFFFF' : '#047857'}
                 />
                 <Text
                   style={[
                     styles.masterSegmentBtnText,
-                    activeTab === 'attendance' && styles.masterSegmentBtnTextActive,
+                    { color: activeTab === 'attendance' ? '#FFFFFF' : '#065F46', fontWeight: '800' },
                   ]}
                 >
                   Presensi Saya
@@ -3146,71 +3260,25 @@ export default function AbsensiScreen({ route, navigation }: any) {
                 onPress={() => setActiveTab('permissions')}
                 style={[
                   styles.masterSegmentBtn,
-                  activeTab === 'permissions' && styles.masterSegmentBtnActive,
+                  activeTab === 'permissions'
+                    ? { backgroundColor: '#D97706', borderColor: '#D97706' }
+                    : { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' },
                 ]}
               >
                 <MaterialCommunityIcons
                   name="file-document-outline"
-                  size={16}
-                  color={activeTab === 'permissions' ? '#FFFFFF' : '#475569'}
+                  size={15}
+                  color={activeTab === 'permissions' ? '#FFFFFF' : '#B45309'}
                 />
                 <Text
                   style={[
                     styles.masterSegmentBtnText,
-                    activeTab === 'permissions' && styles.masterSegmentBtnTextActive,
+                    { color: activeTab === 'permissions' ? '#FFFFFF' : '#92400E', fontWeight: '800' },
                   ]}
                 >
-                  Verifikasi Izin {pendingPermCount > 0 ? `(${pendingPermCount})` : ''}
+                  Verifikasi Izin{pendingPermCount > 0 ? ` (${pendingPermCount})` : ''}
                 </Text>
               </TouchableOpacity>
-
-              {/* Quick Action Navigation Pills */}
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => navigation?.navigate?.('RekapPresensiSiswa', { defaultSubject: 'siswa' })}
-                style={[styles.masterSegmentBtn, { backgroundColor: '#E0F2FE', borderWidth: 1, borderColor: '#38BDF8' }]}
-              >
-                <MaterialCommunityIcons name="account-group" size={16} color="#0284C7" />
-                <Text style={[styles.masterSegmentBtnText, { color: '#0284C7', fontWeight: '800' }]}>
-                  Data Presensi Siswa ➜
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => navigation?.navigate?.('PresensiMandiriStaff')}
-                style={[styles.masterSegmentBtn, { backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#34D399' }]}
-              >
-                <MaterialCommunityIcons name="map-marker-check-outline" size={16} color="#059669" />
-                <Text style={[styles.masterSegmentBtnText, { color: '#059669', fontWeight: '800' }]}>
-                  Presensi Mandiri Pegawai ➜
-                </Text>
-              </TouchableOpacity>
-
-              {isAboveTu && (
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => setActiveTab('rekap_pegawai')}
-                  style={[
-                    styles.masterSegmentBtn,
-                    activeTab === 'rekap_pegawai' && styles.masterSegmentBtnActive,
-                  ]}
-                >
-                  <MaterialCommunityIcons
-                    name="badge-account-outline"
-                    size={16}
-                    color={activeTab === 'rekap_pegawai' ? '#FFFFFF' : '#475569'}
-                  />
-                  <Text
-                    style={[
-                      styles.masterSegmentBtnText,
-                      activeTab === 'rekap_pegawai' && styles.masterSegmentBtnTextActive,
-                    ]}
-                  >
-                    Rekap Pegawai
-                  </Text>
-                </TouchableOpacity>
-              )}
 
               {dormitoryPermits.length > 0 && (
                 <TouchableOpacity
@@ -3218,24 +3286,76 @@ export default function AbsensiScreen({ route, navigation }: any) {
                   onPress={() => setActiveTab('boarding')}
                   style={[
                     styles.masterSegmentBtn,
-                    activeTab === 'boarding' && styles.masterSegmentBtnActive,
+                    activeTab === 'boarding'
+                      ? { backgroundColor: '#0D9488', borderColor: '#0D9488' }
+                      : { backgroundColor: '#CCFBF1', borderColor: '#2DD4BF' },
                   ]}
                 >
                   <MaterialCommunityIcons
                     name="home-city-outline"
-                    size={16}
-                    color={activeTab === 'boarding' ? '#FFFFFF' : '#475569'}
+                    size={15}
+                    color={activeTab === 'boarding' ? '#FFFFFF' : '#0F766E'}
                   />
                   <Text
                     style={[
                       styles.masterSegmentBtnText,
-                      activeTab === 'boarding' && styles.masterSegmentBtnTextActive,
+                      { color: activeTab === 'boarding' ? '#FFFFFF' : '#115E59', fontWeight: '800' },
                     ]}
                   >
                     Izin Asrama
                   </Text>
                 </TouchableOpacity>
               )}
+
+              {isAboveTu && (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => setActiveTab('rekap_pegawai')}
+                  style={[
+                    styles.masterSegmentBtn,
+                    activeTab === 'rekap_pegawai'
+                      ? { backgroundColor: '#4F46E5', borderColor: '#4F46E5' }
+                      : { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE' },
+                  ]}
+                >
+                  <MaterialCommunityIcons
+                    name="badge-account-outline"
+                    size={15}
+                    color={activeTab === 'rekap_pegawai' ? '#FFFFFF' : '#4F46E5'}
+                  />
+                  <Text
+                    style={[
+                      styles.masterSegmentBtnText,
+                      { color: activeTab === 'rekap_pegawai' ? '#FFFFFF' : '#4338CA', fontWeight: activeTab === 'rekap_pegawai' ? '800' : '700' },
+                    ]}
+                  >
+                    Rekap Pegawai
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              {/* Quick Action Navigation Pills */}
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => navigation?.navigate?.('RekapPresensiSiswa', { defaultSubject: 'siswa' })}
+                style={[styles.masterSegmentBtn, { backgroundColor: '#E0F2FE', borderColor: '#7DD3FC' }]}
+              >
+                <MaterialCommunityIcons name="account-group" size={15} color="#0284C7" />
+                <Text style={[styles.masterSegmentBtnText, { color: '#0369A1', fontWeight: '800' }]}>
+                  Presensi Siswa ➜
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => navigation?.navigate?.('PresensiMandiriStaff')}
+                style={[styles.masterSegmentBtn, { backgroundColor: '#F3E8FF', borderColor: '#D8B4FE' }]}
+              >
+                <MaterialCommunityIcons name="map-marker-check-outline" size={15} color="#7C3AED" />
+                <Text style={[styles.masterSegmentBtnText, { color: '#6D28D9', fontWeight: '800' }]}>
+                  Presensi Pegawai ➜
+                </Text>
+              </TouchableOpacity>
             </ScrollView>
           </View>
         </>
@@ -3286,373 +3406,373 @@ export default function AbsensiScreen({ route, navigation }: any) {
           <View style={styles.cleanScrollInner}>
             {/* Badan Halaman Konten */}
             <View style={[styles.bodyContentWrapper, isStaff && { paddingHorizontal: 14 }]}>
-          {/* ══════════════════════════════════════════════════════════════
+              {/* ══════════════════════════════════════════════════════════════
               SECTION 1: DATA SISWA (OPEN STUDENT PROFILE ROW - GOLD STANDARD)
              ══════════════════════════════════════════════════════════════ */}
-          {!isStaff && (headerStudent || children.length > 0) && (
-            <View style={styles.studentProfileRow}>
-              {/* 60x60 Avatar with Mint Ring + Switcher Icon */}
-              <View style={{ position: 'relative' }}>
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => setSelectedIdCardStudent(headerStudent)}
-                  style={styles.studentAvatarRing}
-                >
-                  <Image
-                    source={studentAvatarSource}
-                    style={styles.studentAvatarImg}
-                    resizeMode="cover"
-                  />
-                </TouchableOpacity>
-                {children && children.length > 1 && (
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setShowChildSelectorModal(true)}
-                    style={{
-                      position: 'absolute',
-                      right: -2,
-                      bottom: -2,
-                      width: 22,
-                      height: 22,
-                      borderRadius: 11,
-                      backgroundColor: '#059669',
-                      borderWidth: 2,
-                      borderColor: '#FFFFFF',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <MaterialCommunityIcons name="swap-horizontal" size={13} color="#FFFFFF" />
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              {/* 3-tier identity & action */}
-              <View style={styles.studentProfileInfoCol}>
-                <TouchableOpacity
-                  activeOpacity={children && children.length > 1 ? 0.75 : 1}
-                  onPress={children && children.length > 1 ? () => setShowChildSelectorModal(true) : undefined}
-                  style={styles.studentNameRow}
-                >
-                  <Text numberOfLines={1} style={styles.studentProfileName}>
-                    {studentFullName}
-                  </Text>
-                </TouchableOpacity>
-
-                {/* Baris 2: Unit Pendidikan */}
-                {studentUnit ? (
-                  <View style={styles.studentMetaRow}>
-                    <MaterialCommunityIcons name="school-outline" size={12} color="#047857" style={{ marginRight: 4 }} />
-                    <Text numberOfLines={1} style={styles.studentProfileUnitText}>
-                      {studentUnit}
-                    </Text>
+              {!isStaff && (headerStudent || children.length > 0) && (
+                <View style={styles.studentProfileRow}>
+                  {/* 60x60 Avatar with Mint Ring + Switcher Icon */}
+                  <View style={{ position: 'relative' }}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setSelectedIdCardStudent(headerStudent)}
+                      style={styles.studentAvatarRing}
+                    >
+                      <Image
+                        source={studentAvatarSource}
+                        style={styles.studentAvatarImg}
+                        resizeMode="cover"
+                      />
+                    </TouchableOpacity>
+                    {children && children.length > 1 && (
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setShowChildSelectorModal(true)}
+                        style={{
+                          position: 'absolute',
+                          right: -2,
+                          bottom: -2,
+                          width: 22,
+                          height: 22,
+                          borderRadius: 11,
+                          backgroundColor: '#059669',
+                          borderWidth: 2,
+                          borderColor: '#FFFFFF',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <MaterialCommunityIcons name="swap-horizontal" size={13} color="#FFFFFF" />
+                      </TouchableOpacity>
+                    )}
                   </View>
-                ) : null}
 
-                {/* Baris 3: Kelas Siswa + Lencana Status Kehadiran */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
-                  {studentClass ? (
-                    <View style={styles.studentMetaRow}>
-                      <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
-                      <Text numberOfLines={1} style={styles.studentProfileClassText}>
-                        {studentClass.toLowerCase().startsWith('kelas') ? studentClass : `Kelas ${studentClass}`}
+                  {/* 3-tier identity & action */}
+                  <View style={styles.studentProfileInfoCol}>
+                    <TouchableOpacity
+                      activeOpacity={children && children.length > 1 ? 0.75 : 1}
+                      onPress={children && children.length > 1 ? () => setShowChildSelectorModal(true) : undefined}
+                      style={styles.studentNameRow}
+                    >
+                      <Text numberOfLines={1} style={styles.studentProfileName}>
+                        {studentFullName}
                       </Text>
-                    </View>
-                  ) : null}
+                    </TouchableOpacity>
 
-                  <View
-                    style={[
-                      styles.attendanceStatusBadge,
-                      { backgroundColor: attendanceStatus.bg, borderColor: attendanceStatus.border },
-                    ]}
-                  >
-                    <MaterialCommunityIcons
-                      name={attendanceStatus.icon}
-                      size={12}
-                      color={attendanceStatus.color}
-                      style={{ marginRight: 4 }}
-                    />
-                    <Text style={[styles.attendanceStatusText, { color: attendanceStatus.color }]}>
-                      {attendanceStatus.label}
-                    </Text>
+                    {/* Baris 2: Unit Pendidikan */}
+                    {studentUnit ? (
+                      <View style={styles.studentMetaRow}>
+                        <MaterialCommunityIcons name="school-outline" size={12} color="#047857" style={{ marginRight: 4 }} />
+                        <Text numberOfLines={1} style={styles.studentProfileUnitText}>
+                          {studentUnit}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {/* Baris 3: Kelas Siswa + Lencana Status Kehadiran */}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                      {studentClass ? (
+                        <View style={styles.studentMetaRow}>
+                          <MaterialCommunityIcons name="door-open" size={12} color="#065F46" style={{ marginRight: 4 }} />
+                          <Text numberOfLines={1} style={styles.studentProfileClassText}>
+                            {studentClass.toLowerCase().startsWith('kelas') ? studentClass : `Kelas ${studentClass}`}
+                          </Text>
+                        </View>
+                      ) : null}
+
+                      <View
+                        style={[
+                          styles.attendanceStatusBadge,
+                          { backgroundColor: attendanceStatus.bg, borderColor: attendanceStatus.border },
+                        ]}
+                      >
+                        <MaterialCommunityIcons
+                          name={attendanceStatus.icon}
+                          size={12}
+                          color={attendanceStatus.color}
+                          style={{ marginRight: 4 }}
+                        />
+                        <Text style={[styles.attendanceStatusText, { color: attendanceStatus.color }]}>
+                          {attendanceStatus.label}
+                        </Text>
+                      </View>
+                    </View>
                   </View>
                 </View>
-              </View>
-            </View>
-          )}
+              )}
 
-          {/* ══════════════════════════════════════════════════════════════
-          SECTION 2: RINGKASAN & STATISTIK (PRESENSI vs PERIZINAN SANTRI)
-         ══════════════════════════════════════════════════════════════ */}
-          {!isStaff && isPerizinanMode && (() => {
-            const sickPerms = permissionsHistory.filter((p: any) =>
-              String(p?.type || '').toLowerCase().includes('sakit')
-            );
-            const nonSickPerms = permissionsHistory.filter((p: any) =>
-              !String(p?.type || '').toLowerCase().includes('sakit')
-            );
-            const countApproved = (arr: any[]) => arr.filter((p: any) => {
-              const st = String(p?.status || '').toLowerCase();
-              return st === 'approved' || st === 'disetujui';
-            }).length;
-            const countPending = (arr: any[]) => arr.filter((p: any) => {
-              const st = String(p?.status || '').toLowerCase();
-              return st === 'pending' || st === 'diajukan';
-            }).length;
+              {/* ══════════════════════════════════════════════════════════════
+              SECTION 2: RINGKASAN & STATISTIK (PRESENSI vs PERIZINAN SANTRI)
+             ══════════════════════════════════════════════════════════════ */}
+              {!isStaff && isPerizinanMode && (() => {
+                const sickPerms = permissionsHistory.filter((p: any) =>
+                  String(p?.type || '').toLowerCase().includes('sakit')
+                );
+                const nonSickPerms = permissionsHistory.filter((p: any) =>
+                  !String(p?.type || '').toLowerCase().includes('sakit')
+                );
+                const countApproved = (arr: any[]) => arr.filter((p: any) => {
+                  const st = String(p?.status || '').toLowerCase();
+                  return st === 'approved' || st === 'disetujui';
+                }).length;
+                const countPending = (arr: any[]) => arr.filter((p: any) => {
+                  const st = String(p?.status || '').toLowerCase();
+                  return st === 'pending' || st === 'diajukan';
+                }).length;
 
-            const approvedPermCount = countApproved(permissionsHistory);
-            const pendingPermCountLocal = countPending(permissionsHistory);
-            const activeOutCount = dormitoryPermits.filter((bp: any) => {
-              const st = String(bp?.status || '').toLowerCase();
-              return (st === 'keluar' || st === 'disetujui' || bp?.presence_status === 'di_luar' || bp?.presence_status === 'berobat') && !bp?.actual_return_at && st !== 'kembali' && st !== 'returned';
-            }).length;
-            const returnedBoardingCount = dormitoryPermits.filter((bp: any) => {
-              const st = String(bp?.status || '').toLowerCase();
-              return st === 'kembali' || st === 'returned' || Boolean(bp?.actual_return_at);
-            }).length;
-            const totalAllPerms = isBoardingStudent
-              ? permissionsHistory.length + dormitoryPermits.length
-              : permissionsHistory.length;
+                const approvedPermCount = countApproved(permissionsHistory);
+                const pendingPermCountLocal = countPending(permissionsHistory);
+                const activeOutCount = dormitoryPermits.filter((bp: any) => {
+                  const st = String(bp?.status || '').toLowerCase();
+                  return (st === 'keluar' || st === 'disetujui' || bp?.presence_status === 'di_luar' || bp?.presence_status === 'berobat') && !bp?.actual_return_at && st !== 'kembali' && st !== 'returned';
+                }).length;
+                const returnedBoardingCount = dormitoryPermits.filter((bp: any) => {
+                  const st = String(bp?.status || '').toLowerCase();
+                  return st === 'kembali' || st === 'returned' || Boolean(bp?.actual_return_at);
+                }).length;
+                const totalAllPerms = isBoardingStudent
+                  ? permissionsHistory.length + dormitoryPermits.length
+                  : permissionsHistory.length;
 
-            return (
-              <View style={[styles.bankSoalGroupCard, { marginTop: 6 }]}>
-                <LinearGradient
-                  colors={['#0F766E', '#0D9488']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.bankSoalGroupHeaderGradient}
-                >
-                  <View style={styles.bankSoalGroupHeaderLeft}>
-                    <View style={styles.bankSoalGroupHeaderIconBoxWhite}>
-                      <MaterialCommunityIcons name="file-document-edit-outline" size={18} color="#0F766E" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text numberOfLines={1} style={styles.bankSoalGroupTitleWhite}>
-                        {isBoardingStudent ? 'Ringkasan Perizinan Santri' : 'Ringkasan Izin & Sakit'}
-                      </Text>
-                      <Text numberOfLines={1} style={styles.bankSoalGroupSubWhite}>
-                        {isBoardingStudent
-                          ? (isParent && activeStudentName
-                              ? `Izin kelas & izin asrama ${activeStudentName}`
-                              : 'Riwayat izin kelas & izin keluar asrama')
-                          : (isParent && activeStudentName
-                              ? `Pengajuan izin & sakit kelas ${activeStudentName}`
-                              : 'Riwayat pengajuan izin & sakit kelas')}
-                      </Text>
-                    </View>
+                return (
+                  <View style={[styles.bankSoalGroupCard, { marginTop: 6 }]}>
+                    <LinearGradient
+                      colors={['#0F766E', '#0D9488']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.bankSoalGroupHeaderGradient}
+                    >
+                      <View style={styles.bankSoalGroupHeaderLeft}>
+                        <View style={styles.bankSoalGroupHeaderIconBoxWhite}>
+                          <MaterialCommunityIcons name="file-document-edit-outline" size={18} color="#0F766E" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text numberOfLines={1} style={styles.bankSoalGroupTitleWhite}>
+                            {isBoardingStudent ? 'Ringkasan Perizinan Santri' : 'Ringkasan Izin & Sakit'}
+                          </Text>
+                          <Text numberOfLines={1} style={styles.bankSoalGroupSubWhite}>
+                            {isBoardingStudent
+                              ? (isParent && activeStudentName
+                                  ? `Izin kelas & izin asrama ${activeStudentName}`
+                                  : 'Riwayat izin kelas & izin keluar asrama')
+                              : (isParent && activeStudentName
+                                  ? `Pengajuan izin & sakit kelas ${activeStudentName}`
+                                  : 'Riwayat pengajuan izin & sakit kelas')}
+                          </Text>
+                        </View>
+                      </View>
+                      <View style={styles.bankSoalGroupBadge}>
+                        <MaterialCommunityIcons name="file-check-outline" size={12} color="#0F766E" style={{ marginRight: 3 }} />
+                        <Text style={styles.bankSoalGroupBadgeText}>{totalAllPerms} Data</Text>
+                      </View>
+                    </LinearGradient>
+
+                    {isBoardingStudent ? (
+                      <View style={styles.kpiRowModern}>
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => setActiveTab('permissions')}
+                          style={[
+                            styles.kpiCardModern,
+                            {
+                              borderColor: activeTab === 'permissions' ? '#D97706' : '#FED7AA',
+                              backgroundColor: activeTab === 'permissions' ? '#FEF3C7' : '#FFF7ED',
+                            },
+                          ]}
+                        >
+                          <View style={[styles.kpiIconWrap, { backgroundColor: '#FED7AA' }]}>
+                            <MaterialCommunityIcons name="file-document-outline" size={20} color="#C2410C" />
+                          </View>
+                          <View style={{ flex: 1, marginLeft: 10 }}>
+                            <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin Kelas</Text>
+                            <Text style={[styles.kpiValueModern, { color: '#C2410C' }]}>{permissionsHistory.length}</Text>
+                            <Text numberOfLines={1} style={styles.kpiSubModern}>
+                              {approvedPermCount} Disetujui · {pendingPermCountLocal} Menunggu
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => setActiveTab('boarding')}
+                          style={[
+                            styles.kpiCardModern,
+                            {
+                              borderColor: activeTab === 'boarding' ? '#0D9488' : '#99F6E4',
+                              backgroundColor: activeTab === 'boarding' ? '#CCFBF1' : '#F0FDFA',
+                            },
+                          ]}
+                        >
+                          <View style={[styles.kpiIconWrap, { backgroundColor: '#99F6E4' }]}>
+                            <MaterialCommunityIcons name="home-city-outline" size={20} color="#0F766E" />
+                          </View>
+                          <View style={{ flex: 1, marginLeft: 10 }}>
+                            <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin Asrama</Text>
+                            <Text style={[styles.kpiValueModern, { color: '#0F766E' }]}>{dormitoryPermits.length}</Text>
+                            <Text numberOfLines={1} style={styles.kpiSubModern}>
+                              {activeOutCount} Aktif · {returnedBoardingCount} Kembali
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      </View>
+                    ) : (
+                      <View style={styles.kpiRowModern}>
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => setStudentStatusFilter(studentStatusFilter === 'izin' ? 'all' : 'izin')}
+                          style={[
+                            styles.kpiCardModern,
+                            {
+                              borderColor: studentStatusFilter === 'izin' ? '#D97706' : '#FED7AA',
+                              backgroundColor: studentStatusFilter === 'izin' ? '#FEF3C7' : '#FFF7ED',
+                            },
+                          ]}
+                        >
+                          <View style={[styles.kpiIconWrap, { backgroundColor: '#FED7AA' }]}>
+                            <MaterialCommunityIcons name="file-document-outline" size={20} color="#C2410C" />
+                          </View>
+                          <View style={{ flex: 1, marginLeft: 10 }}>
+                            <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin Kelas</Text>
+                            <Text style={[styles.kpiValueModern, { color: '#C2410C' }]}>{nonSickPerms.length}</Text>
+                            <Text numberOfLines={1} style={styles.kpiSubModern}>
+                              {countApproved(nonSickPerms)} Disetujui · {countPending(nonSickPerms)} Menunggu
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => setStudentStatusFilter(studentStatusFilter === 'sakit' ? 'all' : 'sakit')}
+                          style={[
+                            styles.kpiCardModern,
+                            {
+                              borderColor: studentStatusFilter === 'sakit' ? '#7C3AED' : '#DDD6FE',
+                              backgroundColor: studentStatusFilter === 'sakit' ? '#EDE9FE' : '#F5F3FF',
+                            },
+                          ]}
+                        >
+                          <View style={[styles.kpiIconWrap, { backgroundColor: '#DDD6FE' }]}>
+                            <MaterialCommunityIcons name="medical-bag" size={20} color="#6D28D9" />
+                          </View>
+                          <View style={{ flex: 1, marginLeft: 10 }}>
+                            <Text numberOfLines={1} style={styles.kpiLabelModern}>Sakit</Text>
+                            <Text style={[styles.kpiValueModern, { color: '#6D28D9' }]}>{sickPerms.length}</Text>
+                            <Text numberOfLines={1} style={styles.kpiSubModern}>
+                              {countApproved(sickPerms)} Disetujui · {countPending(sickPerms)} Menunggu
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      </View>
+                    )}
                   </View>
-                  <View style={styles.bankSoalGroupBadge}>
-                    <MaterialCommunityIcons name="file-check-outline" size={12} color="#0F766E" style={{ marginRight: 3 }} />
-                    <Text style={styles.bankSoalGroupBadgeText}>{totalAllPerms} Data</Text>
-                  </View>
-                </LinearGradient>
+                );
+              })()}
 
-                {isBoardingStudent ? (
+              {!isStaff && !isPerizinanMode && (
+                <View style={[styles.bankSoalGroupCard, { marginTop: 6 }]}>
+                  <LinearGradient
+                    colors={['#059669', '#047857']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.bankSoalGroupHeaderGradient}
+                  >
+                    <View style={styles.bankSoalGroupHeaderLeft}>
+                      <View style={styles.bankSoalGroupHeaderIconBoxWhite}>
+                        <MaterialCommunityIcons name="chart-box-outline" size={18} color="#047857" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text numberOfLines={1} style={styles.bankSoalGroupTitleWhite}>
+                          Ringkasan & Statistik Presensi
+                        </Text>
+                        <Text numberOfLines={1} style={styles.bankSoalGroupSubWhite}>
+                          {isParent && activeStudentName ? `Statistik kehadiran ${activeStudentName}` : 'Statistik kehadiran ananda di madrasah'}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.bankSoalGroupBadge}>
+                      <MaterialCommunityIcons name="shield-check" size={12} color="#047857" style={{ marginRight: 3 }} />
+                      <Text style={styles.bankSoalGroupBadgeText}>
+                        {studentStats.total > 0 ? `${studentStats.percentage}%` : '0%'}
+                      </Text>
+                    </View>
+                  </LinearGradient>
+
+                  {/* 2 Kolom KPI Atas: Hadir & Izin/Sakit (Lega, Bersih & Modern seperti Bank Soal) */}
                   <View style={styles.kpiRowModern}>
+                    {/* Card 1: Hadir */}
                     <TouchableOpacity
                       activeOpacity={0.8}
-                      onPress={() => setActiveTab('permissions')}
+                      onPress={() => setStudentStatusFilter(studentStatusFilter === 'hadir' ? 'all' : 'hadir')}
                       style={[
                         styles.kpiCardModern,
-                        {
-                          borderColor: activeTab === 'permissions' ? '#D97706' : '#FED7AA',
-                          backgroundColor: activeTab === 'permissions' ? '#FEF3C7' : '#FFF7ED',
-                        },
+                        { borderColor: studentStatusFilter === 'hadir' ? '#059669' : '#A7F3D0', backgroundColor: studentStatusFilter === 'hadir' ? '#D1FAE5' : '#ECFDF5' },
                       ]}
                     >
-                      <View style={[styles.kpiIconWrap, { backgroundColor: '#FED7AA' }]}>
-                        <MaterialCommunityIcons name="file-document-outline" size={20} color="#C2410C" />
+                      <View style={[styles.kpiIconWrap, { backgroundColor: '#A7F3D0' }]}>
+                        <MaterialCommunityIcons name="account-check" size={20} color="#047857" />
                       </View>
                       <View style={{ flex: 1, marginLeft: 10 }}>
-                        <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin Kelas</Text>
-                        <Text style={[styles.kpiValueModern, { color: '#C2410C' }]}>{permissionsHistory.length}</Text>
-                        <Text numberOfLines={1} style={styles.kpiSubModern}>
-                          {approvedPermCount} Disetujui · {pendingPermCountLocal} Menunggu
-                        </Text>
+                        <Text numberOfLines={1} style={styles.kpiLabelModern}>Hadir</Text>
+                        <Text style={[styles.kpiValueModern, { color: '#047857' }]}>{studentStats.hadir}</Text>
+                        <Text numberOfLines={1} style={styles.kpiSubModern}>Presensi Terekam</Text>
                       </View>
                     </TouchableOpacity>
 
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setActiveTab('boarding')}
-                      style={[
-                        styles.kpiCardModern,
-                        {
-                          borderColor: activeTab === 'boarding' ? '#0D9488' : '#99F6E4',
-                          backgroundColor: activeTab === 'boarding' ? '#CCFBF1' : '#F0FDFA',
-                        },
-                      ]}
-                    >
-                      <View style={[styles.kpiIconWrap, { backgroundColor: '#99F6E4' }]}>
-                        <MaterialCommunityIcons name="home-city-outline" size={20} color="#0F766E" />
-                      </View>
-                      <View style={{ flex: 1, marginLeft: 10 }}>
-                        <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin Asrama</Text>
-                        <Text style={[styles.kpiValueModern, { color: '#0F766E' }]}>{dormitoryPermits.length}</Text>
-                        <Text numberOfLines={1} style={styles.kpiSubModern}>
-                          {activeOutCount} Aktif · {returnedBoardingCount} Kembali
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  </View>
-                ) : (
-                  <View style={styles.kpiRowModern}>
+                    {/* Card 2: Izin & Sakit */}
                     <TouchableOpacity
                       activeOpacity={0.8}
                       onPress={() => setStudentStatusFilter(studentStatusFilter === 'izin' ? 'all' : 'izin')}
                       style={[
                         styles.kpiCardModern,
-                        {
-                          borderColor: studentStatusFilter === 'izin' ? '#D97706' : '#FED7AA',
-                          backgroundColor: studentStatusFilter === 'izin' ? '#FEF3C7' : '#FFF7ED',
-                        },
+                        { borderColor: studentStatusFilter === 'izin' ? '#D97706' : '#FED7AA', backgroundColor: studentStatusFilter === 'izin' ? '#FEF3C7' : '#FFF7ED' },
                       ]}
                     >
                       <View style={[styles.kpiIconWrap, { backgroundColor: '#FED7AA' }]}>
                         <MaterialCommunityIcons name="file-document-outline" size={20} color="#C2410C" />
                       </View>
                       <View style={{ flex: 1, marginLeft: 10 }}>
-                        <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin Kelas</Text>
-                        <Text style={[styles.kpiValueModern, { color: '#C2410C' }]}>{nonSickPerms.length}</Text>
-                        <Text numberOfLines={1} style={styles.kpiSubModern}>
-                          {countApproved(nonSickPerms)} Disetujui · {countPending(nonSickPerms)} Menunggu
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setStudentStatusFilter(studentStatusFilter === 'sakit' ? 'all' : 'sakit')}
-                      style={[
-                        styles.kpiCardModern,
-                        {
-                          borderColor: studentStatusFilter === 'sakit' ? '#7C3AED' : '#DDD6FE',
-                          backgroundColor: studentStatusFilter === 'sakit' ? '#EDE9FE' : '#F5F3FF',
-                        },
-                      ]}
-                    >
-                      <View style={[styles.kpiIconWrap, { backgroundColor: '#DDD6FE' }]}>
-                        <MaterialCommunityIcons name="medical-bag" size={20} color="#6D28D9" />
-                      </View>
-                      <View style={{ flex: 1, marginLeft: 10 }}>
-                        <Text numberOfLines={1} style={styles.kpiLabelModern}>Sakit</Text>
-                        <Text style={[styles.kpiValueModern, { color: '#6D28D9' }]}>{sickPerms.length}</Text>
-                        <Text numberOfLines={1} style={styles.kpiSubModern}>
-                          {countApproved(sickPerms)} Disetujui · {countPending(sickPerms)} Menunggu
-                        </Text>
+                        <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin & Sakit</Text>
+                        <Text style={[styles.kpiValueModern, { color: '#C2410C' }]}>{studentStats.izin + studentStats.sakit}</Text>
+                        <Text numberOfLines={1} style={styles.kpiSubModern}>{studentStats.izin} Izin · {studentStats.sakit} Sakit</Text>
                       </View>
                     </TouchableOpacity>
                   </View>
-                )}
-              </View>
-            );
-          })()}
 
-          {!isStaff && !isPerizinanMode && (
-            <View style={[styles.bankSoalGroupCard, { marginTop: 6 }]}>
-              <LinearGradient
-                colors={['#059669', '#047857']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.bankSoalGroupHeaderGradient}
-              >
-                <View style={styles.bankSoalGroupHeaderLeft}>
-                  <View style={styles.bankSoalGroupHeaderIconBoxWhite}>
-                    <MaterialCommunityIcons name="chart-box-outline" size={18} color="#047857" />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={styles.bankSoalGroupTitleWhite}>
-                      Ringkasan & Statistik Presensi
-                    </Text>
-                    <Text numberOfLines={1} style={styles.bankSoalGroupSubWhite}>
-                      {isParent && activeStudentName ? `Statistik kehadiran ${activeStudentName}` : 'Statistik kehadiran ananda di madrasah'}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.bankSoalGroupBadge}>
-                  <MaterialCommunityIcons name="shield-check" size={12} color="#047857" style={{ marginRight: 3 }} />
-                  <Text style={styles.bankSoalGroupBadgeText}>
-                    {studentStats.total > 0 ? `${studentStats.percentage}%` : '0%'}
-                  </Text>
-                </View>
-              </LinearGradient>
-
-              {/* 2 Kolom KPI Atas: Hadir & Izin/Sakit (Lega, Bersih & Modern seperti Bank Soal) */}
-              <View style={styles.kpiRowModern}>
-                {/* Card 1: Hadir */}
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => setStudentStatusFilter(studentStatusFilter === 'hadir' ? 'all' : 'hadir')}
-                  style={[
-                    styles.kpiCardModern,
-                    { borderColor: studentStatusFilter === 'hadir' ? '#059669' : '#A7F3D0', backgroundColor: studentStatusFilter === 'hadir' ? '#D1FAE5' : '#ECFDF5' },
-                  ]}
-                >
-                  <View style={[styles.kpiIconWrap, { backgroundColor: '#A7F3D0' }]}>
-                    <MaterialCommunityIcons name="account-check" size={20} color="#047857" />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text numberOfLines={1} style={styles.kpiLabelModern}>Hadir</Text>
-                    <Text style={[styles.kpiValueModern, { color: '#047857' }]}>{studentStats.hadir}</Text>
-                    <Text numberOfLines={1} style={styles.kpiSubModern}>Presensi Terekam</Text>
-                  </View>
-                </TouchableOpacity>
-
-                {/* Card 2: Izin & Sakit */}
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => setStudentStatusFilter(studentStatusFilter === 'izin' ? 'all' : 'izin')}
-                  style={[
-                    styles.kpiCardModern,
-                    { borderColor: studentStatusFilter === 'izin' ? '#D97706' : '#FED7AA', backgroundColor: studentStatusFilter === 'izin' ? '#FEF3C7' : '#FFF7ED' },
-                  ]}
-                >
-                  <View style={[styles.kpiIconWrap, { backgroundColor: '#FED7AA' }]}>
-                    <MaterialCommunityIcons name="file-document-outline" size={20} color="#C2410C" />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text numberOfLines={1} style={styles.kpiLabelModern}>Izin & Sakit</Text>
-                    <Text style={[styles.kpiValueModern, { color: '#C2410C' }]}>{studentStats.izin + studentStats.sakit}</Text>
-                    <Text numberOfLines={1} style={styles.kpiSubModern}>{studentStats.izin} Izin · {studentStats.sakit} Sakit</Text>
-                  </View>
-                </TouchableOpacity>
-              </View>
-
-              {/* Progress Banner Kehadiran (Mini Progress Bar seperti Bank Soal) */}
-              <View style={styles.kpiProgressBannerWrapper}>
-                <View style={[styles.kpiProgressBanner, styles.kpiProgressBannerEmerald]}>
-                  <View style={styles.kpiProgressBannerTop}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                      <View style={[styles.kpiIconWrap, { width: 34, height: 34, borderRadius: 10, backgroundColor: '#D1FAE5' }]}>
-                        <MaterialCommunityIcons name="shield-check-outline" size={18} color="#059669" />
+                  {/* Progress Banner Kehadiran (Mini Progress Bar seperti Bank Soal) */}
+                  <View style={styles.kpiProgressBannerWrapper}>
+                    <View style={[styles.kpiProgressBanner, styles.kpiProgressBannerEmerald]}>
+                      <View style={styles.kpiProgressBannerTop}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                          <View style={[styles.kpiIconWrap, { width: 34, height: 34, borderRadius: 10, backgroundColor: '#D1FAE5' }]}>
+                            <MaterialCommunityIcons name="shield-check-outline" size={18} color="#059669" />
+                          </View>
+                          <View style={{ flex: 1, marginLeft: 10 }}>
+                            <Text numberOfLines={1} style={styles.kpiProgressBannerTitle}>
+                              {studentStats.percentage >= 85 ? 'Tingkat Kehadiran Sangat Baik 🎉' : 'Tingkat Kehadiran Perlu Ditingkatkan'}
+                            </Text>
+                            <Text numberOfLines={1} style={styles.kpiProgressBannerSub}>
+                              {studentStats.hadir} dari {studentStats.total} total hari tercatat ({studentStats.percentage}%)
+                            </Text>
+                          </View>
+                        </View>
                       </View>
-                      <View style={{ flex: 1, marginLeft: 10 }}>
-                        <Text numberOfLines={1} style={styles.kpiProgressBannerTitle}>
-                          {studentStats.percentage >= 85 ? 'Tingkat Kehadiran Sangat Baik 🎉' : 'Tingkat Kehadiran Perlu Ditingkatkan'}
-                        </Text>
-                        <Text numberOfLines={1} style={styles.kpiProgressBannerSub}>
-                          {studentStats.hadir} dari {studentStats.total} total hari tercatat ({studentStats.percentage}%)
-                        </Text>
+
+                      {/* Mini Progress Bar */}
+                      <View style={styles.kpiMiniProgressBarBg}>
+                        <View
+                          style={[
+                            styles.kpiMiniProgressBarFill,
+                            {
+                              width: `${Math.min(Math.max(studentStats.percentage, 0), 100)}%`,
+                              backgroundColor: '#059669',
+                            },
+                          ]}
+                        />
                       </View>
                     </View>
                   </View>
-
-                  {/* Mini Progress Bar */}
-                  <View style={styles.kpiMiniProgressBarBg}>
-                    <View
-                      style={[
-                        styles.kpiMiniProgressBarFill,
-                        {
-                          width: `${Math.min(Math.max(studentStats.percentage, 0), 100)}%`,
-                          backgroundColor: '#059669',
-                        },
-                      ]}
-                    />
-                  </View>
                 </View>
-              </View>
-            </View>
-          )}
+              )}
             </View>
           </View>
 
@@ -3702,1539 +3822,1771 @@ export default function AbsensiScreen({ route, navigation }: any) {
 
 
 
-          {/* ══════════════════════════════════════════════════════════════
+            {/* ══════════════════════════════════════════════════════════════
               SECTION 3: AKSI UTAMA / PRESENSI MANDIRI / PENGAJUAN IZIN
              ══════════════════════════════════════════════════════════════ */}
-          {isStaff && (activeTab === 'boarding' || isMusyrif) ? (
-            <View style={styles.containerBlock}>
-              <View style={styles.actionBannerCard}>
-                <View style={styles.actionBannerHeader}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.actionBannerTitle}>Pusat Kepulangan & Izin Asrama</Text>
-                    <Text style={styles.actionBannerSub}>
-                      Atur jadwal kepulangan santri terjadwal, terbitkan izin darurat medis, serta kelola batas waktu kembali ke pondok.
-                    </Text>
-                  </View>
-                  <View style={[styles.actionIconCircle, { backgroundColor: '#CCFBF1' }]}>
-                    <MaterialCommunityIcons name="home-clock-outline" size={24} color="#0D9488" />
-                  </View>
-                </View>
-
-                {/* 3 Action Buttons for Musyrif */}
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={() => { void openMusyrifNewPermitModal(); }}
-                    style={{
-                      flexGrow: 1,
-                      minWidth: '46%',
-                      backgroundColor: '#0D9488',
-                      paddingVertical: 10,
-                      paddingHorizontal: 12,
-                      borderRadius: 12,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                      elevation: 2,
-                    }}
+            {isStaff && (activeTab === 'boarding' || isMusyrif) ? (
+              <View style={styles.containerBlock}>
+                <View style={[styles.actionBannerCard, { padding: 0, overflow: 'hidden', borderColor: '#34D399', borderWidth: 1.2, borderRadius: 20, shadowColor: '#059669' }]}>
+                  <LinearGradient
+                    colors={['#047857', '#059669', '#0D9488']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={{ paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
                   >
-                    <MaterialCommunityIcons name="plus-circle-outline" size={16} color="#FFFFFF" />
-                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
-                      Terbitkan Izin / Kegiatan
-                    </Text>
-                  </TouchableOpacity>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 14.5, fontWeight: '900', color: '#FFFFFF' }}>
+                        Pusat Kepulangan & Izin Asrama
+                      </Text>
+                      <Text style={{ fontSize: 11, color: '#D1FAE5', lineHeight: 16, marginTop: 3 }}>
+                        Atur jadwal kepulangan santri, terbitkan izin darurat medis, serta kelola batas waktu kembali.
+                      </Text>
+                    </View>
+                    <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' }}>
+                      <MaterialCommunityIcons name="home-clock-outline" size={24} color="#FFFFFF" />
+                    </View>
+                  </LinearGradient>
 
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={() => setMusyrifBatchModalVisible(true)}
-                    style={{
-                      flex: 1,
-                      backgroundColor: '#059669',
-                      paddingVertical: 10,
-                      paddingHorizontal: 12,
-                      borderRadius: 12,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                      elevation: 2,
-                    }}
-                  >
-                    <MaterialCommunityIcons name="calendar-clock" size={16} color="#FFFFFF" />
-                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
-                      Jadwal Massal
-                    </Text>
-                  </TouchableOpacity>
+                  {/* 3 Action Buttons for Musyrif (2 baris rapi, warna semantik kontras) */}
+                  <View style={{ gap: 8, padding: 14 }}>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => { void openMusyrifNewPermitModal(); }}
+                      style={{
+                        width: '100%',
+                        backgroundColor: '#059669',
+                        paddingVertical: 11,
+                        paddingHorizontal: 14,
+                        borderRadius: 12,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        elevation: 2,
+                      }}
+                    >
+                      <MaterialCommunityIcons name="plus-circle-outline" size={16} color="#FFFFFF" />
+                      <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }}>
+                        Terbitkan Izin / Kegiatan
+                      </Text>
+                    </TouchableOpacity>
 
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={() => setMusyrifEmergencyModalVisible(true)}
-                    style={{
-                      flex: 1,
-                      backgroundColor: '#E11D48',
-                      paddingVertical: 10,
-                      paddingHorizontal: 12,
-                      borderRadius: 12,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                      elevation: 2,
-                    }}
-                  >
-                    <MaterialCommunityIcons name="alert-octagon" size={16} color="#FFFFFF" />
-                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
-                      🚨 Izin Darurat
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          ) : isStaff && activeTab === 'permissions' ? (
-            <View style={styles.containerBlock}>
-              <View style={styles.actionBannerCard}>
-                <View style={styles.actionBannerHeader}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.actionBannerTitle}>Verifikasi Izin & Sakit Santri</Text>
-                    <Text style={styles.actionBannerSub}>
-                      Persetujuan surat permohonan izin/sakit santri resmi dari orang tua. Tinjau dokumen bukti dan perbarui status presensi.
-                    </Text>
-                  </View>
-                  <View style={[styles.actionIconCircle, { backgroundColor: '#FEF3C7' }]}>
-                    <MaterialCommunityIcons name="file-check-outline" size={24} color="#D97706" />
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        onPress={() => setMusyrifBatchModalVisible(true)}
+                        style={{
+                          flex: 1,
+                          backgroundColor: '#4F46E5',
+                          paddingVertical: 10,
+                          paddingHorizontal: 10,
+                          borderRadius: 12,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          elevation: 2,
+                        }}
+                      >
+                        <MaterialCommunityIcons name="calendar-clock" size={16} color="#FFFFFF" />
+                        <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
+                          Jadwal Massal
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        onPress={() => setMusyrifEmergencyModalVisible(true)}
+                        style={{
+                          flex: 1,
+                          backgroundColor: '#E11D48',
+                          paddingVertical: 10,
+                          paddingHorizontal: 10,
+                          borderRadius: 12,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          elevation: 2,
+                        }}
+                      >
+                        <MaterialCommunityIcons name="alert-octagon" size={16} color="#FFFFFF" />
+                        <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
+                          Izin Darurat
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 </View>
               </View>
-            </View>
-          ) : isStaff && activeTab === 'attendance' ? (
-            <View style={styles.containerBlock}>
-              <View style={styles.sectionHeaderRow}>
-                <View style={styles.sectionHeaderTitleWrap}>
-                  <MaterialCommunityIcons name="map-marker-check-outline" size={18} color="#18A165" />
-                  <Text style={styles.sectionTitle}>Presensi Mandiri Hari Ini</Text>
+            ) : isStaff && activeTab === 'permissions' ? (
+              <View style={styles.containerBlock}>
+                <View style={styles.actionBannerCard}>
+                  <View style={styles.actionBannerHeader}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.actionBannerTitle}>Verifikasi Izin & Sakit Santri</Text>
+                      <Text style={styles.actionBannerSub}>
+                        Persetujuan surat permohonan izin/sakit santri resmi dari orang tua. Tinjau dokumen bukti dan perbarui status presensi.
+                      </Text>
+                    </View>
+                    <View style={[styles.actionIconCircle, { backgroundColor: '#FEF3C7' }]}>
+                      <MaterialCommunityIcons name="file-check-outline" size={24} color="#D97706" />
+                    </View>
+                  </View>
                 </View>
               </View>
-
-              {/* Harmonized Navigation Notice Card */}
-              <View style={styles.formNoticeCard}>
-                <View style={styles.formNoticeHeader}>
-                  <View style={styles.formNoticeIconSquare}>
-                    <MaterialCommunityIcons name="shield-account-outline" size={18} color="#059669" />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.formNoticeTitle}>Pusat Navigasi Presensi Terpadu</Text>
-                    <Text style={styles.formNoticeSub}>
-                      Akses cepat modul presensi mandiri pegawai dengan validasi GPS & kamera, atau buka rekapitulasi data kehadiran seluruh santri/siswa unit.
-                    </Text>
+            ) : isStaff && activeTab === 'attendance' ? (
+              <View style={styles.containerBlock}>
+                <View style={styles.sectionHeaderRow}>
+                  <View style={styles.sectionHeaderTitleWrap}>
+                    <MaterialCommunityIcons name="map-marker-check-outline" size={18} color="#18A165" />
+                    <Text style={styles.sectionTitle}>Presensi Mandiri Hari Ini</Text>
                   </View>
                 </View>
 
-                <View style={styles.formNoticeBtnRow}>
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => navigation?.navigate?.('PresensiMandiriStaff')}
-                    style={[styles.formNoticeBtn, { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' }]}
-                  >
-                    <MaterialCommunityIcons name="map-marker-radius" size={16} color="#059669" />
-                    <Text style={[styles.formNoticeBtnText, { color: '#059669' }]}>Presensi Mandiri</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => navigation?.navigate?.('RekapPresensiSiswa', { defaultSubject: 'siswa' })}
-                    style={[styles.formNoticeBtn, { backgroundColor: '#F0F9FF', borderColor: '#7DD3FC' }]}
-                  >
-                    <MaterialCommunityIcons name="account-group" size={16} color="#0284C7" />
-                    <Text style={[styles.formNoticeBtnText, { color: '#0284C7' }]}>Presensi Siswa</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Staff Check-In / Check-Out Action Card */}
-              <View style={styles.actionBannerCard}>
-                <View style={styles.actionBannerHeader}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.actionBannerTitle}>Status Presensi Pegawai</Text>
-                    <Text style={styles.actionBannerDate}>{formatTanggalIndo(new Date().toISOString())}</Text>
+                {/* Harmonized Navigation Notice Card */}
+                <View style={styles.formNoticeCard}>
+                  <View style={styles.formNoticeHeader}>
+                    <View style={styles.formNoticeIconSquare}>
+                      <MaterialCommunityIcons name="shield-account-outline" size={18} color="#059669" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.formNoticeTitle}>Pusat Navigasi Presensi Terpadu</Text>
+                      <Text style={styles.formNoticeSub}>
+                        Akses cepat modul presensi mandiri pegawai dengan validasi GPS & kamera, atau buka rekapitulasi data kehadiran seluruh santri/siswa unit.
+                      </Text>
+                    </View>
                   </View>
-                  <View
-                    style={[
-                      styles.statusPillBadge,
-                      {
-                        backgroundColor: checkedIn ? '#ECFDF5' : todayRecord?.check_out_time ? '#F1F5F9' : '#FFF7ED',
-                        borderColor: checkedIn ? '#A7F3D0' : todayRecord?.check_out_time ? '#E2E8F0' : '#FFEDD5',
-                      },
-                    ]}
-                  >
-                    <Text
+
+                  <View style={styles.formNoticeBtnRow}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => navigation?.navigate?.('PresensiMandiriStaff')}
+                      style={[styles.formNoticeBtn, { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' }]}
+                    >
+                      <MaterialCommunityIcons name="map-marker-radius" size={16} color="#059669" />
+                      <Text style={[styles.formNoticeBtnText, { color: '#059669' }]}>Presensi Mandiri</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => navigation?.navigate?.('RekapPresensiSiswa', { defaultSubject: 'siswa' })}
+                      style={[styles.formNoticeBtn, { backgroundColor: '#F0F9FF', borderColor: '#7DD3FC' }]}
+                    >
+                      <MaterialCommunityIcons name="account-group" size={16} color="#0284C7" />
+                      <Text style={[styles.formNoticeBtnText, { color: '#0284C7' }]}>Presensi Siswa</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Staff Check-In / Check-Out Action Card */}
+                <View style={styles.actionBannerCard}>
+                  <View style={styles.actionBannerHeader}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.actionBannerTitle}>Status Presensi Pegawai</Text>
+                      <Text style={styles.actionBannerDate}>{formatTanggalIndo(new Date().toISOString())}</Text>
+                    </View>
+                    <View
                       style={[
-                        styles.statusPillText,
-                        { color: checkedIn ? '#059669' : hasCheckOut ? '#64748B' : '#EA580C' },
+                        styles.statusPillBadge,
+                        {
+                          backgroundColor: checkedIn ? '#ECFDF5' : todayRecord?.check_out_time ? '#F1F5F9' : '#FFF7ED',
+                          borderColor: checkedIn ? '#A7F3D0' : todayRecord?.check_out_time ? '#E2E8F0' : '#FFEDD5',
+                        },
                       ]}
                     >
-                      {checkedIn ? 'Sedang Bekerja' : hasCheckOut ? 'Selesai' : 'Belum Presensi'}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.employeeTimeRow}>
-                  <View style={styles.employeeTimeBox}>
-                    <Text style={styles.employeeTimeLabel}>Jam Masuk</Text>
-                    <Text style={styles.employeeTimeVal}>
-                      {todayRecord?.check_in_time
-                        ? formatJamIndo(todayRecord.check_in_time)
-                        : todayRecord?.check_in
-                          ? todayRecord.check_in
-                          : '--:--'}
-                    </Text>
-                  </View>
-                  <View style={styles.employeeTimeBox}>
-                    <Text style={styles.employeeTimeLabel}>Jam Pulang</Text>
-                    <Text style={styles.employeeTimeVal}>
-                      {todayRecord?.check_out_time
-                        ? formatJamIndo(todayRecord.check_out_time)
-                        : todayRecord?.check_out && todayRecord.check_out !== '--:--'
-                          ? todayRecord.check_out
-                          : '--:--'}
-                    </Text>
-                  </View>
-                </View>
-
-                <TouchableOpacity
-                  activeOpacity={0.88}
-                  disabled={savingAttendance || !effectiveEmployeeId || hasCheckOut}
-                  onPress={() => void (checkedIn ? handleEmployeeCheckOut() : handleEmployeeCheckIn())}
-                  style={[
-                    styles.primaryActionBtn,
-                    checkedIn ? styles.primaryActionBtnOrange : styles.primaryActionBtnGreen,
-                    (savingAttendance || !effectiveEmployeeId || hasCheckOut) && { opacity: 0.6 },
-                  ]}
-                >
-                  {savingAttendance ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <>
-                      <MaterialCommunityIcons
-                        name={checkedIn ? 'logout-variant' : 'login-variant'}
-                        size={18}
-                        color="#FFFFFF"
-                      />
-                      <Text style={styles.primaryActionBtnText}>
-                        {checkedIn ? 'Presensi Pulang' : hasCheckOut ? 'Presensi Hari Ini Selesai' : 'Presensi Masuk Sekarang'}
+                      <Text
+                        style={[
+                          styles.statusPillText,
+                          { color: checkedIn ? '#059669' : hasCheckOut ? '#64748B' : '#EA580C' },
+                        ]}
+                      >
+                        {checkedIn ? 'Sedang Bekerja' : hasCheckOut ? 'Selesai' : 'Belum Presensi'}
                       </Text>
-                    </>
-                  )}
-                </TouchableOpacity>
+                    </View>
+                  </View>
 
-                {/* 3 Tombol Aksi Cepat: Izin / Sakit / Dinas Luar */}
-                <View style={styles.quickLeaveBtnRow}>
+                  <View style={styles.employeeTimeRow}>
+                    <View style={styles.employeeTimeBox}>
+                      <Text style={styles.employeeTimeLabel}>Jam Masuk</Text>
+                      <Text style={styles.employeeTimeVal}>
+                        {todayRecord?.check_in_time
+                          ? formatJamIndo(todayRecord.check_in_time)
+                          : todayRecord?.check_in
+                            ? todayRecord.check_in
+                            : '--:--'}
+                      </Text>
+                    </View>
+                    <View style={styles.employeeTimeBox}>
+                      <Text style={styles.employeeTimeLabel}>Jam Pulang</Text>
+                      <Text style={styles.employeeTimeVal}>
+                        {todayRecord?.check_out_time
+                          ? formatJamIndo(todayRecord.check_out_time)
+                          : todayRecord?.check_out && todayRecord.check_out !== '--:--'
+                            ? todayRecord.check_out
+                            : '--:--'}
+                      </Text>
+                    </View>
+                  </View>
+
                   <TouchableOpacity
-                    activeOpacity={0.8}
-                    disabled={savingAttendance}
-                    onPress={() => openLeaveModal('IZIN')}
-                    style={[styles.quickLeaveBtn, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}
+                    activeOpacity={0.88}
+                    disabled={savingAttendance || !effectiveEmployeeId || hasCheckOut}
+                    onPress={() => void (checkedIn ? handleEmployeeCheckOut() : handleEmployeeCheckIn())}
+                    style={[
+                      styles.primaryActionBtn,
+                      checkedIn ? styles.primaryActionBtnOrange : styles.primaryActionBtnGreen,
+                      (savingAttendance || !effectiveEmployeeId || hasCheckOut) && { opacity: 0.6 },
+                    ]}
                   >
-                    <MaterialCommunityIcons name="file-document-edit-outline" size={16} color="#2563EB" />
-                    <Text style={[styles.quickLeaveBtnText, { color: '#2563EB' }]}>Ajukan Izin</Text>
+                    {savingAttendance ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <>
+                        <MaterialCommunityIcons
+                          name={checkedIn ? 'logout-variant' : 'login-variant'}
+                          size={18}
+                          color="#FFFFFF"
+                        />
+                        <Text style={styles.primaryActionBtnText}>
+                          {checkedIn ? 'Presensi Pulang' : hasCheckOut ? 'Presensi Hari Ini Selesai' : 'Presensi Masuk Sekarang'}
+                        </Text>
+                      </>
+                    )}
                   </TouchableOpacity>
 
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    disabled={savingAttendance}
-                    onPress={() => openLeaveModal('SAKIT')}
-                    style={[styles.quickLeaveBtn, { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' }]}
-                  >
-                    <MaterialCommunityIcons name="medical-bag" size={16} color="#7C3AED" />
-                    <Text style={[styles.quickLeaveBtnText, { color: '#7C3AED' }]}>Lapor Sakit</Text>
-                  </TouchableOpacity>
+                  {/* 3 Tombol Aksi Cepat: Izin / Sakit / Dinas Luar */}
+                  <View style={styles.quickLeaveBtnRow}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      disabled={savingAttendance}
+                      onPress={() => openLeaveModal('IZIN')}
+                      style={[styles.quickLeaveBtn, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}
+                    >
+                      <MaterialCommunityIcons name="file-document-edit-outline" size={16} color="#2563EB" />
+                      <Text style={[styles.quickLeaveBtnText, { color: '#2563EB' }]}>Ajukan Izin</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      disabled={savingAttendance}
+                      onPress={() => openLeaveModal('SAKIT')}
+                      style={[styles.quickLeaveBtn, { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' }]}
+                    >
+                      <MaterialCommunityIcons name="medical-bag" size={16} color="#7C3AED" />
+                      <Text style={[styles.quickLeaveBtnText, { color: '#7C3AED' }]}>Lapor Sakit</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      disabled={savingAttendance}
+                      onPress={() => openLeaveModal('DINAS_LUAR')}
+                      style={[styles.quickLeaveBtn, { backgroundColor: '#F0FDFA', borderColor: '#99F6E4' }]}
+                    >
+                      <MaterialCommunityIcons name="briefcase-check-outline" size={16} color="#0D9488" />
+                      <Text style={[styles.quickLeaveBtnText, { color: '#0D9488' }]}>Dinas Luar</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            ) : isParent && (isPerizinanMode || activeTab === 'permissions') ? (
+              <View style={styles.containerBlock}>
+                <View style={styles.actionBannerCard}>
+                  <View style={styles.actionBannerHeader}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.actionBannerTitle}>Ajukan Permohonan Izin / Sakit</Text>
+                      <Text style={styles.actionBannerSub}>
+                        Kirim surat izin atau keterangan sakit resmi ananda langsung ke wali kelas dan guru pengampu.
+                      </Text>
+                    </View>
+                    <View style={styles.actionIconCircle}>
+                      <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#18A165" />
+                    </View>
+                  </View>
 
                   <TouchableOpacity
-                    activeOpacity={0.8}
-                    disabled={savingAttendance}
-                    onPress={() => openLeaveModal('DINAS_LUAR')}
-                    style={[styles.quickLeaveBtn, { backgroundColor: '#F0FDFA', borderColor: '#99F6E4' }]}
+                    activeOpacity={0.88}
+                    onPress={() => setIsPermissionModalOpen(true)}
+                    style={[styles.primaryActionBtn, styles.primaryActionBtnGreen, { marginTop: 14 }]}
                   >
-                    <MaterialCommunityIcons name="briefcase-check-outline" size={16} color="#0D9488" />
-                    <Text style={[styles.quickLeaveBtnText, { color: '#0D9488' }]}>Dinas Luar</Text>
+                    <MaterialCommunityIcons name="plus-circle" size={18} color="#FFFFFF" />
+                    <Text style={styles.primaryActionBtnText}>Buat Pengajuan Izin / Sakit</Text>
                   </TouchableOpacity>
                 </View>
               </View>
-            </View>
-          ) : isParent && (isPerizinanMode || activeTab === 'permissions') ? (
-            <View style={styles.containerBlock}>
-              <View style={styles.actionBannerCard}>
-                <View style={styles.actionBannerHeader}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.actionBannerTitle}>Ajukan Permohonan Izin / Sakit</Text>
-                    <Text style={styles.actionBannerSub}>
-                      Kirim surat izin atau keterangan sakit resmi ananda langsung ke wali kelas dan guru pengampu.
-                    </Text>
-                  </View>
-                  <View style={styles.actionIconCircle}>
-                    <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#18A165" />
-                  </View>
-                </View>
+            ) : null}
 
-                <TouchableOpacity
-                  activeOpacity={0.88}
-                  onPress={() => setIsPermissionModalOpen(true)}
-                  style={[styles.primaryActionBtn, styles.primaryActionBtnGreen, { marginTop: 14 }]}
-                >
-                  <MaterialCommunityIcons name="plus-circle" size={18} color="#FFFFFF" />
-                  <Text style={styles.primaryActionBtnText}>Buat Pengajuan Izin / Sakit</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          ) : null}
-
-          {/* ══════════════════════════════════════════════════════════════
+            {/* ══════════════════════════════════════════════════════════════
               SECTION 3B: PRESENSI GERBANG MANDIRI (TAP LOKASI GPS ALA TU)
               Untuk Santri / Siswa & Orang Tua (Tab Semua & Kehadiran)
              ══════════════════════════════════════════════════════════════ */}
-          {!isStaff && !isPerizinanMode && (isParent || isStudent) && (activeTab === 'all' || activeTab === 'attendance') && (
-            <View style={styles.containerBlock}>
-              <View style={styles.gateLiveClockCard}>
-                <LinearGradient colors={['#F0FDFA', '#CCFBF1']} style={styles.gateLiveClockGradient}>
-                  {/* Top Bar: GPS Radius Badge + Unit Name */}
-                  <View style={styles.gateLiveClockTopRow}>
-                    <View style={styles.gateGpsRadiusBadge}>
-                      <MaterialCommunityIcons name="crosshairs-gps" size={13} color="#0D9488" />
-                      <Text style={styles.gateGpsRadiusBadgeText}>Radius Wajib: Maks. {gateTargetUnit.radius} Meter</Text>
+            {!isStaff && !isPerizinanMode && (isParent || isStudent) && (activeTab === 'all' || activeTab === 'attendance') && (
+              <View style={styles.containerBlock}>
+                <View style={styles.gateLiveClockCard}>
+                  <LinearGradient colors={['#F0FDFA', '#CCFBF1']} style={styles.gateLiveClockGradient}>
+                    {/* Top Bar: GPS Radius Badge + Unit Name */}
+                    <View style={styles.gateLiveClockTopRow}>
+                      <View style={styles.gateGpsRadiusBadge}>
+                        <MaterialCommunityIcons name="crosshairs-gps" size={13} color="#0D9488" />
+                        <Text style={styles.gateGpsRadiusBadgeText}>Radius Wajib: Maks. {gateTargetUnit.radius} Meter</Text>
+                      </View>
+                      <Text numberOfLines={1} style={styles.gateUnitNameText}>{gateTargetUnit.name}</Text>
                     </View>
-                    <Text numberOfLines={1} style={styles.gateUnitNameText}>{gateTargetUnit.name}</Text>
-                  </View>
 
-                  {/* Digital Clock Realtime */}
-                  <Text style={styles.gateClockDigitsText}>{currentTime || '--:--:-- WIB'}</Text>
-                  <Text style={styles.gateDateSubText}>
-                    {currentDateText || formatTanggalIndo(new Date().toISOString())}
-                  </Text>
-                  <Text style={styles.gateTargetStudentText}>
-                    {isParent && activeStudentName ? `Presensi Gerbang Mandiri Ananda: ${activeStudentName}` : 'Presensi Gerbang Mandiri Santri'}
-                  </Text>
+                    {/* Digital Clock Realtime */}
+                    <Text style={styles.gateClockDigitsText}>{currentTime || '--:--:-- WIB'}</Text>
+                    <Text style={styles.gateDateSubText}>
+                      {currentDateText || formatTanggalIndo(new Date().toISOString())}
+                    </Text>
+                    <Text style={styles.gateTargetStudentText}>
+                      {isParent && activeStudentName ? `Presensi Gerbang Mandiri Ananda: ${activeStudentName}` : 'Presensi Gerbang Mandiri Santri'}
+                    </Text>
 
-                  {/* ── MAP LOKASI UNIT & POSISI USER DENGAN INDIKATOR JARAK REALTIME ── */}
-                  <View style={styles.gateLiveMapContainer}>
-                    {/* Map Image View (Mapbox Retina 2x High Definition) */}
-                    <View style={styles.gateMapFrame}>
-                      {gateMapTileUrl ? (
-                        <Image
-                          source={{ uri: gateMapTileUrl }}
-                          style={styles.gateMapImage}
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <View style={styles.gateMapLoadingBox}>
-                          <ActivityIndicator size="small" color="#0D9488" />
-                          <Text style={styles.gateMapLoadingText}>Memuat peta lokasi gerbang...</Text>
-                        </View>
-                      )}
-
-                      {/* Gradient overlay to soften bottom & top edges */}
-                      <LinearGradient
-                        colors={['rgba(0,0,0,0.4)', 'transparent', 'rgba(0,0,0,0.55)']}
-                        style={StyleSheet.absoluteFill}
-                        pointerEvents="none"
-                      />
-
-                      {/* Top Row Badges over Map */}
-                      <View style={styles.gateMapTopBadgesRow}>
-                        <View style={styles.gateMapUnitBadge}>
-                          <MaterialCommunityIcons name="office-building-marker" size={12} color="#059669" />
-                          <Text style={styles.gateMapUnitBadgeText} numberOfLines={1}>
-                            {gateTargetUnit.name}
-                          </Text>
-                        </View>
-                        <View style={[
-                          styles.gateMapRadiusPill,
-                          distanceToGate !== null && (isWithinGateRadius ? styles.gateMapRadiusPillSuccess : styles.gateMapRadiusPillDanger)
-                        ]}>
-                          <MaterialCommunityIcons
-                            name={distanceToGate !== null ? (isWithinGateRadius ? 'check-circle' : 'alert-circle') : 'crosshairs-gps'}
-                            size={12}
-                            color="#FFFFFF"
+                    {/* ── MAP LOKASI UNIT & POSISI USER DENGAN INDIKATOR JARAK REALTIME ── */}
+                    <View style={styles.gateLiveMapContainer}>
+                      {/* Map Image View (Mapbox Retina 2x High Definition) */}
+                      <View style={styles.gateMapFrame}>
+                        {gateMapTileUrl ? (
+                          <Image
+                            source={{ uri: gateMapTileUrl }}
+                            style={styles.gateMapImage}
+                            resizeMode="cover"
                           />
-                          <Text style={styles.gateMapRadiusPillText}>
-                            {distanceToGate !== null
-                              ? isWithinGateRadius
-                                ? 'Dalam Radius'
-                                : 'Di Luar Radius'
-                              : `Maks. ${gateTargetUnit.radius}m`}
-                          </Text>
-                        </View>
-                      </View>
-
-                      {/* Bottom Row inside Map: Legend & Google Maps Navigation Button */}
-                      <View style={styles.gateMapBottomRow}>
-                        <View style={styles.gateMapLegendBox}>
-                          <View style={styles.gateLegendItem}>
-                            <View style={[styles.gateLegendDot, { backgroundColor: '#059669' }]} />
-                            <Text style={styles.gateLegendText}>Gerbang</Text>
+                        ) : (
+                          <View style={styles.gateMapLoadingBox}>
+                            <ActivityIndicator size="small" color="#0D9488" />
+                            <Text style={styles.gateMapLoadingText}>Memuat peta lokasi gerbang...</Text>
                           </View>
-                          <View style={styles.gateLegendItem}>
-                            <View style={[styles.gateLegendDot, { backgroundColor: '#2563EB' }]} />
-                            <Text style={styles.gateLegendText}>Anda</Text>
-                          </View>
-                        </View>
+                        )}
 
-                        <TouchableOpacity
-                          activeOpacity={0.8}
-                          onPress={handleOpenGateMaps}
-                          style={styles.gateMapNavigateBtn}
-                        >
-                          <MaterialCommunityIcons name="google-maps" size={13} color="#0F172A" />
-                          <Text style={styles.gateMapNavigateBtnText}>Rute</Text>
-                        </TouchableOpacity>
-                      </View>
-                    </View>
+                        {/* Gradient overlay to soften bottom & top edges */}
+                        <LinearGradient
+                          colors={['rgba(0,0,0,0.4)', 'transparent', 'rgba(0,0,0,0.55)']}
+                          style={StyleSheet.absoluteFill}
+                          pointerEvents="none"
+                        />
 
-                    {/* Distance & GPS Status Card ala TU */}
-                    <View style={styles.gateDistanceInfoCard}>
-                      <View style={styles.gateDistancePrimaryRow}>
-                        {/* Left: Distance Value */}
-                        <View style={styles.gateDistanceValueCol}>
-                          <Text style={styles.gateDistanceLabel}>Jarak Anda ke Gerbang</Text>
-                          <View style={styles.gateDistanceNumberRow}>
-                            <MaterialCommunityIcons
-                              name="map-marker-distance"
-                              size={20}
-                              color={distanceToGate !== null ? (isWithinGateRadius ? '#059669' : '#E11D48') : '#64748B'}
-                            />
-                            <Text style={[
-                              styles.gateDistanceNumberText,
-                              distanceToGate !== null && (isWithinGateRadius ? { color: '#047857' } : { color: '#E11D48' })
-                            ]}>
-                              {formatGateDistance(distanceToGate)}
+                        {/* Top Row Badges over Map */}
+                        <View style={styles.gateMapTopBadgesRow}>
+                          <View style={styles.gateMapUnitBadge}>
+                            <MaterialCommunityIcons name="office-building-marker" size={12} color="#059669" />
+                            <Text style={styles.gateMapUnitBadgeText} numberOfLines={1}>
+                              {gateTargetUnit.name}
                             </Text>
                           </View>
-                        </View>
-
-                        {/* Middle: Status Note */}
-                        <View style={styles.gateDistanceStatusCol}>
                           <View style={[
-                            styles.gateDistanceStatusTag,
-                            distanceToGate !== null
-                              ? isWithinGateRadius
-                                ? styles.gateDistanceStatusTagSuccess
-                                : styles.gateDistanceStatusTagDanger
-                              : styles.gateDistanceStatusTagPending
+                            styles.gateMapRadiusPill,
+                            distanceToGate !== null && (isWithinGateRadius ? styles.gateMapRadiusPillSuccess : styles.gateMapRadiusPillDanger)
                           ]}>
-                            <Text style={[
-                              styles.gateDistanceStatusTagText,
-                              distanceToGate !== null
-                                ? isWithinGateRadius
-                                  ? { color: '#047857' }
-                                  : { color: '#BE123C' }
-                                : { color: '#D97706' }
-                            ]}>
+                            <MaterialCommunityIcons
+                              name={distanceToGate !== null ? (isWithinGateRadius ? 'check-circle' : 'alert-circle') : 'crosshairs-gps'}
+                              size={12}
+                              color="#FFFFFF"
+                            />
+                            <Text style={styles.gateMapRadiusPillText}>
                               {distanceToGate !== null
                                 ? isWithinGateRadius
-                                  ? '✓ Radius Aman'
-                                  : `✕ Lebih ${Math.round(distanceToGate - gateTargetUnit.radius)}m`
-                                : 'Menunggu GPS'}
+                                  ? 'Dalam Radius'
+                                  : 'Di Luar Radius'
+                                : `Maks. ${gateTargetUnit.radius}m`}
                             </Text>
                           </View>
-                          <Text style={styles.gateDistanceSubHint}>
-                            Toleransi: {gateTargetUnit.radius} meter
-                          </Text>
                         </View>
 
-                        {/* Right: Refresh GPS Button */}
-                        <TouchableOpacity
-                          activeOpacity={0.8}
-                          onPress={() => void requestUserGps(false)}
-                          disabled={locatingGps}
-                          style={styles.gateRefreshGpsBtn}
-                        >
-                          {locatingGps ? (
-                            <ActivityIndicator size="small" color="#FFFFFF" />
-                          ) : (
-                            <>
-                              <MaterialCommunityIcons name="crosshairs-gps" size={15} color="#FFFFFF" />
-                              <Text style={styles.gateRefreshGpsBtnText}>GPS</Text>
-                            </>
-                          )}
-                        </TouchableOpacity>
-                      </View>
-
-                      {/* Bottom: Coords Strip */}
-                      <View style={styles.gateCoordsStripRow}>
-                        <Text style={styles.gateCoordsStripText} numberOfLines={1}>
-                          GPS: {userGpsLocation ? `${userGpsLocation.latitude.toFixed(5)}, ${userGpsLocation.longitude.toFixed(5)}` : (gateToday?.attendance?.location || 'Mencari...')}
-                        </Text>
-                        <Text style={styles.gateCoordsStripDivider}>•</Text>
-                        <Text style={styles.gateCoordsStripText} numberOfLines={1}>
-                          Gerbang: {gateTargetUnit.lat.toFixed(5)}, {gateTargetUnit.lng.toFixed(5)}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-
-                  {/* Status Box & Actions: Dibedakan antara Boarding (Asrama 24 Jam) vs Fullday */}
-                  {isBoardingStudent ? (
-                    (() => {
-                      const activeBoardingPermit = gateToday?.dormitory_permit || dormitoryPermits.find(
-                        (p) => p.status === 'keluar' || p.presence_status === 'di_luar' || p.presence_status === 'berobat'
-                      );
-                      const isOutOfBoarding = Boolean(activeBoardingPermit);
-                      const isMedicalExit = activeBoardingPermit?.permit_type === 'sakit_berobat' || activeBoardingPermit?.presence_status === 'berobat';
-                      const isStaffSupervisedExit =
-                        activeBoardingPermit?.permit_type === 'kegiatan_luar' ||
-                        Boolean(activeBoardingPermit?.medical_escort_name);
-                      const isWithParentCustody = isOutOfBoarding && !isStaffSupervisedExit;
-                      const isOverdueReturn = activeBoardingPermit?.deadline_status === 'overdue';
-                      const formattedReturnJam = formatJamIndo(activeBoardingPermit?.scheduled_return_at);
-                      const returnTimeLabel = formattedReturnJam.toUpperCase().includes('WIB')
-                        ? formattedReturnJam
-                        : `${formattedReturnJam} WIB`;
-                      const staffPicLabel =
-                        activeBoardingPermit?.pic_name ||
-                        activeBoardingPermit?.medical_escort_name ||
-                        activeBoardingPermit?.guardian_name ||
-                        'Musyrif / Guru Pembina';
-
-                      return (
-                        <View style={{ marginTop: 12, width: '100%' }}>
-                          {isOutOfBoarding ? (
-                            <View
-                              style={{
-                                backgroundColor: isOverdueReturn ? '#FEF2F2' : '#F0FDF4',
-                                borderRadius: 18,
-                                padding: 14,
-                                borderWidth: 1.5,
-                                borderColor: isOverdueReturn ? '#FCA5A5' : '#86EFAC',
-                                shadowColor: '#000',
-                                shadowOffset: { width: 0, height: 1 },
-                                shadowOpacity: 0.05,
-                                shadowRadius: 3,
-                                elevation: 1,
-                              }}
-                            >
-                              {/* Header Status */}
-                              <View style={{ marginBottom: 8 }}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                  <MaterialCommunityIcons
-                                    name={isMedicalExit ? 'hospital-box' : isStaffSupervisedExit ? 'account-tie' : 'home-alert'}
-                                    size={18}
-                                    color={isOverdueReturn ? '#DC2626' : isMedicalExit ? '#D97706' : '#059669'}
-                                  />
-                                  <Text style={{ fontSize: 12, fontWeight: '800', color: isOverdueReturn ? '#DC2626' : isMedicalExit ? '#B45309' : '#047857' }}>
-                                    {isMedicalExit
-                                      ? 'STATUS: SEDANG BEROBAT MEDIS'
-                                      : isStaffSupervisedExit
-                                      ? 'STATUS: KEGIATAN DI LUAR ASRAMA'
-                                      : 'STATUS: SEDANG DI LUAR PONDOK'}
-                                  </Text>
-                                </View>
-                                <View style={{ alignSelf: 'flex-start', marginTop: 6, backgroundColor: isOverdueReturn ? '#FEE2E2' : '#DCFCE7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
-                                  <Text style={{ fontSize: 10, fontWeight: '700', color: isOverdueReturn ? '#991B1B' : '#15803D' }}>
-                                    #{activeBoardingPermit.permit_number || 'IZIN-BOARDING'}
-                                  </Text>
-                                </View>
-                              </View>
-
-                              {/* Target Return Time */}
-                              <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14, padding: 10, marginBottom: isWithParentCustody ? 10 : 0, borderWidth: 1, borderColor: '#E2E8F0' }}>
-                                <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600' }}>
-                                  {isStaffSupervisedExit ? 'Jadwal Kembali ke Asrama:' : 'Wajib Kembali ke Asrama Sebelum:'}
-                                </Text>
-                                <Text style={{ fontSize: 14, fontWeight: '800', color: isOverdueReturn ? '#DC2626' : '#0F172A', marginTop: 2 }}>
-                                  {formatTanggalSingkat(activeBoardingPermit.scheduled_return_at)}, {returnTimeLabel}
-                                </Text>
-                                {isOverdueReturn ? (
-                                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#DC2626', marginTop: 3 }}>
-                                    ⚠️ Perhatian: Telah melewati tenggat jam kembali ke pondok!
-                                  </Text>
-                                ) : (
-                                  <Text style={{ fontSize: 11, fontWeight: '500', color: '#059669', marginTop: 2 }}>
-                                    Tujuan: {activeBoardingPermit.medical_destination || activeBoardingPermit.destination || 'Kediaman Orang Tua'}
-                                  </Text>
-                                )}
-                                {isStaffSupervisedExit && (
-                                  <Text style={{ fontSize: 11, fontWeight: '600', color: '#0F766E', marginTop: 4 }}>
-                                    Penanggung Jawab: {staffPicLabel} (dalam pendampingan sekolah/asrama)
-                                  </Text>
-                                )}
-                              </View>
-
-                              {/* Aksi Pengantaran & Perpanjangan HANYA tampil jika santri berada di posisi orang tua/wali */}
-                              {isWithParentCustody && (
-                                <>
-                                  {/* Primary Action Button: Drop-off Return */}
-                                  <TouchableOpacity
-                                    activeOpacity={0.85}
-                                    onPress={() => setBoardingReturnModalVisible(true)}
-                                    style={[styles.gateCheckActionBtn, { backgroundColor: '#059669', width: '100%', borderRadius: 14, paddingVertical: 12 }]}
-                                  >
-                                    <MaterialCommunityIcons name="account-arrow-left" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
-                                    <Text style={styles.gateCheckActionBtnText}>
-                                      Pengantaran Kembali Ke Pondok
-                                    </Text>
-                                  </TouchableOpacity>
-
-                                  {/* Secondary Action: Minta Perpanjangan Waktu */}
-                                  <TouchableOpacity
-                                    activeOpacity={0.8}
-                                    onPress={() => {
-                                      setTargetExtensionPermit(activeBoardingPermit);
-                                      setRequestedReturnAt(activeBoardingPermit.scheduled_return_at ? String(activeBoardingPermit.scheduled_return_at).slice(0, 16) : '');
-                                      setBoardingExtensionModalVisible(true);
-                                    }}
-                                    style={{
-                                      marginTop: 8,
-                                      paddingVertical: 9,
-                                      borderRadius: 14,
-                                      borderWidth: 1,
-                                      borderColor: '#0D9488',
-                                      backgroundColor: 'rgba(13, 148, 136, 0.08)',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      flexDirection: 'row',
-                                      gap: 6,
-                                    }}
-                                  >
-                                    <MaterialCommunityIcons name="clock-fast" size={15} color="#0D9488" />
-                                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#0F766E' }}>
-                                      Ajukan Perpanjangan Jam Kembali
-                                    </Text>
-                                  </TouchableOpacity>
-                                </>
-                              )}
+                        {/* Bottom Row inside Map: Legend & Google Maps Navigation Button */}
+                        <View style={styles.gateMapBottomRow}>
+                          <View style={styles.gateMapLegendBox}>
+                            <View style={styles.gateLegendItem}>
+                              <View style={[styles.gateLegendDot, { backgroundColor: '#059669' }]} />
+                              <Text style={styles.gateLegendText}>Gerbang</Text>
                             </View>
-                          ) : (
-                            <View
-                              style={{
-                                backgroundColor: '#F0FDF4',
-                                borderRadius: 18,
-                                padding: 14,
-                                borderWidth: 1.5,
-                                borderColor: '#86EFAC',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                              }}
-                            >
-                              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#DCFCE7', alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
-                                <MaterialCommunityIcons name="home-heart" size={24} color="#059669" />
-                              </View>
-                              <Text style={{ fontSize: 13, fontWeight: '800', color: '#047857' }}>
-                                SANTRI BERADA DI ASRAMA
-                              </Text>
-                              <Text style={{ fontSize: 11, color: '#475569', textAlign: 'center', marginTop: 4, lineHeight: 16 }}>
-                                Ananda berada di lingkungan boarding. Presensi harian dilakukan melalui halaqah sholat & tahfizh oleh Musyrif. Fitur presensi pengantaran orang tua akan aktif saat ananda izin keluar/libur.
-                              </Text>
+                            <View style={styles.gateLegendItem}>
+                              <View style={[styles.gateLegendDot, { backgroundColor: '#2563EB' }]} />
+                              <Text style={styles.gateLegendText}>Anda</Text>
                             </View>
-                          )}
-                        </View>
-                      );
-                    })()
-                  ) : (
-                    <>
-                      {/* Fullday: 3 Kartu Terpisah ala TU (Masuk, Pulang, Status) */}
-                      <View style={styles.gateTodayStatusRow}>
-                        {/* Card 1: Masuk */}
-                        <View style={[styles.gateStatusPillBox, gateToday?.has_check_in ? styles.gateStatusPillBoxActiveIn : styles.gateStatusPillBoxNeutral]}>
-                          <View style={styles.gateStatusPillHeader}>
-                            <MaterialCommunityIcons name="login" size={13} color="#059669" />
-                            <Text style={[styles.gateStatusPillLabel, gateToday?.has_check_in && { color: '#047857' }]}>MASUK</Text>
                           </View>
-                          <Text style={styles.gateStatusPillValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                            {gateToday?.attendance?.check_in_time ? `${String(gateToday.attendance.check_in_time).slice(0, 5)} WIB` : '--:--'}
-                          </Text>
-                          <Text style={[styles.gateStatusPillSub, gateToday?.has_check_in && { color: '#059669' }]} numberOfLines={1}>
-                            {gateToday?.has_check_in ? 'WIB • Tercatat' : 'Belum Absen'}
-                          </Text>
-                        </View>
 
-                        {/* Card 2: Pulang */}
-                        <View style={[styles.gateStatusPillBox, gateToday?.has_check_out ? styles.gateStatusPillBoxActiveOut : styles.gateStatusPillBoxNeutral]}>
-                          <View style={styles.gateStatusPillHeader}>
-                            <MaterialCommunityIcons name="logout" size={13} color="#0D9488" />
-                            <Text style={[styles.gateStatusPillLabel, gateToday?.has_check_out && { color: '#0F766E' }]}>PULANG</Text>
-                          </View>
-                          <Text style={styles.gateStatusPillValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                            {gateToday?.attendance?.check_out_time ? `${String(gateToday.attendance.check_out_time).slice(0, 5)} WIB` : '--:--'}
-                          </Text>
-                          <Text style={[styles.gateStatusPillSub, gateToday?.has_check_out && { color: '#0D9488' }]} numberOfLines={1}>
-                            {gateToday?.has_check_out ? 'WIB • Selesai' : 'Belum Absen'}
-                          </Text>
-                        </View>
-
-                        {/* Card 3: Status */}
-                        <View style={[
-                          styles.gateStatusPillBox,
-                          gateToday?.has_check_in ? styles.gateStatusPillBoxSuccess : styles.gateStatusPillBoxNeutral
-                        ]}>
-                          <View style={styles.gateStatusPillHeader}>
-                            <MaterialCommunityIcons
-                              name={gateToday?.has_check_in ? 'check-circle' : 'clock-outline'}
-                              size={13}
-                              color={gateToday?.has_check_in ? '#047857' : '#64748B'}
-                            />
-                            <Text style={[
-                              styles.gateStatusPillLabel,
-                              gateToday?.has_check_in ? { color: '#047857' } : { color: '#64748B' }
-                            ]}>
-                              STATUS
-                            </Text>
-                          </View>
-                          <Text
-                            style={[
-                              styles.gateStatusPillValue,
-                              gateToday?.has_check_in ? { color: '#047857' } : { color: '#64748B' }
-                            ]}
-                            numberOfLines={1}
-                            adjustsFontSizeToFit
-                            minimumFontScale={0.8}
-                          >
-                            {gateToday?.has_check_in ? (gateToday?.attendance?.status_label || gateToday?.attendance?.status || 'Hadir') : 'Belum Tap'}
-                          </Text>
-                          <Text style={[
-                            styles.gateStatusPillSub,
-                            gateToday?.has_check_in ? { color: '#059669' } : { color: '#94A3B8' }
-                          ]} numberOfLines={1}>
-                            {gateToday?.has_check_in ? 'Tervalidasi' : 'Gerbang'}
-                          </Text>
-                        </View>
-                      </View>
-
-                      {/* Fullday Action Buttons Berdampingan ala TU */}
-                      <View style={styles.gateActionButtonsRow}>
-                        <TouchableOpacity
-                          activeOpacity={0.85}
-                          onPress={() => void handleGateTap('in')}
-                          disabled={gateLoading || Boolean(gateToday?.has_check_in)}
-                          style={[
-                            styles.gateCheckActionBtn,
-                            { backgroundColor: '#059669' },
-                            Boolean(gateToday?.has_check_in) && { opacity: 0.55 },
-                          ]}
-                        >
-                          {gateLoading ? (
-                            <ActivityIndicator size="small" color="#FFFFFF" />
-                          ) : (
-                            <>
-                              <MaterialCommunityIcons name="login" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
-                              <Text style={styles.gateCheckActionBtnText}>
-                                {gateToday?.has_check_in ? 'Sudah Masuk' : 'Tap Masuk'}
-                              </Text>
-                            </>
-                          )}
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                          activeOpacity={0.85}
-                          onPress={() => void handleGateTap('out')}
-                          disabled={
-                            gateLoading ||
-                            !gateToday?.has_check_in ||
-                            Boolean(gateToday?.has_check_out)
-                          }
-                          style={[
-                            styles.gateCheckActionBtn,
-                            { backgroundColor: '#0D9488' },
-                            (!gateToday?.has_check_in || Boolean(gateToday?.has_check_out)) && { opacity: 0.55 },
-                          ]}
-                        >
-                          {gateLoading ? (
-                            <ActivityIndicator size="small" color="#FFFFFF" />
-                          ) : (
-                            <>
-                              <MaterialCommunityIcons name="logout" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
-                              <Text style={styles.gateCheckActionBtnText}>
-                                {gateToday?.has_check_out ? 'Sudah Pulang' : 'Tap Pulang'}
-                              </Text>
-                            </>
-                          )}
-                        </TouchableOpacity>
-                      </View>
-
-                      {/* Tombol Pembaruan Khusus jika sudah Masuk & Pulang */}
-                      {gateToday?.has_check_in && (
-                        <View style={styles.gateSecondaryTapRow}>
                           <TouchableOpacity
                             activeOpacity={0.8}
-                            onPress={() => void handleGateTap('in')}
-                            style={styles.gateMiniRefreshBtn}
+                            onPress={handleOpenGateMaps}
+                            style={styles.gateMapNavigateBtn}
                           >
-                            <MaterialCommunityIcons name="refresh" size={12} color="#059669" />
-                            <Text style={styles.gateMiniRefreshBtnText}>Tap Ulang Masuk</Text>
+                            <MaterialCommunityIcons name="google-maps" size={13} color="#0F172A" />
+                            <Text style={styles.gateMapNavigateBtnText}>Rute</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+
+                      {/* Distance & GPS Status Card ala TU */}
+                      <View style={styles.gateDistanceInfoCard}>
+                        <View style={styles.gateDistancePrimaryRow}>
+                          {/* Left: Distance Value */}
+                          <View style={styles.gateDistanceValueCol}>
+                            <Text style={styles.gateDistanceLabel}>Jarak Anda ke Gerbang</Text>
+                            <View style={styles.gateDistanceNumberRow}>
+                              <MaterialCommunityIcons
+                                name="map-marker-distance"
+                                size={20}
+                                color={distanceToGate !== null ? (isWithinGateRadius ? '#059669' : '#E11D48') : '#64748B'}
+                              />
+                              <Text style={[
+                                styles.gateDistanceNumberText,
+                                distanceToGate !== null && (isWithinGateRadius ? { color: '#047857' } : { color: '#E11D48' })
+                              ]}>
+                                {formatGateDistance(distanceToGate)}
+                              </Text>
+                            </View>
+                          </View>
+
+                          {/* Middle: Status Note */}
+                          <View style={styles.gateDistanceStatusCol}>
+                            <View style={[
+                              styles.gateDistanceStatusTag,
+                              distanceToGate !== null
+                                ? isWithinGateRadius
+                                  ? styles.gateDistanceStatusTagSuccess
+                                  : styles.gateDistanceStatusTagDanger
+                                : styles.gateDistanceStatusTagPending
+                            ]}>
+                              <Text style={[
+                                styles.gateDistanceStatusTagText,
+                                distanceToGate !== null
+                                  ? isWithinGateRadius
+                                    ? { color: '#047857' }
+                                    : { color: '#BE123C' }
+                                  : { color: '#D97706' }
+                              ]}>
+                                {distanceToGate !== null
+                                  ? isWithinGateRadius
+                                    ? '✓ Radius Aman'
+                                    : `✕ Lebih ${Math.round(distanceToGate - gateTargetUnit.radius)}m`
+                                  : 'Menunggu GPS'}
+                              </Text>
+                            </View>
+                            <Text style={styles.gateDistanceSubHint}>
+                              Toleransi: {gateTargetUnit.radius} meter
+                            </Text>
+                          </View>
+
+                          {/* Right: Refresh GPS Button */}
+                          <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={() => void requestUserGps(false)}
+                            disabled={locatingGps}
+                            style={styles.gateRefreshGpsBtn}
+                          >
+                            {locatingGps ? (
+                              <ActivityIndicator size="small" color="#FFFFFF" />
+                            ) : (
+                              <>
+                                <MaterialCommunityIcons name="crosshairs-gps" size={15} color="#FFFFFF" />
+                                <Text style={styles.gateRefreshGpsBtnText}>GPS</Text>
+                              </>
+                            )}
+                          </TouchableOpacity>
+                        </View>
+
+                        {/* Bottom: Coords Strip */}
+                        <View style={styles.gateCoordsStripRow}>
+                          <Text style={styles.gateCoordsStripText} numberOfLines={1}>
+                            GPS: {userGpsLocation ? `${userGpsLocation.latitude.toFixed(5)}, ${userGpsLocation.longitude.toFixed(5)}` : (gateToday?.attendance?.location || 'Mencari...')}
+                          </Text>
+                          <Text style={styles.gateCoordsStripDivider}>•</Text>
+                          <Text style={styles.gateCoordsStripText} numberOfLines={1}>
+                            Gerbang: {gateTargetUnit.lat.toFixed(5)}, {gateTargetUnit.lng.toFixed(5)}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+
+                    {/* Status Box & Actions: Dibedakan antara Boarding (Asrama 24 Jam) vs Fullday */}
+                    {isBoardingStudent ? (
+                      (() => {
+                        const activeBoardingPermit = gateToday?.dormitory_permit || dormitoryPermits.find(
+                          (p) => p.status === 'keluar' || p.presence_status === 'di_luar' || p.presence_status === 'berobat'
+                        );
+                        const isOutOfBoarding = Boolean(activeBoardingPermit);
+                        const isMedicalExit = activeBoardingPermit?.permit_type === 'sakit_berobat' || activeBoardingPermit?.presence_status === 'berobat';
+                        const isStaffSupervisedExit =
+                          activeBoardingPermit?.permit_type === 'kegiatan_luar' ||
+                          Boolean(activeBoardingPermit?.medical_escort_name);
+                        const isWithParentCustody = isOutOfBoarding && !isStaffSupervisedExit;
+                        const isOverdueReturn = activeBoardingPermit?.deadline_status === 'overdue';
+                        const formattedReturnJam = formatJamIndo(activeBoardingPermit?.scheduled_return_at);
+                        const returnTimeLabel = formattedReturnJam.toUpperCase().includes('WIB')
+                          ? formattedReturnJam
+                          : `${formattedReturnJam} WIB`;
+                        const staffPicLabel =
+                          activeBoardingPermit?.pic_name ||
+                          activeBoardingPermit?.medical_escort_name ||
+                          activeBoardingPermit?.guardian_name ||
+                          'Musyrif / Guru Pembina';
+
+                        return (
+                          <View style={{ marginTop: 12, width: '100%' }}>
+                            {isOutOfBoarding ? (
+                              <View
+                                style={{
+                                  backgroundColor: isOverdueReturn ? '#FEF2F2' : '#F0FDF4',
+                                  borderRadius: 18,
+                                  padding: 14,
+                                  borderWidth: 1.5,
+                                  borderColor: isOverdueReturn ? '#FCA5A5' : '#86EFAC',
+                                  shadowColor: '#000',
+                                  shadowOffset: { width: 0, height: 1 },
+                                  shadowOpacity: 0.05,
+                                  shadowRadius: 3,
+                                  elevation: 1,
+                                }}
+                              >
+                                {/* Header Status */}
+                                <View style={{ marginBottom: 8 }}>
+                                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                    <MaterialCommunityIcons
+                                      name={isMedicalExit ? 'hospital-box' : isStaffSupervisedExit ? 'account-tie' : 'home-alert'}
+                                      size={18}
+                                      color={isOverdueReturn ? '#DC2626' : isMedicalExit ? '#D97706' : '#059669'}
+                                    />
+                                    <Text style={{ fontSize: 12, fontWeight: '800', color: isOverdueReturn ? '#DC2626' : isMedicalExit ? '#B45309' : '#047857' }}>
+                                      {isMedicalExit
+                                        ? 'STATUS: SEDANG BEROBAT MEDIS'
+                                        : isStaffSupervisedExit
+                                        ? 'STATUS: KEGIATAN DI LUAR ASRAMA'
+                                        : 'STATUS: SEDANG DI LUAR PONDOK'}
+                                    </Text>
+                                  </View>
+                                  <View style={{ alignSelf: 'flex-start', marginTop: 6, backgroundColor: isOverdueReturn ? '#FEE2E2' : '#DCFCE7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
+                                    <Text style={{ fontSize: 10, fontWeight: '700', color: isOverdueReturn ? '#991B1B' : '#15803D' }}>
+                                      #{activeBoardingPermit.permit_number || 'IZIN-BOARDING'}
+                                    </Text>
+                                  </View>
+                                </View>
+
+                                {/* Target Return Time */}
+                                <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14, padding: 10, marginBottom: isWithParentCustody ? 10 : 0, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                                  <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600' }}>
+                                    {isStaffSupervisedExit ? 'Jadwal Kembali ke Asrama:' : 'Wajib Kembali ke Asrama Sebelum:'}
+                                  </Text>
+                                  <Text style={{ fontSize: 14, fontWeight: '800', color: isOverdueReturn ? '#DC2626' : '#0F172A', marginTop: 2 }}>
+                                    {formatTanggalSingkat(activeBoardingPermit.scheduled_return_at)}, {returnTimeLabel}
+                                  </Text>
+                                  {isOverdueReturn ? (
+                                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#DC2626', marginTop: 3 }}>
+                                      ⚠️ Perhatian: Telah melewati tenggat jam kembali ke pondok!
+                                    </Text>
+                                  ) : (
+                                    <Text style={{ fontSize: 11, fontWeight: '500', color: '#059669', marginTop: 2 }}>
+                                      Tujuan: {activeBoardingPermit.medical_destination || activeBoardingPermit.destination || 'Kediaman Orang Tua'}
+                                    </Text>
+                                  )}
+                                  {isStaffSupervisedExit && (
+                                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#0F766E', marginTop: 4 }}>
+                                      Penanggung Jawab: {staffPicLabel} (dalam pendampingan sekolah/asrama)
+                                    </Text>
+                                  )}
+                                </View>
+
+                                {/* Aksi Pengantaran & Perpanjangan HANYA tampil jika santri berada di posisi orang tua/wali */}
+                                {isWithParentCustody && (
+                                  <>
+                                    {/* Primary Action Button: Drop-off Return */}
+                                    <TouchableOpacity
+                                      activeOpacity={0.85}
+                                      onPress={() => setBoardingReturnModalVisible(true)}
+                                      style={[styles.gateCheckActionBtn, { backgroundColor: '#059669', width: '100%', borderRadius: 14, paddingVertical: 12 }]}
+                                    >
+                                      <MaterialCommunityIcons name="account-arrow-left" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+                                      <Text style={styles.gateCheckActionBtnText}>
+                                        Pengantaran Kembali Ke Pondok
+                                      </Text>
+                                    </TouchableOpacity>
+
+                                    {/* Secondary Action: Minta Perpanjangan Waktu */}
+                                    <TouchableOpacity
+                                      activeOpacity={0.8}
+                                      onPress={() => {
+                                        setTargetExtensionPermit(activeBoardingPermit);
+                                        setRequestedReturnAt(activeBoardingPermit.scheduled_return_at ? String(activeBoardingPermit.scheduled_return_at).slice(0, 16) : '');
+                                        setBoardingExtensionModalVisible(true);
+                                      }}
+                                      style={{
+                                        marginTop: 8,
+                                        paddingVertical: 9,
+                                        borderRadius: 14,
+                                        borderWidth: 1,
+                                        borderColor: '#0D9488',
+                                        backgroundColor: 'rgba(13, 148, 136, 0.08)',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        flexDirection: 'row',
+                                        gap: 6,
+                                      }}
+                                    >
+                                      <MaterialCommunityIcons name="clock-fast" size={15} color="#0D9488" />
+                                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#0F766E' }}>
+                                        Ajukan Perpanjangan Jam Kembali
+                                      </Text>
+                                    </TouchableOpacity>
+                                  </>
+                                )}
+                              </View>
+                            ) : (
+                              <View
+                                style={{
+                                  backgroundColor: '#F0FDF4',
+                                  borderRadius: 18,
+                                  padding: 14,
+                                  borderWidth: 1.5,
+                                  borderColor: '#86EFAC',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#DCFCE7', alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
+                                  <MaterialCommunityIcons name="home-heart" size={24} color="#059669" />
+                                </View>
+                                <Text style={{ fontSize: 13, fontWeight: '800', color: '#047857' }}>
+                                  SANTRI BERADA DI ASRAMA
+                                </Text>
+                                <Text style={{ fontSize: 11, color: '#475569', textAlign: 'center', marginTop: 4, lineHeight: 16 }}>
+                                  Ananda berada di lingkungan boarding. Presensi harian dilakukan melalui halaqah sholat & tahfizh oleh Musyrif. Fitur presensi pengantaran orang tua akan aktif saat ananda izin keluar/libur.
+                                </Text>
+                              </View>
+                            )}
+                          </View>
+                        );
+                      })()
+                    ) : (
+                      <>
+                        {/* Fullday: 3 Kartu Terpisah ala TU (Masuk, Pulang, Status) */}
+                        <View style={styles.gateTodayStatusRow}>
+                          {/* Card 1: Masuk */}
+                          <View style={[styles.gateStatusPillBox, gatePolicy.hasCheckedIn ? styles.gateStatusPillBoxActiveIn : styles.gateStatusPillBoxNeutral]}>
+                            <View style={styles.gateStatusPillHeader}>
+                              <MaterialCommunityIcons name="login" size={13} color="#059669" />
+                              <Text style={[styles.gateStatusPillLabel, gatePolicy.hasCheckedIn && { color: '#047857' }]}>MASUK</Text>
+                            </View>
+                            <Text style={styles.gateStatusPillValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                              {gatePolicy.checkInTimeText ? `${gatePolicy.checkInTimeText} WIB` : '--:--'}
+                            </Text>
+                            <Text style={[styles.gateStatusPillSub, gatePolicy.hasCheckedIn && { color: '#059669' }]} numberOfLines={1}>
+                              {gatePolicy.checkInTimeText ? 'WIB • Tercatat' : gatePolicy.hasCheckedIn ? 'Sudah Hadir' : 'Belum Absen'}
+                            </Text>
+                          </View>
+
+                          {/* Card 2: Pulang */}
+                          <View style={[styles.gateStatusPillBox, gatePolicy.hasCheckedOut ? styles.gateStatusPillBoxActiveOut : styles.gateStatusPillBoxNeutral]}>
+                            <View style={styles.gateStatusPillHeader}>
+                              <MaterialCommunityIcons name="logout" size={13} color="#0D9488" />
+                              <Text style={[styles.gateStatusPillLabel, gatePolicy.hasCheckedOut && { color: '#0F766E' }]}>PULANG</Text>
+                            </View>
+                            <Text style={styles.gateStatusPillValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                              {gatePolicy.checkOutTimeText ? `${gatePolicy.checkOutTimeText} WIB` : '--:--'}
+                            </Text>
+                            <Text style={[styles.gateStatusPillSub, gatePolicy.hasCheckedOut && { color: '#0D9488' }]} numberOfLines={1}>
+                              {gatePolicy.hasCheckedOut
+                                ? 'WIB • Selesai'
+                                : gatePolicy.isPastCheckoutWindow && gatePolicy.jamPulangLabel
+                                  ? `Tutup > ${gatePolicy.checkoutCutoffLabel || gatePolicy.jamPulangLabel}`
+                                  : 'Belum Absen'}
+                            </Text>
+                          </View>
+
+                          {/* Card 3: Status */}
+                          <View
+                            style={[
+                              styles.gateStatusPillBox,
+                              gatePolicy.statusPillTone === 'success'
+                                ? styles.gateStatusPillBoxSuccess
+                                : gatePolicy.statusPillTone === 'excused'
+                                  ? { borderColor: '#BFDBFE', backgroundColor: '#EFF6FF' }
+                                  : gatePolicy.statusPillTone === 'warning'
+                                    ? { borderColor: '#FDE68A', backgroundColor: '#FFFBEB' }
+                                    : gatePolicy.statusPillTone === 'danger'
+                                      ? { borderColor: '#FECACA', backgroundColor: '#FEF2F2' }
+                                      : styles.gateStatusPillBoxNeutral,
+                            ]}
+                          >
+                            <View style={styles.gateStatusPillHeader}>
+                              <MaterialCommunityIcons
+                                name={
+                                  gatePolicy.statusPillTone === 'success'
+                                    ? 'check-circle'
+                                    : gatePolicy.statusPillTone === 'excused'
+                                      ? 'file-document-check-outline'
+                                      : gatePolicy.statusPillTone === 'warning'
+                                        ? 'calendar-alert'
+                                        : gatePolicy.statusPillTone === 'danger'
+                                          ? 'close-circle'
+                                          : 'clock-outline'
+                                }
+                                size={13}
+                                color={
+                                  gatePolicy.statusPillTone === 'success'
+                                    ? '#047857'
+                                    : gatePolicy.statusPillTone === 'excused'
+                                      ? '#2563EB'
+                                      : gatePolicy.statusPillTone === 'warning'
+                                        ? '#D97706'
+                                        : gatePolicy.statusPillTone === 'danger'
+                                          ? '#DC2626'
+                                          : '#64748B'
+                                }
+                              />
+                              <Text
+                                style={[
+                                  styles.gateStatusPillLabel,
+                                  {
+                                    color:
+                                      gatePolicy.statusPillTone === 'success'
+                                        ? '#047857'
+                                        : gatePolicy.statusPillTone === 'excused'
+                                          ? '#1D4ED8'
+                                          : gatePolicy.statusPillTone === 'warning'
+                                            ? '#B45309'
+                                            : gatePolicy.statusPillTone === 'danger'
+                                              ? '#B91C1C'
+                                              : '#64748B',
+                                  },
+                                ]}
+                              >
+                                STATUS
+                              </Text>
+                            </View>
+                            <Text
+                              style={[
+                                styles.gateStatusPillValue,
+                                {
+                                  color:
+                                    gatePolicy.statusPillTone === 'success'
+                                      ? '#047857'
+                                      : gatePolicy.statusPillTone === 'excused'
+                                        ? '#1D4ED8'
+                                        : gatePolicy.statusPillTone === 'warning'
+                                          ? '#B45309'
+                                          : gatePolicy.statusPillTone === 'danger'
+                                            ? '#DC2626'
+                                            : '#64748B',
+                                },
+                              ]}
+                              numberOfLines={1}
+                              adjustsFontSizeToFit
+                              minimumFontScale={0.8}
+                            >
+                              {gatePolicy.statusPillLabel}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.gateStatusPillSub,
+                                {
+                                  color:
+                                    gatePolicy.statusPillTone === 'success'
+                                      ? '#059669'
+                                      : gatePolicy.statusPillTone === 'excused'
+                                        ? '#2563EB'
+                                        : gatePolicy.statusPillTone === 'warning'
+                                          ? '#D97706'
+                                          : gatePolicy.statusPillTone === 'danger'
+                                            ? '#DC2626'
+                                            : '#94A3B8',
+                                },
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {gatePolicy.statusPillSub}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {gatePolicy.lockNotice && (
+                          <View
+                            style={{
+                              marginTop: 10,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 8,
+                              borderRadius: 12,
+                              borderWidth: 1,
+                              borderColor: gatePolicy.isExcusedOrAbsent ? '#BFDBFE' : '#FDE68A',
+                              backgroundColor: gatePolicy.isExcusedOrAbsent ? '#EFF6FF' : '#FFFBEB',
+                              paddingHorizontal: 10,
+                              paddingVertical: 8,
+                            }}
+                          >
+                            <MaterialCommunityIcons
+                              name={gatePolicy.isExcusedOrAbsent ? 'information-outline' : 'clock-alert-outline'}
+                              size={15}
+                              color={gatePolicy.isExcusedOrAbsent ? '#1D4ED8' : '#B45309'}
+                            />
+                            <Text
+                              style={{
+                                flex: 1,
+                                fontSize: 11,
+                                fontWeight: '700',
+                                color: gatePolicy.isExcusedOrAbsent ? '#1E40AF' : '#92400E',
+                                lineHeight: 15,
+                              }}
+                            >
+                              {gatePolicy.lockNotice}
+                            </Text>
+                          </View>
+                        )}
+
+                        {/* Fullday Action Buttons Berdampingan ala TU */}
+                        <View style={styles.gateActionButtonsRow}>
+                          <TouchableOpacity
+                            activeOpacity={0.85}
+                            onPress={() => void handleGateTap('in')}
+                            disabled={gateLoading || !gatePolicy.canTapIn}
+                            style={[
+                              styles.gateCheckActionBtn,
+                              { backgroundColor: gatePolicy.canTapIn ? '#059669' : '#94A3B8' },
+                              !gatePolicy.canTapIn && { opacity: 0.6 },
+                            ]}
+                          >
+                            {gateLoading ? (
+                              <ActivityIndicator size="small" color="#FFFFFF" />
+                            ) : (
+                              <>
+                                <MaterialCommunityIcons name="login" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+                                <Text style={styles.gateCheckActionBtnText}>
+                                  {gatePolicy.checkInButtonLabel}
+                                </Text>
+                              </>
+                            )}
                           </TouchableOpacity>
 
-                          {gateToday?.has_check_out && (
-                            <TouchableOpacity
-                              activeOpacity={0.8}
-                              onPress={() => void handleGateTap('out')}
-                              style={styles.gateMiniRefreshBtn}
-                            >
-                              <MaterialCommunityIcons name="refresh" size={12} color="#0D9488" />
-                              <Text style={[styles.gateMiniRefreshBtnText, { color: '#0D9488' }]}>Perbarui Pulang</Text>
-                            </TouchableOpacity>
-                          )}
+                          <TouchableOpacity
+                            activeOpacity={0.85}
+                            onPress={() => void handleGateTap('out')}
+                            disabled={gateLoading || !gatePolicy.canTapOut}
+                            style={[
+                              styles.gateCheckActionBtn,
+                              { backgroundColor: gatePolicy.canTapOut ? '#0D9488' : '#94A3B8' },
+                              !gatePolicy.canTapOut && { opacity: 0.6 },
+                            ]}
+                          >
+                            {gateLoading ? (
+                              <ActivityIndicator size="small" color="#FFFFFF" />
+                            ) : (
+                              <>
+                                <MaterialCommunityIcons name="logout" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+                                <Text style={styles.gateCheckActionBtnText}>
+                                  {gatePolicy.checkOutButtonLabel}
+                                </Text>
+                              </>
+                            )}
+                          </TouchableOpacity>
                         </View>
-                      )}
-                    </>
-                  )}
-                </LinearGradient>
-              </View>
-            </View>
-          )}
-
-          {/* ══════════════════════════════════════════════════════════════
-              SECTION 4: RIWAYAT & LOG KEHADIRAN
-             ══════════════════════════════════════════════════════════════ */}
-          {/* ══════════════════════════════════════════════════════════════
-              SECTION 4: RIWAYAT & LOG KEHADIRAN (UNIFIED CARD DENGAN SCROLL MAPEL & HARIAN)
-             ══════════════════════════════════════════════════════════════ */}
-          <View style={styles.containerBlock}>
-            {isStaff && (
-              <View style={styles.sectionHeaderRow}>
-                <View style={styles.sectionHeaderTitleWrap}>
-                  <MaterialCommunityIcons name="format-list-bulleted" size={18} color="#18A165" />
-                  <Text style={styles.sectionTitle}>
-                    {activeTab === 'permissions'
-                      ? 'Daftar Pengajuan Izin Santri'
-                      : activeTab === 'boarding'
-                        ? 'Daftar Izin Keluar Asrama'
-                        : activeTab === 'rekap_pegawai'
-                          ? 'Rekap Presensi Seluruh Pegawai'
-                          : 'Riwayat Presensi Mandiri'}
-                  </Text>
+                      </>
+                    )}
+                  </LinearGradient>
                 </View>
               </View>
             )}
 
-            {/* UNIFIED LOG & FILTER CARD (Khusus Santri & Wali Mengintegrasikan Label & Filter ke Dalam Satu Card) */}
-            {!isStaff ? (
-              <View style={styles.unifiedLogHistoryCard}>
-                {/* 1. Header Card: Label Riwayat & Log Kehadiran + Tombol Aksi */}
-                <View style={styles.unifiedLogCardHeader}>
-                  <View style={styles.unifiedLogHeaderLeft}>
-                    <View style={styles.unifiedLogCardIconBox}>
-                      <MaterialCommunityIcons name="clipboard-text-clock-outline" size={20} color="#059669" />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text numberOfLines={1} style={styles.unifiedLogCardTitle}>
-                        {isPerizinanMode
-                          ? isParent && activeStudentName
-                            ? `Riwayat Perizinan "${activeStudentName}"`
-                            : 'Riwayat Perizinan Santri'
-                          : isParent && activeStudentName
-                            ? `Riwayat & Log Kehadiran "${activeStudentName}"`
-                            : 'Riwayat & Log Kehadiran'}
-                      </Text>
-                      <Text style={styles.unifiedLogCardSub}>
-                        {unifiedItems.length} {isPerizinanMode ? 'catatan izin' : 'catatan aktivitas'}{selectedPeriod === 'daily' ? ' hari ini' : selectedPeriod === 'custom_date' ? ` pd ${formatTanggalSingkat(selectedCustomDate || todayDateStr)}` : selectedPeriod === 'weekly' ? ' 7 hari terakhir' : ''}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                    {isParent && (isPerizinanMode || activeTab === 'permissions') ? (
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={() => setIsPermissionModalOpen(true)}
-                        style={styles.headerActionPillBtn}
-                      >
-                        <MaterialCommunityIcons name="plus" size={13} color="#059669" />
-                        <Text style={styles.headerActionPillText}>Ajukan Izin</Text>
-                      </TouchableOpacity>
-                    ) : isParent ? (
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={() => navigation?.navigate?.('Perizinan', {
-                          tab: 'permissions',
-                          ...(selectedChildId ? { child_id: String(selectedChildId), student_id: String(selectedChildId) } : {}),
-                        })}
-                        style={styles.headerActionPillBtn}
-                      >
-                        <MaterialCommunityIcons name="file-document-edit-outline" size={13} color="#059669" />
-                        <Text style={styles.headerActionPillText}>Perizinan</Text>
-                      </TouchableOpacity>
-                    ) : null}
-                    {(searchQuery.length > 0 || studentStatusFilter !== 'all' || (!isPerizinanMode && activeTab !== 'all') || (isPerizinanMode && activeTab !== 'permissions') || selectedPeriod !== 'daily' || selectedSubjectFilter !== 'all' || Boolean(selectedCustomDate)) ? (
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={() => {
-                          setSearchQuery('');
-                          setStudentStatusFilter('all');
-                          setSelectedSubjectFilter('all');
-                          setActiveTab(isPerizinanMode ? 'permissions' : 'all');
-                          setSelectedPeriod('daily');
-                          setSelectedCustomDate('');
-                        }}
-                        style={styles.resetFilterPillBtn}
-                      >
-                        <MaterialCommunityIcons name="refresh" size={12} color="#059669" />
-                        <Text style={styles.mutabaahFilterResetBtn}>Reset</Text>
-                      </TouchableOpacity>
-                    ) : null}
-                  </View>
-                </View>
-
-                {/* Divider Halus Pemisah Header & Filter */}
-                <View style={styles.unifiedLogDivider} />
-
-                {/* 2. Compact Search + Date Picker + Filter Toggle (1 Baris Rapi) */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                  <View
-                    style={{
-                      flex: 1,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      backgroundColor: '#F8FAFC',
-                      borderWidth: 1,
-                      borderColor: '#E2E8F0',
-                      borderRadius: 12,
-                      paddingHorizontal: 10,
-                      height: 40,
-                      gap: 6,
-                    }}
-                  >
-                    <MaterialCommunityIcons name="magnify" size={17} color="#64748B" />
-                    <TextInput
-                      placeholder={
-                        isPerizinanMode
-                          ? (isBoardingStudent ? 'Cari alasan, tujuan keluar, status...' : 'Cari alasan izin, sakit, status...')
-                          : 'Cari mapel, tanggal, status...'
-                      }
-                      placeholderTextColor="#94A3B8"
-                      value={searchQuery}
-                      onChangeText={setSearchQuery}
-                      style={{ flex: 1, fontSize: 12.5, color: '#0F172A', paddingVertical: 0 }}
-                    />
-                    {searchQuery ? (
-                      <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
-                        <MaterialCommunityIcons name="close-circle" size={15} color="#94A3B8" />
-                      </TouchableOpacity>
-                    ) : null}
-                  </View>
-
-                  {/* Tombol Pilih Tanggal */}
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      setSelectedPeriod('custom_date');
-                      if (!selectedCustomDate) setSelectedCustomDate(todayDateStr);
-                      setIsDatePickerModalOpen(true);
-                    }}
-                    style={{
-                      height: 40,
-                      paddingHorizontal: 10,
-                      borderRadius: 12,
-                      borderWidth: 1,
-                      borderColor: selectedPeriod === 'custom_date' ? '#059669' : '#E2E8F0',
-                      backgroundColor: selectedPeriod === 'custom_date' ? '#ECFDF5' : '#F8FAFC',
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 4,
-                    }}
-                  >
-                    <MaterialCommunityIcons
-                      name="calendar-month-outline"
-                      size={16}
-                      color={selectedPeriod === 'custom_date' ? '#047857' : '#475569'}
-                    />
-                    <Text
-                      numberOfLines={1}
+            {/* ══════════════════════════════════════════════════════════════
+              SECTION 4: RIWAYAT & LOG KEHADIRAN
+             ══════════════════════════════════════════════════════════════ */}
+            {/* ══════════════════════════════════════════════════════════════
+              SECTION 4: RIWAYAT & LOG KEHADIRAN (UNIFIED CARD DENGAN SCROLL MAPEL & HARIAN)
+             ══════════════════════════════════════════════════════════════ */}
+            <View style={styles.containerBlock}>
+              {isStaff && (
+                <View style={styles.sectionHeaderRow}>
+                  <View style={styles.sectionHeaderTitleWrap}>
+                    <View
                       style={{
-                        fontSize: 11.5,
-                        fontWeight: '700',
-                        color: selectedPeriod === 'custom_date' ? '#047857' : '#475569',
+                        width: 28,
+                        height: 28,
+                        borderRadius: 9,
+                        backgroundColor:
+                          activeTab === 'permissions'
+                            ? '#D97706'
+                            : activeTab === 'boarding'
+                              ? '#0D9488'
+                              : activeTab === 'rekap_pegawai'
+                                ? '#4F46E5'
+                                : '#059669',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
                     >
-                      {selectedPeriod === 'custom_date' && selectedCustomDate
-                        ? formatTanggalSingkat(selectedCustomDate)
-                        : 'Tanggal'}
+                      <MaterialCommunityIcons
+                        name={
+                          activeTab === 'permissions'
+                            ? 'file-document-check-outline'
+                            : activeTab === 'boarding'
+                              ? 'home-city-outline'
+                              : activeTab === 'rekap_pegawai'
+                                ? 'badge-account-outline'
+                                : 'format-list-bulleted'
+                        }
+                        size={16}
+                        color="#FFFFFF"
+                      />
+                    </View>
+                    <Text style={styles.sectionTitle}>
+                      {activeTab === 'permissions'
+                        ? 'Daftar Pengajuan Izin Santri'
+                        : activeTab === 'boarding'
+                          ? 'Daftar Izin Keluar Asrama'
+                          : activeTab === 'rekap_pegawai'
+                            ? 'Rekap Presensi Seluruh Pegawai'
+                            : 'Riwayat Presensi Mandiri'}
                     </Text>
-                  </TouchableOpacity>
+                  </View>
+                  <View
+                    style={{
+                      backgroundColor: '#ECFDF5',
+                      borderWidth: 1,
+                      borderColor: '#A7F3D0',
+                      paddingHorizontal: 9,
+                      paddingVertical: 3,
+                      borderRadius: 999,
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#047857' }}>
+                      {unifiedItems.length} data
+                    </Text>
+                  </View>
+                </View>
+              )}
 
-                  {/* Tombol Filter Lanjutan (Mapel) — hanya jika ada mapel di mode Presensi */}
-                  {!isPerizinanMode && availableSubjects.length > 0 && (
+              {/* UNIFIED LOG & FILTER CARD (Khusus Santri & Wali Mengintegrasikan Label & Filter ke Dalam Satu Card) */}
+              {!isStaff ? (
+                <View style={styles.unifiedLogHistoryCard}>
+                  {/* 1. Header Card: Label Riwayat & Log Kehadiran + Tombol Aksi */}
+                  <View style={styles.unifiedLogCardHeader}>
+                    <View style={styles.unifiedLogHeaderLeft}>
+                      <View style={styles.unifiedLogCardIconBox}>
+                        <MaterialCommunityIcons name="clipboard-text-clock-outline" size={20} color="#059669" />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text numberOfLines={1} style={styles.unifiedLogCardTitle}>
+                          {isPerizinanMode
+                            ? isParent && activeStudentName
+                              ? `Riwayat Perizinan "${activeStudentName}"`
+                              : 'Riwayat Perizinan Santri'
+                            : isParent && activeStudentName
+                              ? `Riwayat & Log Kehadiran "${activeStudentName}"`
+                              : 'Riwayat & Log Kehadiran'}
+                        </Text>
+                        <Text style={styles.unifiedLogCardSub}>
+                          {unifiedItems.length} {isPerizinanMode ? 'catatan izin' : 'catatan aktivitas'}{selectedPeriod === 'daily' ? ' hari ini' : selectedPeriod === 'custom_date' ? ` pd ${formatTanggalSingkat(selectedCustomDate || todayDateStr)}` : selectedPeriod === 'weekly' ? ' 7 hari terakhir' : ''}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                      {isParent && (isPerizinanMode || activeTab === 'permissions') ? (
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => setIsPermissionModalOpen(true)}
+                          style={styles.headerActionPillBtn}
+                        >
+                          <MaterialCommunityIcons name="plus" size={13} color="#059669" />
+                          <Text style={styles.headerActionPillText}>Ajukan Izin</Text>
+                        </TouchableOpacity>
+                      ) : isParent ? (
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => navigation?.navigate?.('Perizinan', {
+                            tab: 'permissions',
+                            ...(selectedChildId ? { child_id: String(selectedChildId), student_id: String(selectedChildId) } : {}),
+                          })}
+                          style={styles.headerActionPillBtn}
+                        >
+                          <MaterialCommunityIcons name="file-document-edit-outline" size={13} color="#059669" />
+                          <Text style={styles.headerActionPillText}>Perizinan</Text>
+                        </TouchableOpacity>
+                      ) : null}
+                      {(searchQuery.length > 0 || studentStatusFilter !== 'all' || (!isPerizinanMode && activeTab !== 'all') || (isPerizinanMode && activeTab !== 'permissions') || selectedPeriod !== 'daily' || selectedSubjectFilter !== 'all' || Boolean(selectedCustomDate)) ? (
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => {
+                            setSearchQuery('');
+                            setStudentStatusFilter('all');
+                            setSelectedSubjectFilter('all');
+                            setActiveTab(isPerizinanMode ? 'permissions' : 'all');
+                            setSelectedPeriod('daily');
+                            setSelectedCustomDate('');
+                          }}
+                          style={styles.resetFilterPillBtn}
+                        >
+                          <MaterialCommunityIcons name="refresh" size={12} color="#059669" />
+                          <Text style={styles.mutabaahFilterResetBtn}>Reset</Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
+                  </View>
+
+                  {/* Divider Halus Pemisah Header & Filter */}
+                  <View style={styles.unifiedLogDivider} />
+
+                  {/* 2. Compact Search + Date Picker + Filter Toggle (1 Baris Rapi) */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                    <View
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        backgroundColor: '#F8FAFC',
+                        borderWidth: 1,
+                        borderColor: '#E2E8F0',
+                        borderRadius: 12,
+                        paddingHorizontal: 10,
+                        height: 40,
+                        gap: 6,
+                      }}
+                    >
+                      <MaterialCommunityIcons name="magnify" size={17} color="#64748B" />
+                      <TextInput
+                        placeholder={
+                          isPerizinanMode
+                            ? (isBoardingStudent ? 'Cari alasan, tujuan keluar, status...' : 'Cari alasan izin, sakit, status...')
+                            : 'Cari mapel, tanggal, status...'
+                        }
+                        placeholderTextColor="#94A3B8"
+                        value={searchQuery}
+                        onChangeText={setSearchQuery}
+                        style={{ flex: 1, fontSize: 12.5, color: '#0F172A', paddingVertical: 0 }}
+                      />
+                      {searchQuery ? (
+                        <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                          <MaterialCommunityIcons name="close-circle" size={15} color="#94A3B8" />
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
+
+                    {/* Tombol Pilih Tanggal */}
                     <TouchableOpacity
                       activeOpacity={0.8}
-                      onPress={() => setIsAdvancedFilterOpen((prev) => !prev)}
+                      onPress={() => {
+                        setSelectedPeriod('custom_date');
+                        if (!selectedCustomDate) setSelectedCustomDate(todayDateStr);
+                        setIsDatePickerModalOpen(true);
+                      }}
                       style={{
                         height: 40,
-                        width: 40,
+                        paddingHorizontal: 10,
                         borderRadius: 12,
                         borderWidth: 1,
-                        borderColor: isAdvancedFilterOpen || selectedSubjectFilter !== 'all' ? '#059669' : '#E2E8F0',
-                        backgroundColor: isAdvancedFilterOpen || selectedSubjectFilter !== 'all' ? '#ECFDF5' : '#F8FAFC',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        position: 'relative',
-                      }}
-                    >
-                      <MaterialCommunityIcons
-                        name="tune-variant"
-                        size={17}
-                        color={isAdvancedFilterOpen || selectedSubjectFilter !== 'all' ? '#047857' : '#475569'}
-                      />
-                      {selectedSubjectFilter !== 'all' && (
-                        <View
-                          style={{
-                            position: 'absolute',
-                            top: 6,
-                            right: 6,
-                            width: 7,
-                            height: 7,
-                            borderRadius: 4,
-                            backgroundColor: '#059669',
-                          }}
-                        />
-                      )}
-                    </TouchableOpacity>
-                  )}
-                </View>
-
-                {/* 3. Segmented Kategori Kompak (1 Baris Proporsional) */}
-                {isPerizinanMode && isBoardingStudent ? (
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      backgroundColor: '#F1F5F9',
-                      borderRadius: 11,
-                      padding: 3,
-                      gap: 4,
-                      marginBottom: 10,
-                    }}
-                  >
-                    <TouchableOpacity
-                      activeOpacity={0.85}
-                      onPress={() => setActiveTab('permissions')}
-                      style={{
-                        flex: 1,
+                        borderColor: selectedPeriod === 'custom_date' ? '#059669' : '#E2E8F0',
+                        backgroundColor: selectedPeriod === 'custom_date' ? '#ECFDF5' : '#F8FAFC',
                         flexDirection: 'row',
                         alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 5,
-                        paddingVertical: 7,
-                        borderRadius: 9,
-                        backgroundColor: activeTab === 'permissions' ? '#FFFFFF' : 'transparent',
-                        ...(activeTab === 'permissions' ? { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 } : {}),
+                        gap: 4,
                       }}
                     >
                       <MaterialCommunityIcons
-                        name="file-document-outline"
-                        size={14}
-                        color={activeTab === 'permissions' ? '#047857' : '#64748B'}
+                        name="calendar-month-outline"
+                        size={16}
+                        color={selectedPeriod === 'custom_date' ? '#047857' : '#475569'}
                       />
                       <Text
                         numberOfLines={1}
                         style={{
-                          fontSize: 12,
-                          fontWeight: activeTab === 'permissions' ? '700' : '600',
-                          color: activeTab === 'permissions' ? '#047857' : '#64748B',
+                          fontSize: 11.5,
+                          fontWeight: '700',
+                          color: selectedPeriod === 'custom_date' ? '#047857' : '#475569',
                         }}
                       >
-                        Semua Izin ({permissionsHistory.length + dormitoryPermits.length})
+                        {selectedPeriod === 'custom_date' && selectedCustomDate
+                          ? formatTanggalSingkat(selectedCustomDate)
+                          : 'Tanggal'}
                       </Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity
-                      activeOpacity={0.85}
-                      onPress={() => setActiveTab('boarding')}
-                      style={{
-                        flex: 1,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 5,
-                        paddingVertical: 7,
-                        borderRadius: 9,
-                        backgroundColor: activeTab === 'boarding' ? '#FFFFFF' : 'transparent',
-                        ...(activeTab === 'boarding' ? { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 } : {}),
-                      }}
-                    >
-                      <MaterialCommunityIcons
-                        name="home-city-outline"
-                        size={14}
-                        color={activeTab === 'boarding' ? '#047857' : '#64748B'}
-                      />
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontSize: 12,
-                          fontWeight: activeTab === 'boarding' ? '700' : '600',
-                          color: activeTab === 'boarding' ? '#047857' : '#64748B',
-                        }}
-                      >
-                        Izin Asrama ({dormitoryPermits.length})
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                ) : isPerizinanMode ? (
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      backgroundColor: '#F1F5F9',
-                      borderRadius: 11,
-                      padding: 3,
-                      gap: 3,
-                      marginBottom: 10,
-                    }}
-                  >
-                    {(() => {
-                      const sickCnt = permissionsHistory.filter((p: any) => String(p?.type || '').toLowerCase().includes('sakit')).length;
-                      const izinCnt = permissionsHistory.length - sickCnt;
-                      return [
-                        { key: 'all', label: `Semua (${permissionsHistory.length})` },
-                        { key: 'izin', label: `Izin Kelas (${izinCnt})` },
-                        { key: 'sakit', label: `Sakit (${sickCnt})` },
-                      ];
-                    })().map((tabItem) => {
-                      const isTabActive = studentStatusFilter === tabItem.key;
-                      return (
-                        <TouchableOpacity
-                          key={tabItem.key}
-                          activeOpacity={0.85}
-                          onPress={() => setStudentStatusFilter(tabItem.key as any)}
-                          style={{
-                            flex: 1,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            paddingVertical: 7,
-                            paddingHorizontal: 4,
-                            borderRadius: 9,
-                            backgroundColor: isTabActive ? '#FFFFFF' : 'transparent',
-                            ...(isTabActive ? { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 } : {}),
-                          }}
-                        >
-                          <Text
-                            numberOfLines={1}
-                            adjustsFontSizeToFit
-                            minimumFontScale={0.8}
-                            style={{
-                              fontSize: 11.5,
-                              fontWeight: isTabActive ? '700' : '600',
-                              color: isTabActive ? '#047857' : '#64748B',
-                            }}
-                          >
-                            {tabItem.label}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                ) : (
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      backgroundColor: '#F1F5F9',
-                      borderRadius: 11,
-                      padding: 3,
-                      gap: 3,
-                      marginBottom: 10,
-                    }}
-                  >
-                    {[
-                      { key: 'all', label: `Semua (${attendanceLogs.length + permissionsHistory.length + (isBoardingStudent ? dormitoryPermits.length : 0)})` },
-                      { key: 'attendance', label: `Kelas (${attendanceLogs.length})` },
-                      { key: 'permissions', label: `Izin (${permissionsHistory.length})` },
-                      ...(isBoardingStudent && dormitoryPermits.length > 0 ? [{ key: 'boarding', label: `Asrama (${dormitoryPermits.length})` }] : []),
-                    ].map((tabItem) => {
-                      const isTabActive = activeTab === tabItem.key;
-                      return (
-                        <TouchableOpacity
-                          key={tabItem.key}
-                          activeOpacity={0.85}
-                          onPress={() => setActiveTab(tabItem.key as any)}
-                          style={{
-                            flex: 1,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            paddingVertical: 7,
-                            paddingHorizontal: 4,
-                            borderRadius: 9,
-                            backgroundColor: isTabActive ? '#FFFFFF' : 'transparent',
-                            ...(isTabActive ? { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 } : {}),
-                          }}
-                        >
-                          <Text
-                            numberOfLines={1}
-                            adjustsFontSizeToFit
-                            minimumFontScale={0.8}
-                            style={{
-                              fontSize: 11.5,
-                              fontWeight: isTabActive ? '700' : '600',
-                              color: isTabActive ? '#047857' : '#64748B',
-                            }}
-                          >
-                            {tabItem.label}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                )}
-
-                {/* 4. Rentang Waktu (1 Baris Horizontal Kompak, Tidak Bertumpuk) */}
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 6, paddingVertical: 2 }}
-                >
-                  {[
-                    { key: 'daily', label: 'Hari Ini' },
-                    { key: 'weekly', label: 'Mingguan' },
-                    { key: 'monthly', label: 'Bulanan' },
-                    { key: 'semester', label: 'Semester' },
-                    { key: 'yearly', label: 'Tahun Ajaran' },
-                  ].map((p) => {
-                    const isActive = selectedPeriod === p.key;
-                    return (
+                    {/* Tombol Filter Lanjutan (Mapel) — hanya jika ada mapel di mode Presensi */}
+                    {!isPerizinanMode && availableSubjects.length > 0 && (
                       <TouchableOpacity
-                        key={p.key}
                         activeOpacity={0.8}
-                        onPress={() => setSelectedPeriod(p.key as any)}
+                        onPress={() => setIsAdvancedFilterOpen((prev) => !prev)}
                         style={{
-                          paddingHorizontal: 12,
-                          paddingVertical: 6,
-                          borderRadius: 999,
+                          height: 40,
+                          width: 40,
+                          borderRadius: 12,
                           borderWidth: 1,
-                          borderColor: isActive ? '#059669' : '#E2E8F0',
-                          backgroundColor: isActive ? '#059669' : '#FFFFFF',
+                          borderColor: isAdvancedFilterOpen || selectedSubjectFilter !== 'all' ? '#059669' : '#E2E8F0',
+                          backgroundColor: isAdvancedFilterOpen || selectedSubjectFilter !== 'all' ? '#ECFDF5' : '#F8FAFC',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          position: 'relative',
                         }}
                       >
+                        <MaterialCommunityIcons
+                          name="tune-variant"
+                          size={17}
+                          color={isAdvancedFilterOpen || selectedSubjectFilter !== 'all' ? '#047857' : '#475569'}
+                        />
+                        {selectedSubjectFilter !== 'all' && (
+                          <View
+                            style={{
+                              position: 'absolute',
+                              top: 6,
+                              right: 6,
+                              width: 7,
+                              height: 7,
+                              borderRadius: 4,
+                              backgroundColor: '#059669',
+                            }}
+                          />
+                        )}
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
+                  {/* 3. Segmented Kategori Kompak (1 Baris Proporsional) */}
+                  {isPerizinanMode && isBoardingStudent ? (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        backgroundColor: '#F1F5F9',
+                        borderRadius: 11,
+                        padding: 3,
+                        gap: 4,
+                        marginBottom: 10,
+                      }}
+                    >
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        onPress={() => setActiveTab('permissions')}
+                        style={{
+                          flex: 1,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 5,
+                          paddingVertical: 7,
+                          borderRadius: 9,
+                          backgroundColor: activeTab === 'permissions' ? '#FFFFFF' : 'transparent',
+                          ...(activeTab === 'permissions' ? { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 } : {}),
+                        }}
+                      >
+                        <MaterialCommunityIcons
+                          name="file-document-outline"
+                          size={14}
+                          color={activeTab === 'permissions' ? '#047857' : '#64748B'}
+                        />
                         <Text
                           numberOfLines={1}
                           style={{
-                            fontSize: 11.5,
-                            fontWeight: isActive ? '700' : '600',
-                            color: isActive ? '#FFFFFF' : '#475569',
+                            fontSize: 12,
+                            fontWeight: activeTab === 'permissions' ? '700' : '600',
+                            color: activeTab === 'permissions' ? '#047857' : '#64748B',
                           }}
                         >
-                          {p.label}
+                          Semua Izin ({permissionsHistory.length + dormitoryPermits.length})
                         </Text>
                       </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
 
-                {/* Active Subject Chip (saat panel filter lanjutan tertutup tapi mapel terpilih) */}
-                {!isPerizinanMode && !isAdvancedFilterOpen && selectedSubjectFilter !== 'all' && (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 }}>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setSelectedSubjectFilter('all')}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 5,
-                        backgroundColor: '#ECFDF5',
-                        borderWidth: 1,
-                        borderColor: '#A7F3D0',
-                        borderRadius: 999,
-                        paddingHorizontal: 10,
-                        paddingVertical: 4,
-                      }}
-                    >
-                      <MaterialCommunityIcons name="book-outline" size={12} color="#047857" />
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#047857' }}>
-                        Mapel: {selectedSubjectFilter}
-                      </Text>
-                      <MaterialCommunityIcons name="close-circle" size={13} color="#059669" />
-                    </TouchableOpacity>
-                  </View>
-                )}
-
-                {/* 5. Panel Filter Mata Pelajaran (Collapsible — dibuka lewat tombol Filter) */}
-                {!isPerizinanMode && isAdvancedFilterOpen && availableSubjects.length > 0 && (
-                  <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#F1F5F9' }}>
-                    <View style={styles.subjectSectionLabelRow}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                        <MaterialCommunityIcons name="book-open-page-variant-outline" size={13} color="#059669" />
-                        <Text style={styles.subjectSectionLabel}>Filter Mata Pelajaran</Text>
-                      </View>
-                      {selectedSubjectFilter !== 'all' && (
-                        <TouchableOpacity onPress={() => setSelectedSubjectFilter('all')}>
-                          <Text style={styles.subjectResetText}>Semua Mapel</Text>
-                        </TouchableOpacity>
-                      )}
-                    </View>
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={styles.subjectChipsScroll}
-                    >
                       <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={() => setSelectedSubjectFilter('all')}
-                        style={[
-                          styles.subjectChip,
-                          selectedSubjectFilter === 'all' && styles.subjectChipActive,
-                        ]}
+                        activeOpacity={0.85}
+                        onPress={() => setActiveTab('boarding')}
+                        style={{
+                          flex: 1,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 5,
+                          paddingVertical: 7,
+                          borderRadius: 9,
+                          backgroundColor: activeTab === 'boarding' ? '#FFFFFF' : 'transparent',
+                          ...(activeTab === 'boarding' ? { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 } : {}),
+                        }}
                       >
                         <MaterialCommunityIcons
-                          name="bookshelf"
-                          size={12}
-                          color={selectedSubjectFilter === 'all' ? '#047857' : '#64748B'}
+                          name="home-city-outline"
+                          size={14}
+                          color={activeTab === 'boarding' ? '#047857' : '#64748B'}
                         />
                         <Text
-                          style={[
-                            styles.subjectChipText,
-                            selectedSubjectFilter === 'all' && styles.subjectChipTextActive,
-                          ]}
+                          numberOfLines={1}
+                          style={{
+                            fontSize: 12,
+                            fontWeight: activeTab === 'boarding' ? '700' : '600',
+                            color: activeTab === 'boarding' ? '#047857' : '#64748B',
+                          }}
                         >
-                          Semua ({availableSubjects.length})
+                          Izin Asrama ({dormitoryPermits.length})
                         </Text>
                       </TouchableOpacity>
-
-                      {availableSubjects.map((sub) => {
-                        const isSubActive = selectedSubjectFilter.toLowerCase() === sub.toLowerCase();
+                    </View>
+                  ) : isPerizinanMode ? (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        backgroundColor: '#F1F5F9',
+                        borderRadius: 11,
+                        padding: 3,
+                        gap: 3,
+                        marginBottom: 10,
+                      }}
+                    >
+                      {(() => {
+                        const sickCnt = permissionsHistory.filter((p: any) => String(p?.type || '').toLowerCase().includes('sakit')).length;
+                        const izinCnt = permissionsHistory.length - sickCnt;
+                        return [
+                          { key: 'all', label: `Semua (${permissionsHistory.length})` },
+                          { key: 'izin', label: `Izin Kelas (${izinCnt})` },
+                          { key: 'sakit', label: `Sakit (${sickCnt})` },
+                        ];
+                      })().map((tabItem) => {
+                        const isTabActive = studentStatusFilter === tabItem.key;
                         return (
                           <TouchableOpacity
-                            key={sub}
-                            activeOpacity={0.8}
-                            onPress={() =>
-                              setSelectedSubjectFilter(isSubActive ? 'all' : sub)
-                            }
-                            style={[
-                              styles.subjectChip,
-                              isSubActive && styles.subjectChipActive,
-                            ]}
+                            key={tabItem.key}
+                            activeOpacity={0.85}
+                            onPress={() => setStudentStatusFilter(tabItem.key as any)}
+                            style={{
+                              flex: 1,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              paddingVertical: 7,
+                              paddingHorizontal: 4,
+                              borderRadius: 9,
+                              backgroundColor: isTabActive ? '#FFFFFF' : 'transparent',
+                              ...(isTabActive ? { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 } : {}),
+                            }}
                           >
-                            <MaterialCommunityIcons
-                              name="book-outline"
-                              size={12}
-                              color={isSubActive ? '#047857' : '#64748B'}
-                            />
                             <Text
-                              style={[
-                                styles.subjectChipText,
-                                isSubActive && styles.subjectChipTextActive,
-                              ]}
+                              numberOfLines={1}
+                              adjustsFontSizeToFit
+                              minimumFontScale={0.8}
+                              style={{
+                                fontSize: 11.5,
+                                fontWeight: isTabActive ? '700' : '600',
+                                color: isTabActive ? '#047857' : '#64748B',
+                              }}
                             >
-                              {sub}
+                              {tabItem.label}
                             </Text>
                           </TouchableOpacity>
                         );
                       })}
-                    </ScrollView>
-                  </View>
-                )}
-              </View>
-            ) : (
-              <>
-                {/* Filter Rentang Periode untuk Staff */}
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.periodChipsRow}
-                  style={{ marginBottom: 12 }}
-                >
-                  {[
-                    { key: 'daily', label: 'Hari Ini' },
-                    {
-                      key: 'custom_date',
-                      label: selectedPeriod === 'custom_date' && selectedCustomDate
-                        ? `Tgl: ${formatTanggalSingkat(selectedCustomDate)}`
-                        : 'Pilih Tanggal',
-                      icon: 'calendar-search',
-                    },
-                    { key: 'weekly', label: 'Mingguan' },
-                    { key: 'monthly', label: 'Bulanan' },
-                    { key: 'semester', label: 'Semester' },
-                    { key: 'yearly', label: 'Tahun Ajaran' },
-                  ].map((p) => {
-                    const isActive = selectedPeriod === p.key;
-                    return (
-                      <TouchableOpacity
-                        key={p.key}
-                        activeOpacity={0.8}
-                        onPress={() => {
-                          if (p.key === 'custom_date') {
-                            setSelectedPeriod('custom_date');
-                            if (!selectedCustomDate) setSelectedCustomDate(todayDateStr);
-                            setIsDatePickerModalOpen(true);
-                          } else {
-                            setSelectedPeriod(p.key as any);
-                          }
-                        }}
-                        style={[styles.periodChip, isActive && styles.periodChipActive]}
-                      >
-                        {p.icon && (
-                          <MaterialCommunityIcons
-                            name={p.icon as any}
-                            size={12}
-                            color={isActive ? '#047857' : '#64748B'}
-                            style={{ marginRight: 3 }}
-                          />
-                        )}
-                        <Text style={[styles.periodChipText, isActive && styles.periodChipTextActive]}>
-                          {p.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
+                    </View>
+                  ) : (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        backgroundColor: '#F1F5F9',
+                        borderRadius: 11,
+                        padding: 3,
+                        gap: 3,
+                        marginBottom: 10,
+                      }}
+                    >
+                      {[
+                        { key: 'all', label: `Semua (${attendanceLogs.length + permissionsHistory.length + (isBoardingStudent ? dormitoryPermits.length : 0)})` },
+                        { key: 'attendance', label: `Kelas (${attendanceLogs.length})` },
+                        { key: 'permissions', label: `Izin (${permissionsHistory.length})` },
+                        ...(isBoardingStudent && dormitoryPermits.length > 0 ? [{ key: 'boarding', label: `Asrama (${dormitoryPermits.length})` }] : []),
+                      ].map((tabItem) => {
+                        const isTabActive = activeTab === tabItem.key;
+                        return (
+                          <TouchableOpacity
+                            key={tabItem.key}
+                            activeOpacity={0.85}
+                            onPress={() => setActiveTab(tabItem.key as any)}
+                            style={{
+                              flex: 1,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              paddingVertical: 7,
+                              paddingHorizontal: 4,
+                              borderRadius: 9,
+                              backgroundColor: isTabActive ? '#FFFFFF' : 'transparent',
+                              ...(isTabActive ? { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 } : {}),
+                            }}
+                          >
+                            <Text
+                              numberOfLines={1}
+                              adjustsFontSizeToFit
+                              minimumFontScale={0.8}
+                              style={{
+                                fontSize: 11.5,
+                                fontWeight: isTabActive ? '700' : '600',
+                                color: isTabActive ? '#047857' : '#64748B',
+                              }}
+                            >
+                              {tabItem.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  )}
 
-                {/* Sub-Filter Status Izin khusus saat Staff membuka tab Verifikasi Izin */}
-                {activeTab === 'permissions' && (
+                  {/* 4. Rentang Waktu (1 Baris Horizontal Kompak, Tidak Bertumpuk) */}
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.permStatusFilterRow}
+                    contentContainerStyle={{ gap: 6, paddingVertical: 2 }}
                   >
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setStaffPermFilter('all')}
-                      style={[styles.permStatusPill, staffPermFilter === 'all' && styles.permStatusPillActive]}
-                    >
-                      <Text style={[styles.permStatusPillText, staffPermFilter === 'all' && styles.permStatusPillTextActive]}>
-                        Semua ({permissionsHistory.length})
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setStaffPermFilter('pending')}
-                      style={[styles.permStatusPill, staffPermFilter === 'pending' && styles.permStatusPillActiveAmber]}
-                    >
-                      <Text style={[styles.permStatusPillText, staffPermFilter === 'pending' && styles.permStatusPillTextActiveAmber]}>
-                        Menunggu ({pendingPermCount})
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setStaffPermFilter('approved')}
-                      style={[styles.permStatusPill, staffPermFilter === 'approved' && styles.permStatusPillActiveEmerald]}
-                    >
-                      <Text style={[styles.permStatusPillText, staffPermFilter === 'approved' && styles.permStatusPillTextActiveEmerald]}>
-                        Disetujui ({approvedPermCount})
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setStaffPermFilter('rejected')}
-                      style={[styles.permStatusPill, staffPermFilter === 'rejected' && styles.permStatusPillActiveRose]}
-                    >
-                      <Text style={[styles.permStatusPillText, staffPermFilter === 'rejected' && styles.permStatusPillTextActiveRose]}>
-                        Ditolak ({rejectedPermCount})
-                      </Text>
-                    </TouchableOpacity>
-                  </ScrollView>
-                )}
-                {activeTab === 'boarding' && (
-                  <View style={{ marginBottom: 12, paddingHorizontal: 2 }}>
-                    {/* Active Boarding Pass Card if any is currently out */}
-                    {(() => {
-                      const activePermit = dormitoryPermits.find(
-                        (p) => p.status === 'keluar' || p.presence_status === 'di_luar' || p.presence_status === 'berobat'
-                      );
-                      if (!activePermit) return null;
-                      const isOverdue = activePermit.deadline_status === 'overdue';
-                      const isMedical = activePermit.permit_type === 'sakit_berobat' || activePermit.presence_status === 'berobat';
-
+                    {[
+                      { key: 'daily', label: 'Hari Ini' },
+                      { key: 'weekly', label: 'Mingguan' },
+                      { key: 'monthly', label: 'Bulanan' },
+                      { key: 'semester', label: 'Semester' },
+                      { key: 'yearly', label: 'Tahun Ajaran' },
+                    ].map((p) => {
+                      const isActive = selectedPeriod === p.key;
                       return (
-                        <LinearGradient
-                          colors={isOverdue ? ['#7F1D1D', '#991B1B', '#DC2626'] : isMedical ? ['#78350F', '#B45309', '#D97706'] : ['#064E3B', '#047857', '#059669']}
-                          start={{ x: 0, y: 0 }}
-                          end={{ x: 1, y: 1 }}
+                        <TouchableOpacity
+                          key={p.key}
+                          activeOpacity={0.8}
+                          onPress={() => setSelectedPeriod(p.key as any)}
                           style={{
-                            borderRadius: 18,
-                            padding: 14,
-                            marginBottom: 10,
-                            shadowColor: '#000',
-                            shadowOffset: { width: 0, height: 2 },
-                            shadowOpacity: 0.15,
-                            shadowRadius: 5,
-                            elevation: 3,
+                            paddingHorizontal: 12,
+                            paddingVertical: 6,
+                            borderRadius: 999,
+                            borderWidth: 1,
+                            borderColor: isActive ? '#059669' : '#E2E8F0',
+                            backgroundColor: isActive ? '#059669' : '#FFFFFF',
                           }}
                         >
-                          <View>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                              <MaterialCommunityIcons name={isMedical ? 'hospital-box-outline' : 'home-city-outline'} size={18} color="#FFFFFF" />
-                              <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 0.5 }}>
-                                {isMedical ? 'STATUS: SEDANG BEROBAT' : 'STATUS: SEDANG DI LUAR PONDOK'}
-                              </Text>
-                            </View>
-                            <View style={{ alignSelf: 'flex-start', marginTop: 6, backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 }}>
-                              <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700', fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
-                                #{activePermit.permit_number}
-                              </Text>
-                            </View>
-                          </View>
-
-                          <View style={{ marginTop: 8 }}>
-                            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>
-                              Tujuan: {activePermit.medical_destination || activePermit.destination || 'Rumah'}
-                            </Text>
-                            <Text style={{ color: '#F1F5F9', fontSize: 11, marginTop: 2 }}>
-                              Wajib Kembali Sebelum: <Text style={{ fontWeight: '800' }}>{formatJamIndo(activePermit.scheduled_return_at)} WIB</Text>
-                            </Text>
-                            {isOverdue && (
-                              <Text style={{ color: '#FEF08A', fontSize: 11, fontWeight: '800', marginTop: 3 }}>
-                                ⚠️ Perhatian: Telah melewati batas jam kembali yang ditentukan!
-                              </Text>
-                            )}
-                          </View>
-                        </LinearGradient>
+                          <Text
+                            numberOfLines={1}
+                            style={{
+                              fontSize: 11.5,
+                              fontWeight: isActive ? '700' : '600',
+                              color: isActive ? '#FFFFFF' : '#475569',
+                            }}
+                          >
+                            {p.label}
+                          </Text>
+                        </TouchableOpacity>
                       );
-                    })()}
-                  </View>
-                )}
-              </>
-            )}
+                    })}
+                  </ScrollView>
 
-            {/* Error Banner jika gagal fetch */}
-            {Boolean(error) && (
-              <View style={styles.errorBannerWrap}>
-                <View style={styles.errorBannerContent}>
-                  <MaterialCommunityIcons name="alert-circle-outline" size={20} color="#DC2626" />
-                  <Text style={styles.errorBannerText}>{error}</Text>
+                  {/* Active Subject Chip (saat panel filter lanjutan tertutup tapi mapel terpilih) */}
+                  {!isPerizinanMode && !isAdvancedFilterOpen && selectedSubjectFilter !== 'all' && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 }}>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setSelectedSubjectFilter('all')}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 5,
+                          backgroundColor: '#ECFDF5',
+                          borderWidth: 1,
+                          borderColor: '#A7F3D0',
+                          borderRadius: 999,
+                          paddingHorizontal: 10,
+                          paddingVertical: 4,
+                        }}
+                      >
+                        <MaterialCommunityIcons name="book-outline" size={12} color="#047857" />
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#047857' }}>
+                          Mapel: {selectedSubjectFilter}
+                        </Text>
+                        <MaterialCommunityIcons name="close-circle" size={13} color="#059669" />
+                      </TouchableOpacity>
+                    </View>
+                  )}
+
+                  {/* 5. Panel Filter Mata Pelajaran (Collapsible — dibuka lewat tombol Filter) */}
+                  {!isPerizinanMode && isAdvancedFilterOpen && availableSubjects.length > 0 && (
+                    <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#F1F5F9' }}>
+                      <View style={styles.subjectSectionLabelRow}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                          <MaterialCommunityIcons name="book-open-page-variant-outline" size={13} color="#059669" />
+                          <Text style={styles.subjectSectionLabel}>Filter Mata Pelajaran</Text>
+                        </View>
+                        {selectedSubjectFilter !== 'all' && (
+                          <TouchableOpacity onPress={() => setSelectedSubjectFilter('all')}>
+                            <Text style={styles.subjectResetText}>Semua Mapel</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.subjectChipsScroll}
+                      >
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => setSelectedSubjectFilter('all')}
+                          style={[
+                            styles.subjectChip,
+                            selectedSubjectFilter === 'all' && styles.subjectChipActive,
+                          ]}
+                        >
+                          <MaterialCommunityIcons
+                            name="bookshelf"
+                            size={12}
+                            color={selectedSubjectFilter === 'all' ? '#047857' : '#64748B'}
+                          />
+                          <Text
+                            style={[
+                              styles.subjectChipText,
+                              selectedSubjectFilter === 'all' && styles.subjectChipTextActive,
+                            ]}
+                          >
+                            Semua ({availableSubjects.length})
+                          </Text>
+                        </TouchableOpacity>
+
+                        {availableSubjects.map((sub) => {
+                          const isSubActive = selectedSubjectFilter.toLowerCase() === sub.toLowerCase();
+                          return (
+                            <TouchableOpacity
+                              key={sub}
+                              activeOpacity={0.8}
+                              onPress={() =>
+                                setSelectedSubjectFilter(isSubActive ? 'all' : sub)
+                              }
+                              style={[
+                                styles.subjectChip,
+                                isSubActive && styles.subjectChipActive,
+                              ]}
+                            >
+                              <MaterialCommunityIcons
+                                name="book-outline"
+                                size={12}
+                                color={isSubActive ? '#047857' : '#64748B'}
+                              />
+                              <Text
+                                style={[
+                                  styles.subjectChipText,
+                                  isSubActive && styles.subjectChipTextActive,
+                                ]}
+                              >
+                                {sub}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </ScrollView>
+                    </View>
+                  )}
                 </View>
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  style={styles.retryBtn}
-                  onPress={() => {
-                    setLoading(true);
-                    void loadAttendanceData();
-                  }}
-                >
-                  <MaterialCommunityIcons name="refresh" size={14} color="#059669" />
-                  <Text style={styles.retryBtnText}>Coba Lagi</Text>
-                </TouchableOpacity>
-              </View>
-            )}
+              ) : (
+                <>
+                  {/* Filter Rentang Periode untuk Staff (1 baris sejajar, warna semantik) */}
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.periodChipsRow}
+                    style={{ marginBottom: 12 }}
+                  >
+                    {[
+                      { key: 'daily', label: 'Hari Ini', icon: 'calendar-today', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
+                      {
+                        key: 'custom_date',
+                        label: selectedPeriod === 'custom_date' && selectedCustomDate
+                          ? `Tgl: ${formatTanggalSingkat(selectedCustomDate)}`
+                          : 'Pilih Tanggal',
+                        icon: 'calendar-search',
+                        color: '#2563EB',
+                        bg: '#EFF6FF',
+                        border: '#BFDBFE',
+                      },
+                      { key: 'weekly', label: 'Mingguan', icon: 'calendar-week', color: '#4F46E5', bg: '#EEF2FF', border: '#C7D2FE' },
+                      { key: 'monthly', label: 'Bulanan', icon: 'calendar-month', color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE' },
+                      { key: 'semester', label: 'Semester', icon: 'school-outline', color: '#D97706', bg: '#FFFBEB', border: '#FDE68A' },
+                      { key: 'yearly', label: 'Tahun Ajaran', icon: 'calendar-range', color: '#0D9488', bg: '#F0FDFA', border: '#99F6E4' },
+                    ].map((p) => {
+                      const isActive = selectedPeriod === p.key;
+                      return (
+                        <TouchableOpacity
+                          key={p.key}
+                          activeOpacity={0.8}
+                          onPress={() => {
+                            if (p.key === 'custom_date') {
+                              setSelectedPeriod('custom_date');
+                              if (!selectedCustomDate) setSelectedCustomDate(todayDateStr);
+                              setIsDatePickerModalOpen(true);
+                            } else {
+                              setSelectedPeriod(p.key as any);
+                            }
+                          }}
+                          style={[
+                            styles.periodChip,
+                            isActive
+                              ? { backgroundColor: p.color, borderColor: p.color }
+                              : { backgroundColor: p.bg, borderColor: p.border },
+                          ]}
+                        >
+                          <MaterialCommunityIcons
+                            name={p.icon as any}
+                            size={13}
+                            color={isActive ? '#FFFFFF' : p.color}
+                          />
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              styles.periodChipText,
+                              { color: isActive ? '#FFFFFF' : p.color, fontWeight: isActive ? '800' : '700' },
+                            ]}
+                          >
+                            {p.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
 
-            {/* List Items */}
-            {loading ? (
-              <View style={styles.loadingBox}>
-                <ActivityIndicator size="small" color="#18A165" />
-                <Text style={styles.loadingText}>Memuat riwayat presensi dari database...</Text>
-              </View>
-            ) : unifiedItems.length === 0 ? (
-              <EmptyStateCard
-                icon="clipboard-check-outline"
-                title={
-                  selectedPeriod === 'daily'
-                    ? 'Belum Ada Presensi Hari Ini'
-                    : selectedPeriod === 'custom_date'
-                      ? `Belum Ada Presensi (${formatTanggalSingkat(selectedCustomDate || todayDateStr)})`
-                      : selectedSubjectFilter !== 'all'
-                        ? `Belum Ada Presensi ${selectedSubjectFilter}`
-                        : 'Belum Ada Riwayat Presensi'
-                }
-                description={
-                  selectedPeriod === 'daily'
-                    ? `Tidak ditemukan catatan kehadiran pada hari ini (${formatTanggalIndo(todayDateStr)}). Pilih rentang waktu "Mingguan" atau "Semua" untuk melihat riwayat sebelumnya.`
-                    : selectedPeriod === 'custom_date'
-                      ? `Tidak ditemukan catatan kehadiran pada tanggal ${formatTanggalIndo(selectedCustomDate || todayDateStr)}. Anda dapat memilih tanggal lain melalui tombol kalender di atas.`
-                      : selectedSubjectFilter !== 'all'
-                        ? `Tidak ditemukan catatan presensi untuk mata pelajaran ${selectedSubjectFilter}. Tekan tombol "Semua Mapel" untuk melihat mapel lainnya.`
-                        : 'Riwayat presensi kelas dan catatan kehadiran akan tampil otomatis di sini setelah dicatat guru.'
-                }
-              />
-            ) : (
-              <View style={!isStaff ? styles.mutabaahItemsList : styles.itemsListWrap}>
-                {unifiedItems.map((item) => {
-                  const tone = getStatusColor(item.statusKey);
-                  const isStaffReview = item.category === 'staff_permission_review';
-                  const permStatusRaw = String(item.raw?.status || '').toLowerCase();
-                  const canReviewThis = isStaffReview && (permStatusRaw === 'pending' || permStatusRaw === 'submitted' || permStatusRaw === 'menunggu');
+                  {/* Sub-Filter Status Izin khusus saat Staff membuka tab Verifikasi Izin */}
+                  {activeTab === 'permissions' && (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.permStatusFilterRow}
+                    >
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setStaffPermFilter('all')}
+                        style={[styles.permStatusPill, staffPermFilter === 'all' && styles.permStatusPillActive]}
+                      >
+                        <Text style={[styles.permStatusPillText, staffPermFilter === 'all' && styles.permStatusPillTextActive]}>
+                          Semua ({permissionsHistory.length})
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setStaffPermFilter('pending')}
+                        style={[styles.permStatusPill, staffPermFilter === 'pending' && styles.permStatusPillActiveAmber]}
+                      >
+                        <Text style={[styles.permStatusPillText, staffPermFilter === 'pending' && styles.permStatusPillTextActiveAmber]}>
+                          Menunggu ({pendingPermCount})
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setStaffPermFilter('approved')}
+                        style={[styles.permStatusPill, staffPermFilter === 'approved' && styles.permStatusPillActiveEmerald]}
+                      >
+                        <Text style={[styles.permStatusPillText, staffPermFilter === 'approved' && styles.permStatusPillTextActiveEmerald]}>
+                          Disetujui ({approvedPermCount})
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setStaffPermFilter('rejected')}
+                        style={[styles.permStatusPill, staffPermFilter === 'rejected' && styles.permStatusPillActiveRose]}
+                      >
+                        <Text style={[styles.permStatusPillText, staffPermFilter === 'rejected' && styles.permStatusPillTextActiveRose]}>
+                          Ditolak ({rejectedPermCount})
+                        </Text>
+                      </TouchableOpacity>
+                    </ScrollView>
+                  )}
+                  {activeTab === 'boarding' && (
+                    <View style={{ marginBottom: 12, paddingHorizontal: 2 }}>
+                      {/* Active Boarding Pass Card if any is currently out */}
+                      {(() => {
+                        const activePermit = dormitoryPermits.find(
+                          (p) => p.status === 'keluar' || p.presence_status === 'di_luar' || p.presence_status === 'berobat'
+                        );
+                        if (!activePermit) return null;
+                        const isOverdue = activePermit.deadline_status === 'overdue';
+                        const isMedical = activePermit.permit_type === 'sakit_berobat' || activePermit.presence_status === 'berobat';
 
-                  if (!isStaff) {
+                        return (
+                          <LinearGradient
+                            colors={isOverdue ? ['#7F1D1D', '#991B1B', '#DC2626'] : isMedical ? ['#78350F', '#B45309', '#D97706'] : ['#064E3B', '#047857', '#059669']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={{
+                              borderRadius: 18,
+                              padding: 14,
+                              marginBottom: 10,
+                              shadowColor: '#000',
+                              shadowOffset: { width: 0, height: 2 },
+                              shadowOpacity: 0.15,
+                              shadowRadius: 5,
+                              elevation: 3,
+                            }}
+                          >
+                            <View>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <MaterialCommunityIcons name={isMedical ? 'hospital-box-outline' : 'home-city-outline'} size={18} color="#FFFFFF" />
+                                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 0.5 }}>
+                                  {isMedical ? 'STATUS: SEDANG BEROBAT' : 'STATUS: SEDANG DI LUAR PONDOK'}
+                                </Text>
+                              </View>
+                              <View style={{ alignSelf: 'flex-start', marginTop: 6, backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 }}>
+                                <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700', fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
+                                  #{activePermit.permit_number}
+                                </Text>
+                              </View>
+                            </View>
+
+                            <View style={{ marginTop: 8 }}>
+                              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>
+                                Tujuan: {activePermit.medical_destination || activePermit.destination || 'Rumah'}
+                              </Text>
+                              <Text style={{ color: '#F1F5F9', fontSize: 11, marginTop: 2 }}>
+                                Wajib Kembali Sebelum: <Text style={{ fontWeight: '800' }}>{formatJamIndo(activePermit.scheduled_return_at)} WIB</Text>
+                              </Text>
+                              {isOverdue && (
+                                <Text style={{ color: '#FEF08A', fontSize: 11, fontWeight: '800', marginTop: 3 }}>
+                                  ⚠️ Perhatian: Telah melewati batas jam kembali yang ditentukan!
+                                </Text>
+                              )}
+                            </View>
+                          </LinearGradient>
+                        );
+                      })()}
+                    </View>
+                  )}
+                </>
+              )}
+
+              {/* Error Banner jika gagal fetch */}
+              {Boolean(error) && (
+                <View style={styles.errorBannerWrap}>
+                  <View style={styles.errorBannerContent}>
+                    <MaterialCommunityIcons name="alert-circle-outline" size={20} color="#DC2626" />
+                    <Text style={styles.errorBannerText}>{error}</Text>
+                  </View>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    style={styles.retryBtn}
+                    onPress={() => {
+                      setLoading(true);
+                      void loadAttendanceData();
+                    }}
+                  >
+                    <MaterialCommunityIcons name="refresh" size={14} color="#059669" />
+                    <Text style={styles.retryBtnText}>Coba Lagi</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {/* List Items */}
+              {loading ? (
+                <View style={styles.loadingBox}>
+                  <ActivityIndicator size="small" color="#18A165" />
+                  <Text style={styles.loadingText}>Memuat riwayat presensi...</Text>
+                </View>
+              ) : unifiedItems.length === 0 ? (
+                <EmptyStateCard
+                  icon="clipboard-check-outline"
+                  title={
+                    selectedPeriod === 'daily'
+                      ? 'Belum Ada Presensi Hari Ini'
+                      : selectedPeriod === 'custom_date'
+                        ? `Belum Ada Presensi (${formatTanggalSingkat(selectedCustomDate || todayDateStr)})`
+                        : selectedSubjectFilter !== 'all'
+                          ? `Belum Ada Presensi ${selectedSubjectFilter}`
+                          : 'Belum Ada Riwayat Presensi'
+                  }
+                  description={
+                    selectedPeriod === 'daily'
+                      ? `Tidak ditemukan catatan kehadiran pada hari ini (${formatTanggalIndo(todayDateStr)}). Pilih rentang waktu "Mingguan" atau "Semua" untuk melihat riwayat sebelumnya.`
+                      : selectedPeriod === 'custom_date'
+                        ? `Tidak ditemukan catatan kehadiran pada tanggal ${formatTanggalIndo(selectedCustomDate || todayDateStr)}. Anda dapat memilih tanggal lain melalui tombol kalender di atas.`
+                        : selectedSubjectFilter !== 'all'
+                          ? `Tidak ditemukan catatan presensi untuk mata pelajaran ${selectedSubjectFilter}. Tekan tombol "Semua Mapel" untuk melihat mapel lainnya.`
+                          : 'Riwayat presensi kelas dan catatan kehadiran akan tampil otomatis di sini setelah dicatat guru.'
+                  }
+                />
+              ) : (
+                <View style={!isStaff ? styles.mutabaahItemsList : styles.itemsListWrap}>
+                  {unifiedItems.map((item) => {
+                    const tone = getStatusColor(item.statusKey);
+                    const isStaffReview = item.category === 'staff_permission_review';
+                    const permStatusRaw = String(item.raw?.status || '').toLowerCase();
+                    const canReviewThis = isStaffReview && (permStatusRaw === 'pending' || permStatusRaw === 'submitted' || permStatusRaw === 'menunggu');
+
+                    if (!isStaff) {
+                      return (
+                        <TouchableOpacity
+                          key={item.id}
+                          activeOpacity={0.85}
+                          onPress={() => {
+                            setSelectedDetail(item);
+                            setIsDetailModalOpen(true);
+                          }}
+                          style={[
+                            styles.mutabaahStudentCard,
+                            {
+                              borderLeftWidth: 4.5,
+                              borderLeftColor: tone.text,
+                              borderColor: tone.border,
+                            },
+                          ]}
+                        >
+                          {/* Card Header: Avatar/Icon + Judul/Mapel + Badge Status */}
+                          <View style={styles.mutabaahCardHeader}>
+                            <View style={[styles.mutabaahAvatarCircle, { backgroundColor: tone.bg, borderColor: tone.border }]}>
+                              <MaterialCommunityIcons name={tone.icon as any} size={20} color={tone.text} />
+                            </View>
+                            <View style={styles.mutabaahMetaCol}>
+                              <Text numberOfLines={1} style={styles.mutabaahStudentName}>
+                                {item.title}
+                              </Text>
+                              <Text numberOfLines={1} style={styles.mutabaahStudentSub}>
+                                {item.subtitle}
+                              </Text>
+                            </View>
+                            <View style={[styles.mutabaahStatusBadge, { backgroundColor: tone.bg, borderColor: tone.border, flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+                              <MaterialCommunityIcons name={tone.icon as any} size={11} color={tone.text} />
+                              <Text style={[styles.mutabaahStatusBadgeText, { color: tone.text }]}>
+                                {item.status}
+                              </Text>
+                            </View>
+                          </View>
+
+                          {/* Tanggal & Waktu Presensi */}
+                          <View style={styles.mutabaahCardDetailsRow}>
+                            <View style={[styles.infoMetaPill, { backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: '#A7F3D0' }]}>
+                              <MaterialCommunityIcons name="calendar-month-outline" size={12} color="#059669" />
+                              <Text style={[styles.infoMetaText, { color: '#059669', fontWeight: '800' }]}>
+                                {formatTanggalIndo(item.date)}
+                              </Text>
+                            </View>
+                            <View style={[styles.infoMetaPill, { backgroundColor: '#F0F9FF', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: '#BAE6FD' }]}>
+                              <MaterialCommunityIcons name="clock-outline" size={12} color="#0284C7" />
+                              <Text style={[styles.infoMetaText, { color: '#0284C7', fontWeight: '700' }]}>{item.time}</Text>
+                            </View>
+                          </View>
+
+                          {/* Notes / Catatan Kehadiran */}
+                          {item.notes ? (
+                            <View style={[styles.notesBox, { backgroundColor: tone.bg, borderColor: tone.border, borderLeftWidth: 3.5, borderLeftColor: tone.text }]}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 3 }}>
+                                <MaterialCommunityIcons name="comment-text-outline" size={13} color={tone.text} />
+                                <Text style={{ fontSize: 11, fontWeight: '800', color: tone.text }}>Catatan Presensi:</Text>
+                              </View>
+                              <Text numberOfLines={3} style={[styles.notesText, { color: '#334155' }]}>
+                                {item.notes}
+                              </Text>
+                            </View>
+                          ) : null}
+
+                          {/* Lampiran (jika ada) */}
+                          {item.attachmentUrl ? (
+                            <TouchableOpacity
+                              activeOpacity={0.8}
+                              onPress={() => openAttachmentPreview(item.attachmentUrl, `Lampiran - ${item.title}`)}
+                              style={[styles.attachmentBadgeBtn, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}
+                            >
+                              <MaterialCommunityIcons name="paperclip" size={14} color="#059669" />
+                              <Text style={[styles.attachmentBadgeBtnText, { color: '#059669', fontWeight: '700' }]}>Lihat Lampiran Surat / Bukti</Text>
+                              <MaterialCommunityIcons name="open-in-new" size={12} color="#059669" />
+                            </TouchableOpacity>
+                          ) : null}
+
+                          {/* Card Bottom: Tap to Detail */}
+                          <View style={styles.mutabaahCardActionRow}>
+                            <View style={styles.mutabaahDetailHint}>
+                              <MaterialCommunityIcons name="information-outline" size={13} color={tone.text} />
+                              <Text style={[styles.mutabaahDetailHintText, { color: tone.text }]}>Ketuk untuk rincian catatan lengkap</Text>
+                            </View>
+                            <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
+                              <MaterialCommunityIcons name="chevron-right" size={15} color={tone.text} />
+                            </View>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    }
+
                     return (
                       <TouchableOpacity
                         key={item.id}
@@ -5244,55 +5596,52 @@ export default function AbsensiScreen({ route, navigation }: any) {
                           setIsDetailModalOpen(true);
                         }}
                         style={[
-                          styles.mutabaahStudentCard,
+                          styles.historyItemCard,
                           {
-                            borderLeftWidth: 4.5,
-                            borderLeftColor: tone.text,
-                            borderColor: tone.border,
+                            borderColor: tone.border || '#A7F3D0',
                           },
                         ]}
                       >
-                        {/* Card Header: Avatar/Icon + Judul/Mapel + Badge Status */}
-                        <View style={styles.mutabaahCardHeader}>
-                          <View style={[styles.mutabaahAvatarCircle, { backgroundColor: tone.bg, borderColor: tone.border }]}>
-                            <MaterialCommunityIcons name={tone.icon as any} size={20} color={tone.text} />
+                        <View style={styles.historyItemTop}>
+                          <View style={[styles.itemCategoryIconBox, { backgroundColor: tone.text, borderColor: tone.text }]}>
+                            <MaterialCommunityIcons name={tone.icon as any} size={19} color="#FFFFFF" />
                           </View>
-                          <View style={styles.mutabaahMetaCol}>
-                            <Text numberOfLines={1} style={styles.mutabaahStudentName}>
+                          <View style={{ flex: 1, marginLeft: 12 }}>
+                            <Text numberOfLines={2} style={styles.itemTitle}>
                               {item.title}
                             </Text>
-                            <Text numberOfLines={1} style={styles.mutabaahStudentSub}>
+                            <Text numberOfLines={2} style={styles.itemSubtitle}>
                               {item.subtitle}
                             </Text>
                           </View>
-                          <View style={[styles.mutabaahStatusBadge, { backgroundColor: tone.bg, borderColor: tone.border, flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
-                            <MaterialCommunityIcons name={tone.icon as any} size={11} color={tone.text} />
-                            <Text style={[styles.mutabaahStatusBadgeText, { color: tone.text }]}>
-                              {item.status}
+                        </View>
+
+                        <View style={[styles.historyItemBottom, { flexWrap: 'wrap', gap: 6 }]}>
+                          <View style={[styles.statusBadgePill, { backgroundColor: tone.bg, borderColor: tone.border, flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 }]}>
+                            <MaterialCommunityIcons name={tone.icon as any} size={12} color={tone.text} />
+                            <Text style={[styles.statusBadgeText, { color: tone.text }]}>{item.status}</Text>
+                          </View>
+                          <View style={[styles.infoMetaPill, { backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: '#A7F3D0' }]}>
+                            <MaterialCommunityIcons name={isStaffReview ? 'calendar-range' : 'calendar-month-outline'} size={12} color={isStaffReview ? '#0D9488' : '#059669'} />
+                            <Text style={[styles.infoMetaText, { color: isStaffReview ? '#0D9488' : '#059669', fontWeight: '800' }]}>
+                              {isStaffReview ? item.time : formatTanggalIndo(item.date)}
+                            </Text>
+                          </View>
+                          <View style={[styles.infoMetaPill, { backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: '#BFDBFE' }]}>
+                            <MaterialCommunityIcons name="clock-outline" size={12} color="#2563EB" />
+                            <Text style={[styles.infoMetaText, { color: '#1D4ED8', fontWeight: '700' }]}>
+                              {isStaffReview ? `Diajukan: ${formatTanggalIndo(item.date)}` : item.time}
                             </Text>
                           </View>
                         </View>
 
-                        {/* Tanggal & Waktu Presensi */}
-                        <View style={styles.mutabaahCardDetailsRow}>
-                          <View style={[styles.infoMetaPill, { backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: '#A7F3D0' }]}>
-                            <MaterialCommunityIcons name="calendar-month-outline" size={12} color="#059669" />
-                            <Text style={[styles.infoMetaText, { color: '#059669', fontWeight: '800' }]}>
-                              {formatTanggalIndo(item.date)}
-                            </Text>
-                          </View>
-                          <View style={[styles.infoMetaPill, { backgroundColor: '#F0F9FF', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: '#BAE6FD' }]}>
-                            <MaterialCommunityIcons name="clock-outline" size={12} color="#0284C7" />
-                            <Text style={[styles.infoMetaText, { color: '#0284C7', fontWeight: '700' }]}>{item.time}</Text>
-                          </View>
-                        </View>
-
-                        {/* Notes / Catatan Kehadiran */}
                         {item.notes ? (
-                          <View style={[styles.notesBox, { backgroundColor: tone.bg, borderColor: tone.border, borderLeftWidth: 3.5, borderLeftColor: tone.text }]}>
+                          <View style={[styles.notesBox, { backgroundColor: tone.bg, borderColor: tone.border }]}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 3 }}>
                               <MaterialCommunityIcons name="comment-text-outline" size={13} color={tone.text} />
-                              <Text style={{ fontSize: 11, fontWeight: '800', color: tone.text }}>Catatan Presensi:</Text>
+                              <Text style={{ fontSize: 11, fontWeight: '800', color: tone.text }}>
+                                {isStaffReview ? 'Alasan Pengajuan:' : 'Catatan Presensi:'}
+                              </Text>
                             </View>
                             <Text numberOfLines={3} style={[styles.notesText, { color: '#334155' }]}>
                               {item.notes}
@@ -5300,255 +5649,166 @@ export default function AbsensiScreen({ route, navigation }: any) {
                           </View>
                         ) : null}
 
-                        {/* Lampiran (jika ada) */}
                         {item.attachmentUrl ? (
                           <TouchableOpacity
                             activeOpacity={0.8}
                             onPress={() => openAttachmentPreview(item.attachmentUrl, `Lampiran - ${item.title}`)}
-                            style={[styles.attachmentBadgeBtn, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}
+                            style={styles.attachmentBadgeBtn}
                           >
                             <MaterialCommunityIcons name="paperclip" size={14} color="#059669" />
-                            <Text style={[styles.attachmentBadgeBtnText, { color: '#059669', fontWeight: '700' }]}>Lihat Lampiran Surat / Bukti</Text>
+                            <Text style={styles.attachmentBadgeBtnText}>Lihat Lampiran Surat / Bukti</Text>
                             <MaterialCommunityIcons name="open-in-new" size={12} color="#059669" />
                           </TouchableOpacity>
                         ) : null}
 
-                        {/* Card Bottom: Tap to Detail */}
-                        <View style={styles.mutabaahCardActionRow}>
-                          <View style={styles.mutabaahDetailHint}>
-                            <MaterialCommunityIcons name="information-outline" size={13} color={tone.text} />
-                            <Text style={[styles.mutabaahDetailHintText, { color: tone.text }]}>Ketuk untuk rincian catatan lengkap</Text>
+                        {/* Info Review jika sudah pernah diproses */}
+                        {isStaffReview && (item.raw?.reviewer?.nama_lengkap || item.raw?.reviewer?.name || item.raw?.reviewed_at) ? (
+                          <View style={[styles.notesBox, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0', marginTop: 8 }]}>
+                            <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600' }}>
+                              Ditinjau oleh: {item.raw?.reviewer?.nama_lengkap || item.raw?.reviewer?.name || 'Pimpinan'} • {formatTanggalIndo(item.raw?.reviewed_at)}
+                            </Text>
+                            {item.raw?.review_notes ? (
+                              <Text style={{ fontSize: 11, color: '#334155', marginTop: 2, fontStyle: 'italic' }}>
+                                Catatan: "{item.raw.review_notes}"
+                              </Text>
+                            ) : null}
                           </View>
-                          <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
-                            <MaterialCommunityIcons name="chevron-right" size={15} color={tone.text} />
+                        ) : null}
+
+                        {/* Tombol Aksi Verifikasi: Setujui / Tolak */}
+                        {isStaffReview && (
+                          <View style={styles.reviewCardActionRow}>
+                            <TouchableOpacity
+                              activeOpacity={0.85}
+                              onPress={() => {
+                                setSelectedPermForReview(item.raw);
+                                setReviewAction('approve');
+                                setReviewNotes('');
+                                setIsReviewModalOpen(true);
+                              }}
+                              style={[styles.permActionBtn, styles.permApproveBtn]}
+                            >
+                              <MaterialCommunityIcons name="check-circle" size={15} color="#FFFFFF" />
+                              <Text style={styles.permActionBtnText}>
+                                {canReviewThis ? 'Setujui Izin' : 'Ubah ke Setujui'}
+                              </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                              activeOpacity={0.85}
+                              onPress={() => {
+                                setSelectedPermForReview(item.raw);
+                                setReviewAction('reject');
+                                setReviewNotes('');
+                                setIsReviewModalOpen(true);
+                              }}
+                              style={[styles.permActionBtn, styles.permRejectBtn]}
+                            >
+                              <MaterialCommunityIcons name="close-circle-outline" size={15} color="#E11D48" />
+                              <Text style={[styles.permActionBtnText, { color: '#E11D48' }]}>
+                                {canReviewThis ? 'Tolak Izin' : 'Ubah ke Tolak'}
+                              </Text>
+                            </TouchableOpacity>
                           </View>
-                        </View>
+                        )}
+
+                        {/* Tombol Aksi Musyrif untuk Boarding Pass */}
+                        {(isStaff || isMusyrif) && item.category === 'boarding_pass' && (() => {
+                          const raw = item.raw || {};
+                          const rawStatus = String(raw.status || '').toLowerCase();
+                          const rawPresence = String(raw.presence_status || '').toLowerCase();
+                          const isReturned = rawStatus === 'returned' || rawStatus === 'kembali' || Boolean(raw.actual_return_at);
+                          const canConfirmReturn = !isReturned && (
+                            rawStatus === 'keluar' ||
+                            rawStatus === 'disetujui' ||
+                            rawStatus === 'active' ||
+                            rawStatus === 'approved' ||
+                            rawPresence === 'di_luar' ||
+                            rawPresence === 'berobat' ||
+                            rawPresence === 'pulang'
+                          );
+                          const canTapDeparture = !isReturned && rawStatus === 'disetujui' && !raw.actual_departure_at && rawPresence !== 'di_luar';
+                          const hasPendingExtension = raw.extension_status === 'pending';
+                          if (!hasPendingExtension && !canConfirmReturn && !canTapDeparture) return null;
+                          const permitId = String(raw.id || item.id || '');
+                          return (
+                            <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#E2E8F0', flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                              {hasPendingExtension && (
+                                <TouchableOpacity
+                                  activeOpacity={0.85}
+                                  onPress={() => handleOpenReview(raw)}
+                                  style={{
+                                    flex: 1,
+                                    minWidth: 130,
+                                    backgroundColor: '#FEF3C7',
+                                    borderWidth: 1,
+                                    borderColor: '#F59E0B',
+                                    borderRadius: 10,
+                                    paddingVertical: 7,
+                                    paddingHorizontal: 10,
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: 5,
+                                  }}
+                                >
+                                  <MaterialCommunityIcons name="clock-alert-outline" size={15} color="#B45309" />
+                                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>Tinjau Perpanjangan</Text>
+                                </TouchableOpacity>
+                              )}
+                              {canConfirmReturn && (
+                                <TouchableOpacity
+                                  activeOpacity={0.85}
+                                  onPress={() => { if (permitId) void handleMusyrifCheckin(permitId); }}
+                                  style={{
+                                    flex: 1,
+                                    minWidth: 130,
+                                    backgroundColor: '#059669',
+                                    borderRadius: 12,
+                                    paddingVertical: 9,
+                                    paddingHorizontal: 10,
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: 5,
+                                    elevation: 2,
+                                  }}
+                                >
+                                  <MaterialCommunityIcons name="home-import-outline" size={15} color="#FFFFFF" />
+                                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' }}>Konfirmasi Kembali</Text>
+                                </TouchableOpacity>
+                              )}
+                              {canTapDeparture && (
+                                <TouchableOpacity
+                                  activeOpacity={0.85}
+                                  onPress={() => { if (permitId) void handleMusyrifCheckout(permitId); }}
+                                  style={{
+                                    flex: 1,
+                                    minWidth: 130,
+                                    backgroundColor: '#0284C7',
+                                    borderRadius: 12,
+                                    paddingVertical: 9,
+                                    paddingHorizontal: 10,
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: 5,
+                                    elevation: 2,
+                                  }}
+                                >
+                                  <MaterialCommunityIcons name="door-open" size={15} color="#FFFFFF" />
+                                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' }}>Tap Keluar Gerbang</Text>
+                                </TouchableOpacity>
+                              )}
+                            </View>
+                          );
+                        })()}
                       </TouchableOpacity>
                     );
-                  }
-
-                  return (
-                    <TouchableOpacity
-                      key={item.id}
-                      activeOpacity={0.85}
-                      onPress={() => {
-                        setSelectedDetail(item);
-                        setIsDetailModalOpen(true);
-                      }}
-                      style={[
-                        styles.historyItemCard,
-                        {
-                          borderLeftWidth: 4.5,
-                          borderLeftColor: tone.text,
-                          borderColor: tone.border,
-                        },
-                      ]}
-                    >
-                      <View style={styles.historyItemTop}>
-                        <View style={[styles.itemCategoryIconBox, { backgroundColor: tone.bg, borderColor: tone.border }]}>
-                          <MaterialCommunityIcons name={tone.icon as any} size={18} color={tone.text} />
-                        </View>
-                        <View style={{ flex: 1, marginLeft: 12 }}>
-                          <Text numberOfLines={1} style={styles.itemTitle}>
-                            {item.title}
-                          </Text>
-                          <Text numberOfLines={1} style={styles.itemSubtitle}>
-                            {item.subtitle}
-                          </Text>
-                        </View>
-                        <View style={[styles.statusBadgePill, { backgroundColor: tone.bg, borderColor: tone.border, flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
-                          <MaterialCommunityIcons name={tone.icon as any} size={12} color={tone.text} />
-                          <Text style={[styles.statusBadgeText, { color: tone.text }]}>{item.status}</Text>
-                        </View>
-                      </View>
-
-                      <View style={styles.historyItemBottom}>
-                        <View style={[styles.infoMetaPill, { backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: '#A7F3D0' }]}>
-                          <MaterialCommunityIcons name={isStaffReview ? "calendar-range" : "calendar-month-outline"} size={12} color={isStaffReview ? "#0D9488" : "#059669"} />
-                          <Text style={[styles.infoMetaText, { color: isStaffReview ? '#0D9488' : '#059669', fontWeight: '800' }]}>{item.time}</Text>
-                        </View>
-                        <View style={[styles.infoMetaPill, { backgroundColor: '#F0F9FF', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: '#BAE6FD' }]}>
-                          <MaterialCommunityIcons name="clock-outline" size={12} color="#0284C7" />
-                          <Text style={[styles.infoMetaText, { color: '#0284C7', fontWeight: '700' }]}>{isStaffReview ? `Diajukan: ${formatTanggalIndo(item.date)}` : item.time}</Text>
-                        </View>
-                      </View>
-
-                      {item.notes ? (
-                        <View style={[styles.notesBox, { backgroundColor: tone.bg, borderColor: tone.border, borderLeftWidth: 3.5, borderLeftColor: tone.text }]}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 3 }}>
-                            <MaterialCommunityIcons name="comment-text-outline" size={13} color={tone.text} />
-                            <Text style={{ fontSize: 11, fontWeight: '800', color: tone.text }}>
-                              {isStaffReview ? 'Alasan Pengajuan:' : 'Catatan Presensi:'}
-                            </Text>
-                          </View>
-                          <Text numberOfLines={3} style={[styles.notesText, { color: '#334155' }]}>
-                            {item.notes}
-                          </Text>
-                        </View>
-                      ) : null}
-
-                      {item.attachmentUrl ? (
-                        <TouchableOpacity
-                          activeOpacity={0.8}
-                          onPress={() => openAttachmentPreview(item.attachmentUrl, `Lampiran - ${item.title}`)}
-                          style={styles.attachmentBadgeBtn}
-                        >
-                          <MaterialCommunityIcons name="paperclip" size={14} color="#059669" />
-                          <Text style={styles.attachmentBadgeBtnText}>Lihat Lampiran Surat / Bukti</Text>
-                          <MaterialCommunityIcons name="open-in-new" size={12} color="#059669" />
-                        </TouchableOpacity>
-                      ) : null}
-
-                      {/* Info Review jika sudah pernah diproses */}
-                      {isStaffReview && (item.raw?.reviewer?.nama_lengkap || item.raw?.reviewer?.name || item.raw?.reviewed_at) ? (
-                        <View style={[styles.notesBox, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0', marginTop: 8 }]}>
-                          <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '600' }}>
-                            Ditinjau oleh: {item.raw?.reviewer?.nama_lengkap || item.raw?.reviewer?.name || 'Pimpinan'} • {formatTanggalIndo(item.raw?.reviewed_at)}
-                          </Text>
-                          {item.raw?.review_notes ? (
-                            <Text style={{ fontSize: 11, color: '#334155', marginTop: 2, fontStyle: 'italic' }}>
-                              Catatan: "{item.raw.review_notes}"
-                            </Text>
-                          ) : null}
-                        </View>
-                      ) : null}
-
-                      {/* Tombol Aksi Verifikasi: Setujui / Tolak */}
-                      {isStaffReview && (
-                        <View style={styles.reviewCardActionRow}>
-                          <TouchableOpacity
-                            activeOpacity={0.85}
-                            onPress={() => {
-                              setSelectedPermForReview(item.raw);
-                              setReviewAction('approve');
-                              setReviewNotes('');
-                              setIsReviewModalOpen(true);
-                            }}
-                            style={[styles.permActionBtn, styles.permApproveBtn]}
-                          >
-                            <MaterialCommunityIcons name="check-circle" size={15} color="#FFFFFF" />
-                            <Text style={styles.permActionBtnText}>
-                              {canReviewThis ? 'Setujui Izin' : 'Ubah ke Setujui'}
-                            </Text>
-                          </TouchableOpacity>
-
-                          <TouchableOpacity
-                            activeOpacity={0.85}
-                            onPress={() => {
-                              setSelectedPermForReview(item.raw);
-                              setReviewAction('reject');
-                              setReviewNotes('');
-                              setIsReviewModalOpen(true);
-                            }}
-                            style={[styles.permActionBtn, styles.permRejectBtn]}
-                          >
-                            <MaterialCommunityIcons name="close-circle-outline" size={15} color="#E11D48" />
-                            <Text style={[styles.permActionBtnText, { color: '#E11D48' }]}>
-                              {canReviewThis ? 'Tolak Izin' : 'Ubah ke Tolak'}
-                            </Text>
-                          </TouchableOpacity>
-                        </View>
-                      )}
-
-                      {/* Tombol Aksi Musyrif untuk Boarding Pass */}
-                      {(isStaff || isMusyrif) && item.category === 'boarding_pass' && (() => {
-                        const raw = item.raw || {};
-                        const rawStatus = String(raw.status || '').toLowerCase();
-                        const rawPresence = String(raw.presence_status || '').toLowerCase();
-                        const isReturned = rawStatus === 'returned' || rawStatus === 'kembali' || Boolean(raw.actual_return_at);
-                        const canConfirmReturn = !isReturned && (
-                          rawStatus === 'keluar' ||
-                          rawStatus === 'disetujui' ||
-                          rawStatus === 'active' ||
-                          rawStatus === 'approved' ||
-                          rawPresence === 'di_luar' ||
-                          rawPresence === 'berobat' ||
-                          rawPresence === 'pulang'
-                        );
-                        const canTapDeparture = !isReturned && rawStatus === 'disetujui' && !raw.actual_departure_at && rawPresence !== 'di_luar';
-                        const hasPendingExtension = raw.extension_status === 'pending';
-                        if (!hasPendingExtension && !canConfirmReturn && !canTapDeparture) return null;
-                        const permitId = String(raw.id || item.id || '');
-                        return (
-                          <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#E2E8F0', flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                            {hasPendingExtension && (
-                              <TouchableOpacity
-                                activeOpacity={0.85}
-                                onPress={() => handleOpenReview(raw)}
-                                style={{
-                                  flex: 1,
-                                  minWidth: 130,
-                                  backgroundColor: '#FEF3C7',
-                                  borderWidth: 1,
-                                  borderColor: '#F59E0B',
-                                  borderRadius: 10,
-                                  paddingVertical: 7,
-                                  paddingHorizontal: 10,
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: 5,
-                                }}
-                              >
-                                <MaterialCommunityIcons name="clock-alert-outline" size={15} color="#B45309" />
-                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>Tinjau Perpanjangan</Text>
-                              </TouchableOpacity>
-                            )}
-                            {canConfirmReturn && (
-                              <TouchableOpacity
-                                activeOpacity={0.85}
-                                onPress={() => { if (permitId) void handleMusyrifCheckin(permitId); }}
-                                style={{
-                                  flex: 1,
-                                  minWidth: 130,
-                                  backgroundColor: '#ECFDF5',
-                                  borderWidth: 1,
-                                  borderColor: '#10B981',
-                                  borderRadius: 10,
-                                  paddingVertical: 7,
-                                  paddingHorizontal: 10,
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: 5,
-                                }}
-                              >
-                                <MaterialCommunityIcons name="home-import-outline" size={15} color="#047857" />
-                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#047857' }}>Konfirmasi Kembali</Text>
-                              </TouchableOpacity>
-                            )}
-                            {canTapDeparture && (
-                              <TouchableOpacity
-                                activeOpacity={0.85}
-                                onPress={() => { if (permitId) void handleMusyrifCheckout(permitId); }}
-                                style={{
-                                  flex: 1,
-                                  minWidth: 130,
-                                  backgroundColor: '#F0F9FF',
-                                  borderWidth: 1,
-                                  borderColor: '#0284C7',
-                                  borderRadius: 10,
-                                  paddingVertical: 7,
-                                  paddingHorizontal: 10,
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: 5,
-                                }}
-                              >
-                                <MaterialCommunityIcons name="door-open" size={15} color="#0369A1" />
-                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#0369A1' }}>Tap Keluar Gerbang</Text>
-                              </TouchableOpacity>
-                            )}
-                          </View>
-                        );
-                      })()}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
-          </View>
+                  })}
+                </View>
+              )}
+            </View>
           </View>
         </Animated.ScrollView>
       </View>
@@ -5564,29 +5824,34 @@ export default function AbsensiScreen({ route, navigation }: any) {
           onRequestClose={() => setActiveTab('attendance')}
           statusBarTranslucent
         >
-          <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
-            {/* ── HEADER DATA MASTER TERPADU ── */}
-            <LinearGradient
-              colors={['#065F46', '#059669', '#10B981']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.masterHeaderContainer, { paddingTop: topInset + 6, paddingBottom: 14 }]}
-            >
+          <View style={{ flex: 1, backgroundColor: '#ECFDF5' }}>
+            {/* ── LATAR MOTIF SEKOLAH ── */}
+            <View style={[styles.topFoliageWrapper, { height: 260 }]} pointerEvents="none">
+              <Image source={PARENT_HOME_BG} style={styles.topFoliageBgImage} resizeMode="cover" />
+              <LinearGradient
+                colors={['rgba(236, 253, 245, 0)', 'rgba(236, 253, 245, 0.55)', '#ECFDF5']}
+                locations={[0, 0.5, 1]}
+                style={StyleSheet.absoluteFill}
+              />
+            </View>
+
+            {/* ── CLEAN MINT HERO HEADER REKAP SISWA ── */}
+            <View style={[styles.masterHeaderContainer, { paddingTop: topInset + 6, paddingBottom: 10 }]}>
               <View style={styles.masterHeaderTopRow}>
                 <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={0.75}
                   onPress={() => setActiveTab('attendance')}
                   style={styles.masterBackButton}
                   accessibilityRole="button"
                   accessibilityLabel="Kembali"
                 >
-                  <MaterialCommunityIcons name="arrow-left" size={22} color="#FFFFFF" />
+                  <MaterialCommunityIcons name="arrow-left" size={21} color="#064E3B" />
                 </TouchableOpacity>
 
                 <View style={styles.masterHeaderTitleWrap}>
                   <View style={styles.masterHeaderBadge}>
-                    <MaterialCommunityIcons name="database-check" size={12} color="#D1FAE5" />
-                    <Text style={styles.masterHeaderBadgeText}>PUSAT DATA MASTER KESISWAAN</Text>
+                    <MaterialCommunityIcons name="account-group-outline" size={12} color="#059669" />
+                    <Text style={styles.masterHeaderBadgeText}>Portal Guru & Musyrif</Text>
                   </View>
                   <Text style={styles.masterHeaderMainTitle} numberOfLines={1}>
                     Rekap Data Siswa
@@ -5595,17 +5860,17 @@ export default function AbsensiScreen({ route, navigation }: any) {
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <TouchableOpacity
-                    activeOpacity={0.7}
+                    activeOpacity={0.75}
                     onPress={() => setRekapPrintModalOpen(true)}
                     style={styles.masterRefreshButton}
                     accessibilityRole="button"
                     accessibilityLabel="Cetak dan Preview"
                   >
-                    <MaterialCommunityIcons name="printer-outline" size={20} color="#FFFFFF" />
+                    <MaterialCommunityIcons name="printer-outline" size={19} color="#064E3B" />
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    activeOpacity={0.7}
+                    activeOpacity={0.75}
                     onPress={() => {
                       setRekapSiswaDashboard(null);
                       rekapSiswaDashboardLoaded.current = false;
@@ -5617,14 +5882,14 @@ export default function AbsensiScreen({ route, navigation }: any) {
                   >
                     <MaterialCommunityIcons
                       name="refresh"
-                      size={20}
-                      color="#FFFFFF"
+                      size={19}
+                      color="#064E3B"
                       style={rekapSiswaLoading ? { transform: [{ rotate: '45deg' }] } : undefined}
                     />
                   </TouchableOpacity>
                 </View>
               </View>
-            </LinearGradient>
+            </View>
 
             {/* ── Sub-Tabs Nav: Demografi, Prestasi, Kelulusan & Alumni, Mutasi ── */}
             <View style={styles.masterSegmentContainer}>
@@ -5685,299 +5950,299 @@ export default function AbsensiScreen({ route, navigation }: any) {
                 <>
                   {/* ── KPI Stats Cards (Harmonized with HomeScreen hubCard & statCard) ── */}
                   <View style={rekapStyles.statsRow}>
-                {[
-                  { label: 'Total Siswa', value: rekapSiswaStats.total, icon: 'account-group', bg: '#F0FDF4', color: '#059669', border: '#BBF7D0', iconBg: '#DCFCE7', tag: 'Total', tagColor: '#047857', isHero: true },
-                  { label: 'Siswa Aktif', value: rekapSiswaStats.aktif, icon: 'account-check', bg: '#EFF6FF', color: '#1D4ED8', border: '#BFDBFE', iconBg: '#DBEAFE', tag: 'Aktif', tagColor: '#1D4ED8' },
-                  { label: 'Siswa Alumni', value: rekapSiswaStats.alumni, icon: 'school', bg: '#FFFBEB', color: '#D97706', border: '#FDE68A', iconBg: '#FEF3C7', tag: 'Tamat', tagColor: '#B45309' },
-                  { label: 'Pindah / Mutasi', value: rekapSiswaStats.mutasi, icon: 'account-arrow-right', bg: '#FAF5FF', color: '#7C3AED', border: '#E9D5FF', iconBg: '#F3E8FF', tag: 'Mutasi', tagColor: '#6B21A8' },
-                  { label: 'Non-Aktif', value: rekapSiswaStats.nonaktif, icon: 'account-cancel', bg: '#FFF1F2', color: '#E11D48', border: '#FECDD3', iconBg: '#FFE4E6', tag: 'Pasif', tagColor: '#BE123C' },
-                ].map((card) => {
-                  if (card.isHero) {
-                    return (
-                      <View key={card.label} style={[rekapStyles.statHeroCard, { backgroundColor: card.bg, borderColor: card.border }]}>
-                        <View style={rekapStyles.statHeroTopRow}>
-                          <View style={[rekapStyles.statHeroIconBox, { backgroundColor: card.iconBg }]}>
-                            <MaterialCommunityIcons name={card.icon as any} size={22} color={card.color} />
-                          </View>
-                          <View style={[rekapStyles.statHeroTag, { backgroundColor: card.iconBg }]}>
-                            <Text style={[rekapStyles.statHeroTagText, { color: card.tagColor }]}>Data Terpadu</Text>
-                          </View>
-                        </View>
-                        <View style={rekapStyles.statHeroContentRow}>
-                          <View>
-                            <Text style={rekapStyles.statHeroLabel}>TOTAL KESELURUHAN SISWA</Text>
-                            <Text style={rekapStyles.statHeroValue}>{card.value}</Text>
-                          </View>
-                          <View style={rekapStyles.statHeroFooterBadge}>
-                            <Text style={rekapStyles.statHeroFooterText}>100% Terdaftar</Text>
-                          </View>
-                        </View>
-                      </View>
-                    );
-                  }
-                  const percent = rekapSiswaStats.total ? ((card.value / rekapSiswaStats.total) * 100).toFixed(1) : '0';
-                  return (
-                    <View key={card.label} style={[rekapStyles.statCard, { backgroundColor: card.bg, borderColor: card.border }]}>
-                      <View style={rekapStyles.statTopRow}>
-                        <View style={[rekapStyles.statIconBox, { backgroundColor: card.iconBg }]}>
-                          <MaterialCommunityIcons name={card.icon as any} size={18} color={card.color} />
-                        </View>
-                        <View style={[rekapStyles.statTag, { backgroundColor: card.iconBg }]}>
-                          <Text style={[rekapStyles.statTagText, { color: card.tagColor }]}>{card.tag}</Text>
-                        </View>
-                      </View>
-                      <Text style={rekapStyles.statLabel}>{card.label}</Text>
-                      <Text style={rekapStyles.statValue}>{card.value}</Text>
-                      <View style={rekapStyles.statFooter}>
-                        <Text style={[rekapStyles.statFooterText, { color: card.color }]}>{percent}% dari total</Text>
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-
-              {/* ── Filter Bar ── */}
-              <View style={rekapStyles.filterCard}>
-                <View style={rekapStyles.filterCardHeader}>
-                  <Text style={rekapStyles.filterCardTitle}>Filter Laporan Siswa</Text>
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      setRekapSiswaCari('');
-                      setRekapSiswaFilterUnit('semua');
-                      setRekapSiswaFilterKelas('semua');
-                      setRekapSiswaFilterStatus('semua');
-                      setRekapSiswaFilterGender('semua');
-                      setRekapSiswaPage(1);
-                    }}
-                  >
-                    <Text style={rekapStyles.filterResetBtn}>Reset Filter</Text>
-                  </TouchableOpacity>
-                </View>
-
-                {/* Pencarian */}
-                <View style={rekapStyles.searchBox}>
-                  <MaterialCommunityIcons name="magnify" size={18} color="#94A3B8" />
-                  <TextInput
-                    style={rekapStyles.searchInput}
-                    placeholder="Cari NIS, nama, kelas, unit..."
-                    placeholderTextColor="#94A3B8"
-                    value={rekapSiswaCari}
-                    onChangeText={(v) => { setRekapSiswaCari(v); setRekapSiswaPage(1); }}
-                  />
-                  {rekapSiswaCari.length > 0 && (
-                    <TouchableOpacity onPress={() => setRekapSiswaCari('')}>
-                      <MaterialCommunityIcons name="close-circle" size={16} color="#94A3B8" />
-                    </TouchableOpacity>
-                  )}
-                </View>
-
-                {/* ── 1. Unit Pendidikan: Jika 1 unit tampilkan CARD, jika >1 unit tampilkan DROPDOWN ── */}
-                {daftarUnitRekap.length === 1 ? (
-                  <View style={rekapStyles.singleUnitNoticeCard}>
-                    <View style={rekapStyles.singleUnitNoticeIconBox}>
-                      <MaterialCommunityIcons name="domain" size={20} color="#059669" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={rekapStyles.singleUnitNoticeSub}>Unit Pendidikan</Text>
-                      <Text style={rekapStyles.singleUnitNoticeTitle} numberOfLines={1}>
-                        {String(daftarUnitRekap[0] || '')}
-                      </Text>
-                    </View>
-                    <View style={rekapStyles.singleUnitNoticeBadge}>
-                      <Text style={rekapStyles.singleUnitNoticeBadgeText}>Terpilih</Text>
-                    </View>
-                  </View>
-                ) : daftarUnitRekap.length > 1 ? (
-                  <View style={{ marginBottom: 10 }}>
-                    <Text style={rekapStyles.filterLabel}>Unit Pendidikan</Text>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setRekapUnitDropdownOpen(true)}
-                      style={rekapStyles.dropdownTrigger}
-                    >
-                      <MaterialCommunityIcons name="domain" size={18} color="#059669" />
-                      <Text style={rekapStyles.dropdownTriggerText} numberOfLines={1}>
-                        {rekapSiswaFilterUnit === 'semua' ? 'Semua Unit Pendidikan' : rekapSiswaFilterUnit}
-                      </Text>
-                      <MaterialCommunityIcons name="chevron-down" size={20} color="#64748B" />
-                    </TouchableOpacity>
-                  </View>
-                ) : null}
-
-                {/* ── 2. Status Siswa: DROPDOWN ── */}
-                <Text style={rekapStyles.filterLabel}>Status Siswa</Text>
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => setRekapStatusDropdownOpen(true)}
-                  style={rekapStyles.dropdownTrigger}
-                >
-                  <MaterialCommunityIcons name="account-check-outline" size={18} color="#059669" />
-                  <Text style={rekapStyles.dropdownTriggerText} numberOfLines={1}>
-                    {rekapStatusOptions.find((o) => o.key === rekapSiswaFilterStatus)?.label || 'Semua Status'}
-                  </Text>
-                  <MaterialCommunityIcons name="chevron-down" size={20} color="#64748B" />
-                </TouchableOpacity>
-
-                {/* ── 3. Kelas / Rombel: DROPDOWN ── */}
-                {daftarKelasRekap.length > 0 && (
-                  <>
-                    <Text style={rekapStyles.filterLabel}>Kelas / Rombel</Text>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setRekapKelasDropdownOpen(true)}
-                      style={rekapStyles.dropdownTrigger}
-                    >
-                      <MaterialCommunityIcons name="google-classroom" size={18} color="#059669" />
-                      <Text style={rekapStyles.dropdownTriggerText} numberOfLines={1}>
-                        {rekapSiswaFilterKelas === 'semua' ? 'Semua Kelas & Rombel' : rekapSiswaFilterKelas}
-                      </Text>
-                      <MaterialCommunityIcons name="chevron-down" size={20} color="#64748B" />
-                    </TouchableOpacity>
-                  </>
-                )}
-
-                {/* ── 4. Jenis Kelamin: Pills ── */}
-                <Text style={rekapStyles.filterLabel}>Jenis Kelamin</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
-                  {[
-                    { key: 'semua', label: 'Semua Gender' },
-                    { key: 'L', label: 'Laki-laki (L)' },
-                    { key: 'P', label: 'Perempuan (P)' },
-                  ].map((opt) => (
-                    <TouchableOpacity
-                      key={opt.key}
-                      activeOpacity={0.8}
-                      onPress={() => { setRekapSiswaFilterGender(opt.key); setRekapSiswaPage(1); }}
-                      style={[
-                        rekapStyles.filterPill,
-                        rekapSiswaFilterGender === opt.key && rekapStyles.filterPillActive,
-                      ]}
-                    >
-                      <Text style={[
-                        rekapStyles.filterPillText,
-                        rekapSiswaFilterGender === opt.key && rekapStyles.filterPillTextActive,
-                      ]}>
-                        {opt.label}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
-
-              {/* ── Daftar Siswa ── */}
-              <View style={rekapStyles.listCard}>
-                <View style={rekapStyles.listHeader}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                    <MaterialCommunityIcons name="format-list-bulleted" size={16} color="#059669" />
-                    <Text style={rekapStyles.listHeaderTitle}>
-                      Daftar Rincian Siswa
-                    </Text>
-                    <View style={rekapStyles.listCountBadge}>
-                      <Text style={rekapStyles.listCountBadgeText}>{rekapSiswaFiltered.length} Siswa</Text>
-                    </View>
-                  </View>
-
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setRekapPrintModalOpen(true)}
-                    style={rekapStyles.printTriggerBtn}
-                  >
-                    <MaterialCommunityIcons name="printer-eye" size={15} color="#059669" />
-                    <Text style={rekapStyles.printTriggerBtnText}>Cetak & Preview</Text>
-                  </TouchableOpacity>
-                </View>
-
-                {rekapSiswaLoading ? (
-                  <View style={{ padding: 32, alignItems: 'center' }}>
-                    <ActivityIndicator size="small" color="#059669" />
-                    <Text style={{ marginTop: 10, color: '#64748B', fontSize: 13 }}>Memuat data siswa...</Text>
-                  </View>
-                ) : rekapSiswaPageData.length === 0 ? (
-                  <View style={{ padding: 32, alignItems: 'center' }}>
-                    <MaterialCommunityIcons name="account-search-outline" size={40} color="#CBD5E1" />
-                    <Text style={{ marginTop: 10, color: '#94A3B8', fontSize: 13, textAlign: 'center' }}>
-                      Tidak ada data siswa yang cocok dengan filter atau pencarian.
-                    </Text>
-                  </View>
-                ) : (
-                  <>
-                    {rekapSiswaPageData.map((item: any, idx: number) => {
-                      const statusRaw = String(item.status || (item.aktif ? 'aktif' : 'nonaktif')).toLowerCase();
-                      const isAlumni = statusRaw.includes('alumni');
-                      const isMutasi = statusRaw.includes('mutasi');
-                      const isNonaktif = !item.aktif && !isAlumni && !isMutasi;
-                      const badgeBg = isAlumni ? '#FEF9EC' : isMutasi ? '#F1F5F9' : isNonaktif ? '#FFF1F2' : '#ECFDF5';
-                      const badgeColor = isAlumni ? '#D97706' : isMutasi ? '#64748B' : isNonaktif ? '#E11D48' : '#059669';
-                      const badgeLabel = isAlumni ? 'Alumni' : isMutasi ? 'Mutasi' : isNonaktif ? 'Non-aktif' : 'Aktif';
-                      const initials = (item.nama || 'S').trim().split(' ').slice(0, 2).map((w: string) => w[0]).join('').toUpperCase();
-                      return (
-                        <TouchableOpacity
-                          key={item.id || item.nis || idx}
-                          activeOpacity={0.88}
-                          onPress={() => {
-                            setSelectedRekapSiswa(item);
-                            setRekapSiswaDetailOpen(true);
-                          }}
-                          style={rekapStyles.studentCard}
-                        >
-                          {/* Avatar inisial */}
-                          <View style={rekapStyles.studentAvatar}>
-                            {item.foto_url ? (
-                              <Image source={{ uri: item.foto_url }} style={rekapStyles.studentAvatarImg} />
-                            ) : (
-                              <Image source={getStudentAvatarSource(item)} style={rekapStyles.studentAvatarImg} />
-                            )}
-                          </View>
-                          {/* Info */}
-                          <View style={{ flex: 1, marginLeft: 12 }}>
-                            <Text numberOfLines={1} style={rekapStyles.studentName}>{item.nama || '-'}</Text>
-                            <Text numberOfLines={1} style={rekapStyles.studentNis}>
-                              NIS: {item.nis || '-'} · {item.jenis_kelamin || item.jk || '-'}
-                            </Text>
-                            <View style={rekapStyles.studentMetaRow}>
-                              <View style={rekapStyles.studentUnitBadge}>
-                                <Text numberOfLines={1} style={rekapStyles.studentUnitText}>{item.unit || '-'}</Text>
+                    {[
+                      { label: 'Total Siswa', value: rekapSiswaStats.total, icon: 'account-group', bg: '#F0FDF4', color: '#059669', border: '#BBF7D0', iconBg: '#DCFCE7', tag: 'Total', tagColor: '#047857', isHero: true },
+                      { label: 'Siswa Aktif', value: rekapSiswaStats.aktif, icon: 'account-check', bg: '#EFF6FF', color: '#1D4ED8', border: '#BFDBFE', iconBg: '#DBEAFE', tag: 'Aktif', tagColor: '#1D4ED8' },
+                      { label: 'Siswa Alumni', value: rekapSiswaStats.alumni, icon: 'school', bg: '#FFFBEB', color: '#D97706', border: '#FDE68A', iconBg: '#FEF3C7', tag: 'Tamat', tagColor: '#B45309' },
+                      { label: 'Pindah / Mutasi', value: rekapSiswaStats.mutasi, icon: 'account-arrow-right', bg: '#FAF5FF', color: '#7C3AED', border: '#E9D5FF', iconBg: '#F3E8FF', tag: 'Mutasi', tagColor: '#6B21A8' },
+                      { label: 'Non-Aktif', value: rekapSiswaStats.nonaktif, icon: 'account-cancel', bg: '#FFF1F2', color: '#E11D48', border: '#FECDD3', iconBg: '#FFE4E6', tag: 'Pasif', tagColor: '#BE123C' },
+                    ].map((card) => {
+                      if (card.isHero) {
+                        return (
+                          <View key={card.label} style={[rekapStyles.statHeroCard, { backgroundColor: card.bg, borderColor: card.border }]}>
+                            <View style={rekapStyles.statHeroTopRow}>
+                              <View style={[rekapStyles.statHeroIconBox, { backgroundColor: card.iconBg }]}>
+                                <MaterialCommunityIcons name={card.icon as any} size={22} color={card.color} />
                               </View>
-                              <Text style={rekapStyles.studentKelasDot}>·</Text>
-                              <Text numberOfLines={1} style={rekapStyles.studentKelas}>{item.kelas || '-'}</Text>
+                              <View style={[rekapStyles.statHeroTag, { backgroundColor: card.iconBg }]}>
+                                <Text style={[rekapStyles.statHeroTagText, { color: card.tagColor }]}>Data Terpadu</Text>
+                              </View>
+                            </View>
+                            <View style={rekapStyles.statHeroContentRow}>
+                              <View>
+                                <Text style={rekapStyles.statHeroLabel}>TOTAL KESELURUHAN SISWA</Text>
+                                <Text style={rekapStyles.statHeroValue}>{card.value}</Text>
+                              </View>
+                              <View style={rekapStyles.statHeroFooterBadge}>
+                                <Text style={rekapStyles.statHeroFooterText}>100% Terdaftar</Text>
+                              </View>
                             </View>
                           </View>
-                          {/* Status Badge */}
-                          <View style={[rekapStyles.statusBadge, { backgroundColor: badgeBg }]}>
-                            <Text style={[rekapStyles.statusBadgeText, { color: badgeColor }]}>{badgeLabel}</Text>
+                        );
+                      }
+                      const percent = rekapSiswaStats.total ? ((card.value / rekapSiswaStats.total) * 100).toFixed(1) : '0';
+                      return (
+                        <View key={card.label} style={[rekapStyles.statCard, { backgroundColor: card.bg, borderColor: card.border }]}>
+                          <View style={rekapStyles.statTopRow}>
+                            <View style={[rekapStyles.statIconBox, { backgroundColor: card.iconBg }]}>
+                              <MaterialCommunityIcons name={card.icon as any} size={18} color={card.color} />
+                            </View>
+                            <View style={[rekapStyles.statTag, { backgroundColor: card.iconBg }]}>
+                              <Text style={[rekapStyles.statTagText, { color: card.tagColor }]}>{card.tag}</Text>
+                            </View>
                           </View>
-                        </TouchableOpacity>
+                          <Text style={rekapStyles.statLabel}>{card.label}</Text>
+                          <Text style={rekapStyles.statValue}>{card.value}</Text>
+                          <View style={rekapStyles.statFooter}>
+                            <Text style={[rekapStyles.statFooterText, { color: card.color }]}>{percent}% dari total</Text>
+                          </View>
+                        </View>
                       );
                     })}
+                  </View>
 
-                    {/* Pagination */}
-                    {rekapSiswaTotalPages > 1 && (
-                      <View style={rekapStyles.paginationRow}>
-                        <TouchableOpacity
-                          activeOpacity={0.8}
-                          disabled={rekapSiswaPage <= 1}
-                          onPress={() => setRekapSiswaPage((p) => Math.max(1, p - 1))}
-                          style={[rekapStyles.pagBtn, rekapSiswaPage <= 1 && { opacity: 0.35 }]}
-                        >
-                          <MaterialCommunityIcons name="chevron-left" size={18} color="#fff" />
+                  {/* ── Filter Bar ── */}
+                  <View style={rekapStyles.filterCard}>
+                    <View style={rekapStyles.filterCardHeader}>
+                      <Text style={rekapStyles.filterCardTitle}>Filter Laporan Siswa</Text>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          setRekapSiswaCari('');
+                          setRekapSiswaFilterUnit('semua');
+                          setRekapSiswaFilterKelas('semua');
+                          setRekapSiswaFilterStatus('semua');
+                          setRekapSiswaFilterGender('semua');
+                          setRekapSiswaPage(1);
+                        }}
+                      >
+                        <Text style={rekapStyles.filterResetBtn}>Reset Filter</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {/* Pencarian */}
+                    <View style={rekapStyles.searchBox}>
+                      <MaterialCommunityIcons name="magnify" size={18} color="#94A3B8" />
+                      <TextInput
+                        style={rekapStyles.searchInput}
+                        placeholder="Cari NIS, nama, kelas, unit..."
+                        placeholderTextColor="#94A3B8"
+                        value={rekapSiswaCari}
+                        onChangeText={(v) => { setRekapSiswaCari(v); setRekapSiswaPage(1); }}
+                      />
+                      {rekapSiswaCari.length > 0 && (
+                        <TouchableOpacity onPress={() => setRekapSiswaCari('')}>
+                          <MaterialCommunityIcons name="close-circle" size={16} color="#94A3B8" />
                         </TouchableOpacity>
-                        <Text style={rekapStyles.pagText}>
-                          Hal {rekapSiswaPage} / {rekapSiswaTotalPages}
-                        </Text>
+                      )}
+                    </View>
+
+                    {/* ── 1. Unit Pendidikan: Jika 1 unit tampilkan CARD, jika >1 unit tampilkan DROPDOWN ── */}
+                    {daftarUnitRekap.length === 1 ? (
+                      <View style={rekapStyles.singleUnitNoticeCard}>
+                        <View style={rekapStyles.singleUnitNoticeIconBox}>
+                          <MaterialCommunityIcons name="domain" size={20} color="#059669" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={rekapStyles.singleUnitNoticeSub}>Unit Pendidikan</Text>
+                          <Text style={rekapStyles.singleUnitNoticeTitle} numberOfLines={1}>
+                            {String(daftarUnitRekap[0] || '')}
+                          </Text>
+                        </View>
+                        <View style={rekapStyles.singleUnitNoticeBadge}>
+                          <Text style={rekapStyles.singleUnitNoticeBadgeText}>Terpilih</Text>
+                        </View>
+                      </View>
+                    ) : daftarUnitRekap.length > 1 ? (
+                      <View style={{ marginBottom: 10 }}>
+                        <Text style={rekapStyles.filterLabel}>Unit Pendidikan</Text>
                         <TouchableOpacity
                           activeOpacity={0.8}
-                          disabled={rekapSiswaPage >= rekapSiswaTotalPages}
-                          onPress={() => setRekapSiswaPage((p) => Math.min(rekapSiswaTotalPages, p + 1))}
-                          style={[rekapStyles.pagBtn, rekapSiswaPage >= rekapSiswaTotalPages && { opacity: 0.35 }]}
+                          onPress={() => setRekapUnitDropdownOpen(true)}
+                          style={rekapStyles.dropdownTrigger}
                         >
-                          <MaterialCommunityIcons name="chevron-right" size={18} color="#fff" />
+                          <MaterialCommunityIcons name="domain" size={18} color="#059669" />
+                          <Text style={rekapStyles.dropdownTriggerText} numberOfLines={1}>
+                            {rekapSiswaFilterUnit === 'semua' ? 'Semua Unit Pendidikan' : rekapSiswaFilterUnit}
+                          </Text>
+                          <MaterialCommunityIcons name="chevron-down" size={20} color="#64748B" />
                         </TouchableOpacity>
                       </View>
+                    ) : null}
+
+                    {/* ── 2. Status Siswa: DROPDOWN ── */}
+                    <Text style={rekapStyles.filterLabel}>Status Siswa</Text>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setRekapStatusDropdownOpen(true)}
+                      style={rekapStyles.dropdownTrigger}
+                    >
+                      <MaterialCommunityIcons name="account-check-outline" size={18} color="#059669" />
+                      <Text style={rekapStyles.dropdownTriggerText} numberOfLines={1}>
+                        {rekapStatusOptions.find((o) => o.key === rekapSiswaFilterStatus)?.label || 'Semua Status'}
+                      </Text>
+                      <MaterialCommunityIcons name="chevron-down" size={20} color="#64748B" />
+                    </TouchableOpacity>
+
+                    {/* ── 3. Kelas / Rombel: DROPDOWN ── */}
+                    {daftarKelasRekap.length > 0 && (
+                      <>
+                        <Text style={rekapStyles.filterLabel}>Kelas / Rombel</Text>
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => setRekapKelasDropdownOpen(true)}
+                          style={rekapStyles.dropdownTrigger}
+                        >
+                          <MaterialCommunityIcons name="google-classroom" size={18} color="#059669" />
+                          <Text style={rekapStyles.dropdownTriggerText} numberOfLines={1}>
+                            {rekapSiswaFilterKelas === 'semua' ? 'Semua Kelas & Rombel' : rekapSiswaFilterKelas}
+                          </Text>
+                          <MaterialCommunityIcons name="chevron-down" size={20} color="#64748B" />
+                        </TouchableOpacity>
+                      </>
                     )}
-                  </>
-                )}
-              </View>
+
+                    {/* ── 4. Jenis Kelamin: Pills ── */}
+                    <Text style={rekapStyles.filterLabel}>Jenis Kelamin</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
+                      {[
+                        { key: 'semua', label: 'Semua Gender' },
+                        { key: 'L', label: 'Laki-laki (L)' },
+                        { key: 'P', label: 'Perempuan (P)' },
+                      ].map((opt) => (
+                        <TouchableOpacity
+                          key={opt.key}
+                          activeOpacity={0.8}
+                          onPress={() => { setRekapSiswaFilterGender(opt.key); setRekapSiswaPage(1); }}
+                          style={[
+                            rekapStyles.filterPill,
+                            rekapSiswaFilterGender === opt.key && rekapStyles.filterPillActive,
+                          ]}
+                        >
+                          <Text style={[
+                            rekapStyles.filterPillText,
+                            rekapSiswaFilterGender === opt.key && rekapStyles.filterPillTextActive,
+                          ]}>
+                            {opt.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </ScrollView>
+                  </View>
+
+                  {/* ── Daftar Siswa ── */}
+                  <View style={rekapStyles.listCard}>
+                    <View style={rekapStyles.listHeader}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                        <MaterialCommunityIcons name="format-list-bulleted" size={16} color="#059669" />
+                        <Text style={rekapStyles.listHeaderTitle}>
+                          Daftar Rincian Siswa
+                        </Text>
+                        <View style={rekapStyles.listCountBadge}>
+                          <Text style={rekapStyles.listCountBadgeText}>{rekapSiswaFiltered.length} Siswa</Text>
+                        </View>
+                      </View>
+
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setRekapPrintModalOpen(true)}
+                        style={rekapStyles.printTriggerBtn}
+                      >
+                        <MaterialCommunityIcons name="printer-eye" size={15} color="#059669" />
+                        <Text style={rekapStyles.printTriggerBtnText}>Cetak & Preview</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {rekapSiswaLoading ? (
+                      <View style={{ padding: 32, alignItems: 'center' }}>
+                        <ActivityIndicator size="small" color="#059669" />
+                        <Text style={{ marginTop: 10, color: '#64748B', fontSize: 13 }}>Memuat data siswa...</Text>
+                      </View>
+                    ) : rekapSiswaPageData.length === 0 ? (
+                      <View style={{ padding: 32, alignItems: 'center' }}>
+                        <MaterialCommunityIcons name="account-search-outline" size={40} color="#CBD5E1" />
+                        <Text style={{ marginTop: 10, color: '#94A3B8', fontSize: 13, textAlign: 'center' }}>
+                          Tidak ada data siswa yang cocok dengan filter atau pencarian.
+                        </Text>
+                      </View>
+                    ) : (
+                      <>
+                        {rekapSiswaPageData.map((item: any, idx: number) => {
+                          const statusRaw = String(item.status || (item.aktif ? 'aktif' : 'nonaktif')).toLowerCase();
+                          const isAlumni = statusRaw.includes('alumni');
+                          const isMutasi = statusRaw.includes('mutasi');
+                          const isNonaktif = !item.aktif && !isAlumni && !isMutasi;
+                          const badgeBg = isAlumni ? '#FEF9EC' : isMutasi ? '#F1F5F9' : isNonaktif ? '#FFF1F2' : '#ECFDF5';
+                          const badgeColor = isAlumni ? '#D97706' : isMutasi ? '#64748B' : isNonaktif ? '#E11D48' : '#059669';
+                          const badgeLabel = isAlumni ? 'Alumni' : isMutasi ? 'Mutasi' : isNonaktif ? 'Non-aktif' : 'Aktif';
+                          const initials = (item.nama || 'S').trim().split(' ').slice(0, 2).map((w: string) => w[0]).join('').toUpperCase();
+                          return (
+                            <TouchableOpacity
+                              key={item.id || item.nis || idx}
+                              activeOpacity={0.88}
+                              onPress={() => {
+                                setSelectedRekapSiswa(item);
+                                setRekapSiswaDetailOpen(true);
+                              }}
+                              style={rekapStyles.studentCard}
+                            >
+                              {/* Avatar inisial */}
+                              <View style={rekapStyles.studentAvatar}>
+                                {item.foto_url ? (
+                                  <Image source={{ uri: item.foto_url }} style={rekapStyles.studentAvatarImg} />
+                                ) : (
+                                  <Image source={getStudentAvatarSource(item)} style={rekapStyles.studentAvatarImg} />
+                                )}
+                              </View>
+                              {/* Info */}
+                              <View style={{ flex: 1, marginLeft: 12 }}>
+                                <Text numberOfLines={1} style={rekapStyles.studentName}>{item.nama || '-'}</Text>
+                                <Text numberOfLines={1} style={rekapStyles.studentNis}>
+                                  NIS: {item.nis || '-'} · {item.jenis_kelamin || item.jk || '-'}
+                                </Text>
+                                <View style={rekapStyles.studentMetaRow}>
+                                  <View style={rekapStyles.studentUnitBadge}>
+                                    <Text numberOfLines={1} style={rekapStyles.studentUnitText}>{item.unit || '-'}</Text>
+                                  </View>
+                                  <Text style={rekapStyles.studentKelasDot}>·</Text>
+                                  <Text numberOfLines={1} style={rekapStyles.studentKelas}>{item.kelas || '-'}</Text>
+                                </View>
+                              </View>
+                              {/* Status Badge */}
+                              <View style={[rekapStyles.statusBadge, { backgroundColor: badgeBg }]}>
+                                <Text style={[rekapStyles.statusBadgeText, { color: badgeColor }]}>{badgeLabel}</Text>
+                              </View>
+                            </TouchableOpacity>
+                          );
+                        })}
+
+                        {/* Pagination */}
+                        {rekapSiswaTotalPages > 1 && (
+                          <View style={rekapStyles.paginationRow}>
+                            <TouchableOpacity
+                              activeOpacity={0.8}
+                              disabled={rekapSiswaPage <= 1}
+                              onPress={() => setRekapSiswaPage((p) => Math.max(1, p - 1))}
+                              style={[rekapStyles.pagBtn, rekapSiswaPage <= 1 && { opacity: 0.35 }]}
+                            >
+                              <MaterialCommunityIcons name="chevron-left" size={18} color="#fff" />
+                            </TouchableOpacity>
+                            <Text style={rekapStyles.pagText}>
+                              Hal {rekapSiswaPage} / {rekapSiswaTotalPages}
+                            </Text>
+                            <TouchableOpacity
+                              activeOpacity={0.8}
+                              disabled={rekapSiswaPage >= rekapSiswaTotalPages}
+                              onPress={() => setRekapSiswaPage((p) => Math.min(rekapSiswaTotalPages, p + 1))}
+                              style={[rekapStyles.pagBtn, rekapSiswaPage >= rekapSiswaTotalPages && { opacity: 0.35 }]}
+                            >
+                              <MaterialCommunityIcons name="chevron-right" size={18} color="#fff" />
+                            </TouchableOpacity>
+                          </View>
+                        )}
+                      </>
+                    )}
+                  </View>
                 </>
               )}
 
@@ -7588,10 +7853,10 @@ export default function AbsensiScreen({ route, navigation }: any) {
                                   {selectedDetail.raw?.presence_status === 'berobat'
                                     ? 'Sedang Berobat'
                                     : selectedDetail.raw?.presence_status === 'di_luar'
-                                    ? 'Sedang di Luar Pesantren'
-                                    : selectedDetail.raw?.presence_status === 'pulang'
-                                    ? 'Pulang ke Rumah'
-                                    : 'Berada di Asrama / Pondok'}
+                                      ? 'Sedang di Luar Pesantren'
+                                      : selectedDetail.raw?.presence_status === 'pulang'
+                                        ? 'Pulang ke Rumah'
+                                        : 'Berada di Asrama / Pondok'}
                                 </Text>
                               </View>
                             </View>
@@ -8961,24 +9226,33 @@ export default function AbsensiScreen({ route, navigation }: any) {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.dropOffModalOverlay}
         >
-          <View style={styles.dropOffModalCard}>
-            <View style={[styles.dropOffModalTopBar, { backgroundColor: '#0D9488' }]} />
-
-            <View style={styles.dropOffModalHeader}>
-              <View style={[styles.dropOffHeaderIconWrap, { backgroundColor: '#CCFBF1' }]}>
-                <MaterialCommunityIcons name="calendar-check" size={24} color="#0D9488" />
+          <View style={[styles.dropOffModalCard, { padding: 0, overflow: 'hidden' }]}>
+            <LinearGradient
+              colors={['#047857', '#059669', '#0D9488']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 16 }}
+            >
+              <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' }}>
+                <MaterialCommunityIcons name="calendar-check" size={23} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.dropOffModalTitle}>
+                <Text style={{ fontSize: 15.5, fontWeight: '900', color: '#FFFFFF' }}>
                   Terbitkan Izin / Kegiatan Luar
                 </Text>
-                <Text style={styles.dropOffModalSubtitle}>
+                <Text style={{ fontSize: 11, color: '#D1FAE5', marginTop: 2 }}>
                   Pilih 1 atau lebih santri, penanggung jawab, serta jam pergi &amp; pulang
                 </Text>
               </View>
-            </View>
+              <TouchableOpacity
+                onPress={() => setMusyrifNewPermitModalVisible(false)}
+                style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <MaterialCommunityIcons name="close" size={18} color="#FFFFFF" />
+              </TouchableOpacity>
+            </LinearGradient>
 
-            <ScrollView style={{ maxHeight: 430 }} showsVerticalScrollIndicator={false}>
+            <ScrollView style={{ maxHeight: 430, paddingHorizontal: 18, paddingTop: 14 }} showsVerticalScrollIndicator={false}>
               {/* 1. Multi-Pilih Santri */}
               <Text style={styles.dropOffInputLabel}>
                 Pilih Santri ({musyrifNewPermitForm.student_ids.length} dipilih) *
@@ -9266,29 +9540,32 @@ export default function AbsensiScreen({ route, navigation }: any) {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.dropOffModalOverlay}
         >
-          <View style={styles.dropOffModalCard}>
-            <View style={[styles.dropOffModalTopBar, { backgroundColor: '#059669' }]} />
-
-            <View style={styles.dropOffModalHeader}>
-              <View style={[styles.dropOffHeaderIconWrap, { backgroundColor: '#DCFCE7' }]}>
-                <MaterialCommunityIcons name="calendar-clock" size={24} color="#059669" />
+          <View style={[styles.dropOffModalCard, { padding: 0, overflow: 'hidden' }]}>
+            <LinearGradient
+              colors={['#3730A3', '#4F46E5', '#6366F1']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 16 }}
+            >
+              <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' }}>
+                <MaterialCommunityIcons name="calendar-clock" size={23} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.dropOffModalTitle}>
+                <Text style={{ fontSize: 15.5, fontWeight: '900', color: '#FFFFFF' }}>
                   Jadwal Massal Kepulangan Santri
                 </Text>
-                <Text style={styles.dropOffModalSubtitle}>
+                <Text style={{ fontSize: 11, color: '#E0E7FF', marginTop: 2 }}>
                   Atur jam pulang & batas kembali serentak
                 </Text>
               </View>
               <TouchableOpacity
                 onPress={() => setMusyrifBatchModalVisible(false)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                style={styles.dropOffModalCloseBtn}
+                style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}
               >
-                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+                <MaterialCommunityIcons name="close" size={18} color="#FFFFFF" />
               </TouchableOpacity>
-            </View>
+            </LinearGradient>
 
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.dropOffModalBody}>
               <Text style={styles.dropOffInputLabel}>Jenis Kepulangan Massal *</Text>
@@ -9404,29 +9681,32 @@ export default function AbsensiScreen({ route, navigation }: any) {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.dropOffModalOverlay}
         >
-          <View style={styles.dropOffModalCard}>
-            <View style={[styles.dropOffModalTopBar, { backgroundColor: '#E11D48' }]} />
-
-            <View style={styles.dropOffModalHeader}>
-              <View style={[styles.dropOffHeaderIconWrap, { backgroundColor: '#FFE4E6' }]}>
-                <MaterialCommunityIcons name="ambulance" size={24} color="#E11D48" />
+          <View style={[styles.dropOffModalCard, { padding: 0, overflow: 'hidden' }]}>
+            <LinearGradient
+              colors={['#9F1239', '#E11D48', '#F43F5E']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 16 }}
+            >
+              <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' }}>
+                <MaterialCommunityIcons name="ambulance" size={23} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.dropOffModalTitle}>
+                <Text style={{ fontSize: 15.5, fontWeight: '900', color: '#FFFFFF' }}>
                   Izin Darurat / Santri Sakit
                 </Text>
-                <Text style={styles.dropOffModalSubtitle}>
+                <Text style={{ fontSize: 11, color: '#FFE4E6', marginTop: 2 }}>
                   Fast-track rujukan medis atau keperluan mendesak
                 </Text>
               </View>
               <TouchableOpacity
                 onPress={() => setMusyrifEmergencyModalVisible(false)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                style={styles.dropOffModalCloseBtn}
+                style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}
               >
-                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+                <MaterialCommunityIcons name="close" size={18} color="#FFFFFF" />
               </TouchableOpacity>
-            </View>
+            </LinearGradient>
 
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.dropOffModalBody}>
               <Text style={styles.dropOffInputLabel}>Pilih Santri *</Text>
@@ -10925,15 +11205,15 @@ const styles = StyleSheet.create({
   },
   historyItemCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1.5,
+    borderWidth: 1.2,
+    borderColor: '#A7F3D0',
+    shadowColor: '#059669',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
   historyItemTop: {
     flexDirection: 'row',
@@ -11468,13 +11748,19 @@ const styles = StyleSheet.create({
   // Period Filter Chips
   periodChipsRow: {
     flexDirection: 'row',
-    gap: 6,
+    alignItems: 'center',
+    gap: 8,
     paddingHorizontal: 2,
+    paddingVertical: 2,
   },
   periodChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -11813,16 +12099,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  /* ── Master Data Header & Sub-Tabs Style (Harmonisasi Data Master) ── */
+  /* ── Clean Mint Hero Header (Seragam Mutaba'ah, Tahfizh & Bank Soal) ── */
   masterHeaderContainer: {
     paddingHorizontal: 16,
-    paddingBottom: 16,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    elevation: 4,
-    shadowColor: '#000000',
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
+    paddingBottom: 10,
+    backgroundColor: 'transparent',
   },
   masterHeaderTopRow: {
     flexDirection: 'row',
@@ -11830,12 +12111,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   masterBackButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#A7F3D0',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#059669',
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   masterHeaderTitleWrap: {
     flex: 1,
@@ -11843,37 +12131,56 @@ const styles = StyleSheet.create({
   masterHeaderBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    alignSelf: 'flex-start',
+    gap: 5,
+    backgroundColor: '#059669',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    marginBottom: 4,
   },
   masterHeaderBadgeText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '800',
-    color: 'rgba(255, 255, 255, 0.85)',
-    letterSpacing: 0.6,
+    color: '#FFFFFF',
   },
   masterHeaderMainTitle: {
-    fontSize: 17,
+    fontSize: 19,
     fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: 0.2,
+    color: '#064E3B',
+    letterSpacing: -0.2,
   },
   masterRefreshButton: {
     width: 38,
     height: 38,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#A7F3D0',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#059669',
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   masterSearchBar: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 14,
+    borderWidth: 1.2,
+    borderColor: '#A7F3D0',
     paddingHorizontal: 12,
-    height: 42,
+    height: 44,
     marginTop: 12,
     gap: 8,
+    shadowColor: '#059669',
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1.5,
   },
   masterSearchInput: {
     flex: 1,
@@ -11885,13 +12192,19 @@ const styles = StyleSheet.create({
   masterKpiCardsRow: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: 12,
+    marginTop: 10,
   },
   masterKpiBox: {
     flex: 1,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: 16,
+    borderWidth: 1.2,
     overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#059669',
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   masterKpiBoxGradient: {
     padding: 9,
@@ -11924,12 +12237,10 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
 
-  /* ── Master Segmented Sub-Tabs Bar ── */
+  /* ── Master Segmented Sub-Tabs Bar (Menyatu dengan Canvas Mint) ── */
   masterSegmentContainer: {
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-    paddingVertical: 8,
+    backgroundColor: 'transparent',
+    paddingVertical: 6,
   },
   masterSegmentScroll: {
     paddingHorizontal: 14,
@@ -11940,9 +12251,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 10,
+    paddingHorizontal: 13,
+    borderRadius: 12,
     backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     gap: 6,
   },
   masterSegmentBtnActive: {

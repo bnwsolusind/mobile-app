@@ -4069,9 +4069,9 @@ export default function MaterialScreen({ route, navigation }: any) {
                       <View style={[styles.audioProgressBarFill, { width: isPlayingAudio ? '45%' : '0%' }]} />
                     </View>
                     <View style={styles.audioTimeRow}>
-                      <Text style={styles.audioTimeText}>{isPlayingAudio ? '02:45' : '00:00'}</Text>
+                      <Text style={styles.audioTimeText}>00:00</Text>
                       <Text style={styles.audioTimeText}>
-                        {activeAttachment?.durasi_detik ? `${Math.floor(activeAttachment.durasi_detik / 60)}:${String(activeAttachment.durasi_detik % 60).padStart(2, '0')}` : '06:12'}
+                        {activeAttachment?.durasi_detik ? `${Math.floor(activeAttachment.durasi_detik / 60)}:${String(activeAttachment.durasi_detik % 60).padStart(2, '0')}` : '--:--'}
                       </Text>
                     </View>
 

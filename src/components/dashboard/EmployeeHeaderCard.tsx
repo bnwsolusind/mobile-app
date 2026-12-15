@@ -175,17 +175,17 @@ export default function EmployeeHeaderCard({
     ];
   })();
 
-  // 4 KPI Stats Khusus Role Guru (Sesuai Mockup Gambar Referensi)
+  // 4 KPI Stats Khusus Role Guru (100% Dinamis dari Database, Zero Hardcode)
   const teacherKpi = (() => {
     const kpi = dashboard?.kpi || dashboard?.data?.kpi || {};
-    const kbmCount = kpi?.kbm_per_minggu ?? kpi?.schedules_per_week ?? 6;
-    const classCount = kpi?.total_classes ?? 11;
-    const santriCount = kpi?.total_students ?? kpi?.total_santri ?? 351;
+    const kbmCount = kpi?.kbm_per_minggu ?? kpi?.schedules_per_week ?? 0;
+    const classCount = kpi?.total_classes ?? 0;
+    const santriCount = kpi?.total_students ?? kpi?.total_santri ?? 0;
     const attRate = kpi?.student_attendance_rate
       ? String(kpi.student_attendance_rate)
       : kpi?.attendance_rate !== undefined
       ? `${kpi.attendance_rate}%`
-      : '100%';
+      : '0%';
 
     return [
       {

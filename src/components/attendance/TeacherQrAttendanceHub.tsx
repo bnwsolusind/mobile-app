@@ -1292,8 +1292,8 @@ export default function TeacherQrAttendanceHub({
     radiusMeter: number;
   }>({
     name: teacherUnit,
-    latitude: Number(userAny?.unit?.latitude ?? userAny?.education_unit?.latitude ?? -0.9242000),
-    longitude: Number(userAny?.unit?.longitude ?? userAny?.education_unit?.longitude ?? 100.3621000),
+    latitude: Number(userAny?.unit?.latitude ?? userAny?.education_unit?.latitude ?? 0),
+    longitude: Number(userAny?.unit?.longitude ?? userAny?.education_unit?.longitude ?? 0),
     radiusMeter: Math.min(Number(userAny?.unit?.radius_meter ?? userAny?.education_unit?.radius_meter ?? 30), 30),
   });
 
@@ -1472,8 +1472,8 @@ export default function TeacherQrAttendanceHub({
           confirmText: 'Simulasi Area Unit',
           cancelText: 'Batal',
           onConfirm: () => {
-            const fallbackLat = Number(unitLocation.latitude || -0.9242000);
-            const fallbackLng = Number(unitLocation.longitude || 100.3621000);
+            const fallbackLat = Number(unitLocation.latitude || 0);
+            const fallbackLng = Number(unitLocation.longitude || 0);
             const simulated = { latitude: fallbackLat, longitude: fallbackLng, accuracy: 5 };
             setUserLocation(simulated);
             setFeedbackModal(null);

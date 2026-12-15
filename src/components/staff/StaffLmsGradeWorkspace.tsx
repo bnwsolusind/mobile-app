@@ -1557,7 +1557,10 @@ export default function StaffLmsGradeWorkspace({
                     </Text>
                     <Text style={[styles.raporIdentityLabel, { marginTop: 8 }]}>Semester & T.A.</Text>
                     <Text style={styles.raporIdentityVal}>
-                      {selectedRaporDetail?.semester?.nama_semester || 'Semester'} · 2026/2027
+                      {selectedRaporDetail?.semester?.nama_semester || 'Semester'}
+                      {selectedRaporDetail?.tahun_ajaran?.nama || selectedRaporDetail?.academic_year
+                        ? ` · ${selectedRaporDetail?.tahun_ajaran?.nama || selectedRaporDetail?.academic_year}`
+                        : ''}
                     </Text>
                   </View>
                 </View>

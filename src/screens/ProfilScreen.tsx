@@ -998,7 +998,7 @@ export default function ProfilScreen({ navigation }: any) {
                   )}
                 </View>
 
-                <Text style={styles.heroEmail} numberOfLines={1}>{user?.email || 'email@sekolah.sch.id'}</Text>
+                <Text style={styles.heroEmail} numberOfLines={1}>{user?.email || '-'}</Text>
 
                 {/* KPI STATS ROW */}
                 <View style={styles.heroStatsRow}>

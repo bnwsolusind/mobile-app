@@ -2606,7 +2606,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
                           style={styles.gradedHeroGradient}
                         >
                           <View style={styles.gradedScoreCircle}>
-                            <Text style={styles.gradedScoreVal}>{sub?.nilai_guru ?? sub?.nilai ?? 92}</Text>
+                            <Text style={styles.gradedScoreVal}>{sub?.nilai_guru ?? sub?.nilai ?? '-'}</Text>
                             <Text style={styles.gradedScoreMax}>/100</Text>
                           </View>
                           <View style={{ flex: 1, marginLeft: 14 }}>

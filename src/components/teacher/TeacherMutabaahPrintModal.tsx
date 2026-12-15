@@ -101,7 +101,7 @@ export const TeacherMutabaahPrintModal: React.FC<TeacherMutabaahPrintModalProps>
     assignment?.unit_address ||
     context?.unit?.address ||
     context?.school_address ||
-    'Jl. Gunung Juaro, Surau Gadang, Kec. Nanggalo, Kota Padang, Sumatera Barat';
+    '';
   const headmasterName =
     assignment?.headmaster_name ||
     context?.headmaster_name ||
@@ -615,22 +615,25 @@ export const TeacherMutabaahPrintModal: React.FC<TeacherMutabaahPrintModalProps>
                         <Text style={[styles.th, { width: 68, textAlign: 'center' }]}>% Capaian</Text>
                       </View>
                       {items.map((it: any, idx: number) => {
+                        const totalDays = Number(it.total_days ?? 0);
                         const hasScore = studentScore > 0;
-                        const itemScore = hasScore ? Math.min(100, Math.max(50, Math.round(studentScore + ((idx % 3) - 1) * 2))) : 0;
-                        const baikDays = Math.round((itemScore / 100) * 30);
-                        const kurangDays = hasScore ? 30 - baikDays : 0;
+                        const itemScore = it.score != null ? Math.round(Number(it.score)) : (hasScore ? Math.round(studentScore) : 0);
+                        const baikDays = it.baik_days != null ? Number(it.baik_days) : (totalDays > 0 ? Math.round((itemScore / 100) * totalDays) : 0);
+                        const kurangDays = it.kurang_days != null ? Number(it.kurang_days) : (totalDays > 0 && hasScore ? Math.max(0, totalDays - baikDays) : 0);
                         return (
                           <View key={it.id || idx} style={styles.tableBodyRow}>
                             <Text style={[styles.td, { width: 28, textAlign: 'center', fontSize: 10 }]}>{idx + 1}</Text>
                             <Text style={[styles.td, { flex: 1, paddingLeft: 8, fontWeight: '700' }]}>
                               {it.name}
                             </Text>
-                            <Text style={[styles.td, { width: 56, textAlign: 'center' }]}>30 Hari</Text>
+                            <Text style={[styles.td, { width: 56, textAlign: 'center' }]}>
+                              {totalDays > 0 ? `${totalDays} Hari` : '—'}
+                            </Text>
                             <Text style={[styles.td, { width: 56, textAlign: 'center', color: '#047857', fontWeight: '800' }]}>
-                              {hasScore ? `${baikDays}x` : '—'}
+                              {hasScore && totalDays > 0 ? `${baikDays}x` : '—'}
                             </Text>
                             <Text style={[styles.td, { width: 56, textAlign: 'center', color: '#B45309', fontWeight: '800' }]}>
-                              {hasScore ? `${kurangDays}x` : '—'}
+                              {hasScore && totalDays > 0 ? `${kurangDays}x` : '—'}
                             </Text>
                             <Text style={[styles.td, { width: 68, textAlign: 'center', fontWeight: '900', color: '#0F172A' }]}>
                               {hasScore ? `${itemScore}%` : '—'}

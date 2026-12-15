@@ -423,8 +423,11 @@ export default function ParentPortalScreen({ route, navigation }: any) {
         (activeChild as any)?.unit?.phone ||
         (activeChild as any)?.metadata?.phone ||
         mobileConfig?.branding?.contact?.phone ||
-        '08116661141';
+        '';
       const cleanPhone = String(rawPhone).replace(/\D/g, '').replace(/^0/, '62');
+      if (!cleanPhone) {
+        return;
+      }
       const unitName =
         (activeChild as any)?.education_unit?.name ||
         (activeChild as any)?.unit?.name ||

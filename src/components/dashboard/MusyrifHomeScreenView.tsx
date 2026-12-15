@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Dimensions,
   Image,
@@ -18,6 +18,9 @@ import { HERO_COLORS, HERO_RADII, HERO_CARD_SHADOW } from '../../theme/heroToken
 import { getProfileImageUrl, DEFAULT_PARENT_AVATAR } from '../../utils/profile';
 import { resolveUnitName } from '../../utils/employeeUtils';
 import MusyrifDisciplineModal from './MusyrifDisciplineModal';
+import MusyrifWorshipModal from './MusyrifWorshipModal';
+import MusyrifTahfizhTargetModal from './MusyrifTahfizhTargetModal';
+import { mobileApiService, unwrapApiData } from '../../services/mobileApiService';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const KPI_CARD_WIDTH = Math.min(SCREEN_WIDTH - 44, 340);
@@ -97,19 +100,56 @@ export default function MusyrifHomeScreenView({
 }: MusyrifHomeScreenViewProps) {
   const [showAllMenusModal, setShowAllMenusModal] = useState(false);
   const [showDisciplineModal, setShowDisciplineModal] = useState(false);
+  const [showWorshipModal, setShowWorshipModal] = useState(false);
+  const [showTahfizhTargetModal, setShowTahfizhTargetModal] = useState(false);
+  const [liveMusyrifDash, setLiveMusyrifDash] = useState<any>(null);
+  const [liveActivePermitsCount, setLiveActivePermitsCount] = useState<number>(0);
   const [menuSearchQuery, setMenuSearchQuery] = useState('');
   const [avatarError, setAvatarError] = useState(false);
   const [activeKpiSlide, setActiveKpiSlide] = useState(0);
   const [activeKpiCategory, setActiveKpiCategory] = useState<string>('semua');
   const kpiScrollRef = useRef<ScrollView>(null);
 
-  // --- Data Dinamis dari Backend / Auth Store ---
-  const kpis = dashboard?.kpis || {};
-  const ctx = dashboard?.context || {};
+  const fetchLiveMusyrifDashboard = useCallback(async (forceRefresh = false) => {
+    try {
+      const [dashRes, permitsRes] = await Promise.allSettled([
+        mobileApiService.getMusyrifDashboard(forceRefresh ? { refresh: true } : {}),
+        mobileApiService.getMusyrifPermits(),
+      ]);
+      if (dashRes.status === 'fulfilled') {
+        const parsed = unwrapApiData<any>(dashRes.value);
+        if (parsed && typeof parsed === 'object') {
+          setLiveMusyrifDash(parsed);
+        }
+      }
+      if (permitsRes.status === 'fulfilled') {
+        const rawP = unwrapApiData<any>(permitsRes.value);
+        const list: any[] = Array.isArray(rawP) ? rawP : Array.isArray(rawP?.data) ? rawP.data : [];
+        const activeCount = list.filter((p) => {
+          const st = String(p?.status || '').toLowerCase();
+          return ['diajukan', 'pending', 'disetujui', 'approved', 'keluar', 'active'].includes(st);
+        }).length;
+        setLiveActivePermitsCount(activeCount);
+      }
+    } catch {
+      // Tetap gunakan data 0 jika offline
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchLiveMusyrifDashboard(false);
+  }, [fetchLiveMusyrifDashboard]);
+
+  // --- Data 100% Dinamis dari Backend /api/v1/musyrif/dashboard (Tanpa Hardcode) ---
+  const mergedDashboard = liveMusyrifDash || dashboard || {};
+  const kpis = mergedDashboard?.kpis || {};
+  const ctx = mergedDashboard?.context || {};
+  const charts = mergedDashboard?.charts || {};
 
   // 1. Identitas Musyrif & Unit Pondok Pesantren
-  const userName = user?.name || user?.nama || 'Musyrif Asrama';
+  const userName = ctx?.musyrif_name || user?.name || user?.nama || 'Musyrif Asrama';
   const userPosition =
+    ctx?.role ||
     user?.employee?.position?.name ||
     user?.position ||
     user?.role_name ||
@@ -120,48 +160,75 @@ export default function MusyrifHomeScreenView({
     ctx?.unit?.name ||
     resolveUnitName(user?.unit?.name) ||
     resolveUnitName(user?.education_unit?.name) ||
-    resolveUnitName(dashboard?.unit?.nama) ||
-    resolveUnitName(dashboard?.unit?.name) ||
-    'Pondok Pesantren Terpadu';
+    resolveUnitName(mergedDashboard?.unit?.nama) ||
+    resolveUnitName(mergedDashboard?.unit?.name) ||
+    'Unit Pesantren';
 
   const tahunAjaran =
-    ctx?.tahun_ajaran?.nama ||
+    (ctx?.tahun_ajaran?.nama ? `Tahun Ajaran ${ctx.tahun_ajaran.nama}` : null) ||
     ctx?.tahun_ajaran?.name ||
-    dashboard?.academic_year ||
-    'Tahun Ajaran 2026/2027';
+    mergedDashboard?.academic_year ||
+    'Tahun Ajaran Aktif';
 
   // Resolusi Foto Profil Pengguna
   const resolvedProfileImg = useMemo(() => {
     if (avatarError) return null;
-    return getProfileImageUrl(user, dashboard);
-  }, [user, dashboard, avatarError]);
+    return getProfileImageUrl(user, mergedDashboard);
+  }, [user, mergedDashboard, avatarError]);
 
-  // Metrik Data Asrama (100% Dinamis dengan Fallback Cerdas)
-  const totalSantriAsrama =
+  // Metrik Data Asrama (100% Dinamis dari Database, Zero Fallback Palsu)
+  const totalSantriAsrama = Number(
+    kpis?.santri_binaan?.total ??
+    kpis?.total_siswa_binaan?.total ??
     kpis?.total_santri?.total ??
-    dashboard?.total_santri ??
-    dashboard?.total_students ??
-    50;
+    mergedDashboard?.total_santri ??
+    mergedDashboard?.total_students ??
+    0,
+  );
 
-  const santriHadirSholat =
+  const santriHadirSholat = Number(
+    kpis?.ibadah_lengkap?.total ??
     kpis?.sholat_hari_ini?.hadir ??
-    dashboard?.sholat_hadir ??
-    48;
+    mergedDashboard?.sholat_hadir ??
+    0,
+  );
 
-  const santriIzinAktif =
+  const santriIzinAktif = Number(
     kpis?.izin_santri?.aktif ??
-    dashboard?.permits_active ??
-    2;
+    mergedDashboard?.permits_active ??
+    liveActivePermitsCount ??
+    0,
+  );
 
-  const santriTahfizhSetor =
+  const santriTahfizhSetor = Number(
+    kpis?.setoran_hari_ini?.total ??
+    kpis?.setoran_tahfizh?.total ??
     kpis?.tahfizh_hari_ini?.setor ??
-    dashboard?.tahfizh_setor ??
-    45;
+    mergedDashboard?.tahfizh_setor ??
+    0,
+  );
 
-  const mutabaahTuntas =
+  const mutabaahTuntas = Number(
+    kpis?.mutabaah_terisi?.total ??
     kpis?.mutabaah_hari_ini?.tuntas ??
-    dashboard?.mutabaah_tuntas ??
-    46;
+    mergedDashboard?.mutabaah_tuntas ??
+    0,
+  );
+
+  // Breakdown Sholat Hari Ini (100% Dinamis dari charts.worship_trend hari terakhir)
+  const todaySholatBreakdown = useMemo(() => {
+    const trend: any[] = Array.isArray(charts?.worship_trend) ? charts.worship_trend : [];
+    const latest = trend.length > 0 ? trend[trend.length - 1] : {};
+    const items = [
+      { name: 'Subuh', count: Number(latest?.subuh || 0), color: '#059669' },
+      { name: 'Dzuhur', count: Number(latest?.dzuhur || 0) + Number(latest?.zuhur || 0), color: '#0D9488' },
+      { name: 'Ashar', count: Number(latest?.ashar || 0) + Number(latest?.asar || 0), color: '#2563EB' },
+      { name: 'Maghrib', count: Number(latest?.magrib || 0) + Number(latest?.maghrib || 0), color: '#D97706' },
+      { name: 'Isya', count: Number(latest?.isya || 0), color: '#7C3AED' },
+    ];
+    const totalCount = items.reduce((acc, it) => acc + it.count, 0);
+    return { items, totalCount };
+  }, [charts?.worship_trend]);
 
   // Daftar Kartu KPI Interaktif untuk Musyrif
   const kpiItems = useMemo<MusyrifKpiItem[]>(() => [
@@ -201,9 +268,9 @@ export default function MusyrifHomeScreenView({
       gradientColors: ['#F0FDFA', '#CCFBF1'],
       borderColor: '#99F6E4',
       valueColor: '#0F766E',
-      subDetail: `${totalSantriAsrama - santriHadirSholat} santri uzur / izin sakit`,
+      subDetail: `${Math.max(0, totalSantriAsrama - santriHadirSholat)} santri belum tercatat / uzur`,
       actionLabel: 'Input Sholat',
-      onPressAction: () => navigation.navigate('Absensi', { tab: 'boarding' }),
+      onPressAction: () => setShowWorshipModal(true),
     },
     {
       id: 'izin_santri',
@@ -223,7 +290,7 @@ export default function MusyrifHomeScreenView({
       valueColor: '#BE123C',
       subDetail: 'Menunggu review & check-out musyrif',
       actionLabel: 'Verifikasi',
-      onPressAction: () => navigation.navigate('Perizinan', { tab: 'asrama' }),
+      onPressAction: () => navigation.navigate('Absensi', { tab: 'boarding' }),
     },
     {
       id: 'setoran_tahfizh',
@@ -235,7 +302,7 @@ export default function MusyrifHomeScreenView({
       subtitle: 'Santri yang telah setoran ziyadah & mutqin',
       value: santriTahfizhSetor,
       unit: 'Santri',
-      icon: 'book-marker',
+      icon: 'book-open-variant',
       iconBg: '#2563EB',
       iconColor: '#FFFFFF',
       gradientColors: ['#EFF6FF', '#DBEAFE'],
@@ -300,12 +367,11 @@ export default function MusyrifHomeScreenView({
     {
       id: 'asrama',
       label: 'Absensi\nAsrama',
-      subtitle: 'Sholat & Kamar',
-      icon: 'home-account' as const,
+      subtitle: 'Sholat & Ibadah',
+      icon: 'hands-pray' as const,
       color: '#0D9488',
       bgPastel: '#E6FFFA',
-      route: 'Absensi',
-      tab: 'boarding',
+      route: '__OPEN_WORSHIP_MODAL__',
     },
     {
       id: 'izin',
@@ -314,8 +380,8 @@ export default function MusyrifHomeScreenView({
       icon: 'card-account-details-outline' as const,
       color: '#EF4444',
       bgPastel: '#FEF2F2',
-      route: 'Perizinan',
-      tab: 'asrama',
+      route: 'Absensi',
+      tab: 'boarding',
     },
     {
       id: 'mutabaah',
@@ -379,10 +445,11 @@ export default function MusyrifHomeScreenView({
       category: 'Operasional Asrama & Kesantrian',
       items: [
         { label: 'Presensi Mandiri', icon: 'account-clock-outline' as const, color: '#10B981', bg: '#ECFDF5', route: 'PresensiMandiriStaff', desc: 'Presensi jam tugas mandiri pengasuh' },
-        { label: 'Absensi Asrama', icon: 'home-account' as const, color: '#0D9488', bg: '#E6FFFA', route: 'Absensi', tab: 'boarding', desc: 'Presensi sholat 5 waktu & cek kamar santri' },
-        { label: 'Izin Santri', icon: 'card-account-details-outline' as const, color: '#EF4444', bg: '#FEF2F2', route: 'Perizinan', tab: 'asrama', desc: 'Izin kepulangan, keluar darurat & sakit' },
+        { label: 'Shalat & Ibadah', icon: 'hands-pray' as const, color: '#0D9488', bg: '#E6FFFA', route: '__OPEN_WORSHIP_MODAL__', desc: 'Penilaian shalat 5 waktu & ibadah sunnah santri' },
+        { label: 'Izin Santri', icon: 'card-account-details-outline' as const, color: '#EF4444', bg: '#FEF2F2', route: 'Absensi', tab: 'boarding', desc: 'Izin kepulangan, keluar darurat & sakit' },
         { label: 'Mutaba\'ah Asrama', icon: 'clipboard-check-outline' as const, color: '#D97706', bg: '#FEF9EC', route: 'Mutabaah', desc: 'Pemantauan ibadah & kebersihan kamar santri' },
         { label: 'Setoran Tahfizh', icon: 'book-open-variant' as const, color: '#2563EB', bg: '#EFF6FF', route: 'Tahfizh', desc: 'Pencatatan setoran hafalan & ujian tasmi\'' },
+        { label: 'Target Tahfizh', icon: 'bullseye-arrow' as const, color: '#0284C7', bg: '#E0F2FE', route: '__OPEN_TAHFIZH_TARGET_MODAL__', desc: 'Standar target KPI hafalan Al-Qur\'an' },
         { label: 'Poin Kedisiplinan', icon: 'shield-alert-outline' as const, color: '#EA580C', bg: '#FFF7ED', route: '__OPEN_DISCIPLINE_MODAL__', desc: 'Pencatatan sanksi pelanggaran & prestasi santri' },
       ],
     },
@@ -427,6 +494,14 @@ export default function MusyrifHomeScreenView({
     }
     if (route === '__OPEN_DISCIPLINE_MODAL__') {
       setShowDisciplineModal(true);
+      return;
+    }
+    if (route === '__OPEN_WORSHIP_MODAL__') {
+      setShowWorshipModal(true);
+      return;
+    }
+    if (route === '__OPEN_TAHFIZH_TARGET_MODAL__') {
+      setShowTahfizhTargetModal(true);
       return;
     }
     if (tab) {
@@ -847,26 +922,29 @@ export default function MusyrifHomeScreenView({
             </View>
           </View>
 
-          {/* Sholat Breakdown Multi-segment */}
+          {/* Sholat Breakdown Multi-segment (100% Dinamis dari Database) */}
           <View style={styles.sholatBarContainer}>
-            <View style={[styles.sholatSegment, { flex: 20, backgroundColor: '#059669' }]} />
-            <View style={[styles.sholatSegment, { flex: 20, backgroundColor: '#0D9488' }]} />
-            <View style={[styles.sholatSegment, { flex: 20, backgroundColor: '#2563EB' }]} />
-            <View style={[styles.sholatSegment, { flex: 20, backgroundColor: '#D97706' }]} />
-            <View style={[styles.sholatSegment, { flex: 20, backgroundColor: '#7C3AED' }]} />
+            {todaySholatBreakdown.totalCount > 0 ? (
+              todaySholatBreakdown.items
+                .filter((s) => s.count > 0)
+                .map((s) => (
+                  <View
+                    key={s.name}
+                    style={[styles.sholatSegment, { flex: s.count, backgroundColor: s.color }]}
+                  />
+                ))
+            ) : (
+              <View style={[styles.sholatSegment, { flex: 1, backgroundColor: '#E2E8F0' }]} />
+            )}
           </View>
 
           <View style={styles.sholatLegendGrid}>
-            {[
-              { name: 'Subuh', color: '#059669' },
-              { name: 'Dzuhur', color: '#0D9488' },
-              { name: 'Ashar', color: '#2563EB' },
-              { name: 'Maghrib', color: '#D97706' },
-              { name: 'Isya', color: '#7C3AED' },
-            ].map((s, idx) => (
+            {todaySholatBreakdown.items.map((s, idx) => (
               <View key={idx} style={styles.sholatLegendItem}>
                 <View style={[styles.sholatDot, { backgroundColor: s.color }]} />
-                <Text style={styles.sholatLegendText}>{s.name}</Text>
+                <Text style={styles.sholatLegendText}>
+                  {s.name} ({s.count})
+                </Text>
               </View>
             ))}
           </View>
@@ -940,24 +1018,29 @@ export default function MusyrifHomeScreenView({
             activeOpacity={1}
             onPress={() => setShowAllMenusModal(false)}
           />
-          <View style={styles.sheetCard}>
-            <View style={styles.sheetHeaderRow}>
+          <View style={[styles.sheetCard, { paddingHorizontal: 0, paddingTop: 0, overflow: 'hidden' }]}>
+            <LinearGradient
+              colors={['#047857', '#059669', '#10B981']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, marginBottom: 14 }}
+            >
               <View style={{ flex: 1 }}>
-                <Text style={styles.sheetTitle}>Semua Menu</Text>
-                <Text style={styles.sheetSubtitle}>Pilih layanan & modul asrama terpadu</Text>
+                <Text style={[styles.sheetTitle, { color: '#FFFFFF' }]}>Semua Menu</Text>
+                <Text style={[styles.sheetSubtitle, { color: '#D1FAE5' }]}>Pilih layanan & modul asrama terpadu</Text>
               </View>
               <TouchableOpacity
                 activeOpacity={0.8}
                 onPress={() => setShowAllMenusModal(false)}
-                style={styles.sheetCloseBtn}
+                style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' }}
               >
-                <MaterialCommunityIcons name="close" size={20} color="#475569" />
+                <MaterialCommunityIcons name="close" size={20} color="#FFFFFF" />
               </TouchableOpacity>
-            </View>
+            </LinearGradient>
 
             <ScrollView
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.sheetGrid4Col}
+              contentContainerStyle={[styles.sheetGrid4Col, { paddingHorizontal: 16 }]}
             >
               {allCatalogMenus.flatMap((cat) => cat.items as any[]).map((m: any, mIdx: number) => (
                 <TouchableOpacity
@@ -986,6 +1069,19 @@ export default function MusyrifHomeScreenView({
       <MusyrifDisciplineModal
         visible={showDisciplineModal}
         onClose={() => setShowDisciplineModal(false)}
+      />
+
+      {/* ── Modal Penilaian Shalat & Ibadah 5 Waktu Santri (Selaras Web /dashboard/absensi-ibadah-siswa) ── */}
+      <MusyrifWorshipModal
+        visible={showWorshipModal}
+        onClose={() => setShowWorshipModal(false)}
+        onSaved={() => void fetchLiveMusyrifDashboard(true)}
+      />
+
+      {/* ── Modal Target KPI Tahfizh (Selaras Web /dashboard/tahfizh/pengaturan-target) ── */}
+      <MusyrifTahfizhTargetModal
+        visible={showTahfizhTargetModal}
+        onClose={() => setShowTahfizhTargetModal(false)}
       />
     </View>
   );

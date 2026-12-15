@@ -918,14 +918,16 @@ export default function TeacherGradeWorkspace({
                       </TouchableOpacity>
                     </View>
 
-                    {/* Score Grid: Tugas 20%, Kuis 20%, UTS 30%, UAS 30%, Nilai Akhir */}
+                    {/* Score Grid (Bobot Dinamis dari Server, Zero Hardcode) */}
                     <View style={styles.scoreGrid}>
                       <View style={[styles.scoreBox, styles.scoreBoxTugas]}>
                         <View style={styles.scoreHeaderMini}>
                           <MaterialCommunityIcons name="clipboard-edit-outline" size={11} color="#2563EB" />
                           <Text style={styles.scoreLabelTugas}>Tugas</Text>
                         </View>
-                        <Text style={styles.scoreWeightText}>20%</Text>
+                        <Text style={styles.scoreWeightText}>
+                          {(row as any).bobot_tugas != null ? `${(row as any).bobot_tugas}%` : 'Bobot'}
+                        </Text>
                         <Text style={styles.scoreValTugas}>{row.nilai_tugas || '-'}</Text>
                       </View>
                       <View style={[styles.scoreBox, styles.scoreBoxKuis]}>
@@ -933,7 +935,9 @@ export default function TeacherGradeWorkspace({
                           <MaterialCommunityIcons name="help-circle-outline" size={11} color="#D97706" />
                           <Text style={styles.scoreLabelKuis}>Kuis</Text>
                         </View>
-                        <Text style={styles.scoreWeightText}>20%</Text>
+                        <Text style={styles.scoreWeightText}>
+                          {(row as any).bobot_kuis != null ? `${(row as any).bobot_kuis}%` : 'Bobot'}
+                        </Text>
                         <Text style={styles.scoreValKuis}>{row.nilai_kuis || '-'}</Text>
                       </View>
                       <View style={[styles.scoreBox, styles.scoreBoxUts]}>
@@ -941,7 +945,9 @@ export default function TeacherGradeWorkspace({
                           <MaterialCommunityIcons name="file-document-outline" size={11} color="#9333EA" />
                           <Text style={styles.scoreLabelUts}>UTS</Text>
                         </View>
-                        <Text style={styles.scoreWeightText}>30%</Text>
+                        <Text style={styles.scoreWeightText}>
+                          {(row as any).bobot_uts != null ? `${(row as any).bobot_uts}%` : 'Bobot'}
+                        </Text>
                         <Text style={styles.scoreValUts}>{row.nilai_uts || '-'}</Text>
                       </View>
                       <View style={[styles.scoreBox, styles.scoreBoxUas]}>
@@ -949,7 +955,9 @@ export default function TeacherGradeWorkspace({
                           <MaterialCommunityIcons name="school-outline" size={11} color="#E11D48" />
                           <Text style={styles.scoreLabelUas}>UAS</Text>
                         </View>
-                        <Text style={styles.scoreWeightText}>30%</Text>
+                        <Text style={styles.scoreWeightText}>
+                          {(row as any).bobot_uas != null ? `${(row as any).bobot_uas}%` : 'Bobot'}
+                        </Text>
                         <Text style={styles.scoreValUas}>{row.nilai_uas || '-'}</Text>
                       </View>
                       <View style={[styles.scoreBox, styles.finalScoreBox]}>
@@ -957,7 +965,7 @@ export default function TeacherGradeWorkspace({
                           <MaterialCommunityIcons name="star-circle" size={11} color="#059669" />
                           <Text style={styles.scoreLabelFinal}>Akhir</Text>
                         </View>
-                        <Text style={styles.scoreWeightTextFinal}>100%</Text>
+                        <Text style={styles.scoreWeightTextFinal}>Total</Text>
                         <Text style={styles.scoreValFinal}>{row.nilai_akhir || '-'}</Text>
                       </View>
                     </View>

@@ -262,27 +262,28 @@ export default function MusyrifDisciplineModal({
         style={[styles.container, { flex: undefined, height: '90%', borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' }]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* ── Top Color Accent Bar ── */}
+        {/* ── Header Modal Cerah Primary Emerald ── */}
         <LinearGradient
-          colors={['#059669', '#047857', '#065F46']}
+          colors={['#047857', '#059669', '#10B981']}
           start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.topAccent}
-        />
-
-        {/* ── Header Modal HeroUI ── */}
-        <View style={styles.headerRow}>
-          <View style={styles.headerIconSquircle}>
-            <MaterialCommunityIcons name="shield-alert-outline" size={24} color="#059669" />
+          end={{ x: 1, y: 1 }}
+          style={[styles.headerRow, { paddingTop: 16, paddingBottom: 16, borderBottomWidth: 0 }]}
+        >
+          <View style={[styles.headerIconSquircle, { backgroundColor: '#EA580C', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.45)' }]}>
+            <MaterialCommunityIcons name="shield-alert-outline" size={24} color="#FFFFFF" />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={styles.headerTitle}>Transaksi Poin Kedisiplinan</Text>
-            <Text style={styles.headerSubtitle}>Sanksi pelanggaran & prestasi santri asrama</Text>
+            <Text style={[styles.headerTitle, { color: '#FFFFFF' }]}>Transaksi Poin Kedisiplinan</Text>
+            <Text style={[styles.headerSubtitle, { color: '#D1FAE5' }]}>Sanksi pelanggaran & prestasi santri asrama</Text>
           </View>
-          <TouchableOpacity activeOpacity={0.7} onPress={onClose} style={styles.closeBtn}>
-            <MaterialCommunityIcons name="close" size={20} color="#475569" />
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={onClose}
+            style={[styles.closeBtn, { backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' }]}
+          >
+            <MaterialCommunityIcons name="close" size={20} color="#FFFFFF" />
           </TouchableOpacity>
-        </View>
+        </LinearGradient>
 
         {/* ── Tab Switcher: Input Poin vs Riwayat Ledger ── */}
         <View style={styles.tabContainer}>

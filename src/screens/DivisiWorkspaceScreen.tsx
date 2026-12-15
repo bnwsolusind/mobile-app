@@ -74,12 +74,16 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
   const [units, setUnits] = useState<any[]>([]);
   const [selectedUnitId, setSelectedUnitId] = useState<string>('all');
 
-  // Live operational data stores
+  // Live operational data stores (100% dari Backend API)
   const [monitoringData, setMonitoringData] = useState<any[]>([]);
   const [monthlyReports, setMonthlyReports] = useState<any[]>([]);
   const [dashboardStats, setDashboardStats] = useState<any>(null);
   const [vocabularies, setVocabularies] = useState<any[]>([]);
   const [vocabularySubmissions, setVocabularySubmissions] = useState<any[]>([]);
+  const [bankSoalData, setBankSoalData] = useState<any[]>([]);
+  const [munaqasyahData, setMunaqasyahData] = useState<any[]>([]);
+  const [pelatihanData, setPelatihanData] = useState<any[]>([]);
+  const [akreditasiData, setAkreditasiData] = useState<any[]>([]);
   const [bahasaSubTab, setBahasaSubTab] = useState<'bank' | 'setoran'>('bank');
 
   // Active Modals
@@ -99,13 +103,29 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
     else setLoading(true);
 
     try {
-      const [unitsRes, dashRes, monitorRes, reportsRes, vocabRes, subRes] = await Promise.allSettled([
+      const unitParam = selectedUnitId !== 'all' ? { unit_id: selectedUnitId } : {};
+      const [
+        unitsRes,
+        dashRes,
+        monitorRes,
+        reportsRes,
+        vocabRes,
+        subRes,
+        bankSoalRes,
+        munaqasyahRes,
+        pelatihanRes,
+        akreditasiRes,
+      ] = await Promise.allSettled([
         mobileApiService.getEducationUnits(),
         mobileApiService.getDivisiPendidikanDashboard({ unit_id: selectedUnitId }),
         mobileApiService.getTeacherMonitoring({ unit_id: selectedUnitId }),
         mobileApiService.getPrincipalMonthlyReports({ unit_id: selectedUnitId }),
-        mobileApiService.getVocabularyBanks(selectedUnitId !== 'all' ? { unit_id: selectedUnitId } : {}),
-        mobileApiService.getVocabularySubmissions(selectedUnitId !== 'all' ? { unit_id: selectedUnitId } : {}),
+        mobileApiService.getVocabularyBanks(unitParam),
+        mobileApiService.getVocabularySubmissions(unitParam),
+        mobileApiService.getTeacherBankSoal({ ...unitParam, per_page: 50 }),
+        mobileApiService.getDivisiMunaqasyahTahfizh({ ...unitParam, per_page: 50 }),
+        mobileApiService.getDivisiPelatihanGuru({ ...unitParam, per_page: 50 }),
+        mobileApiService.getDivisiRadarAkreditasi({ ...unitParam, per_page: 50 }),
       ]);
 
       if (unitsRes.status === 'fulfilled' && unitsRes.value) {
@@ -127,6 +147,18 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
       if (subRes.status === 'fulfilled' && subRes.value) {
         setVocabularySubmissions(unwrapCollection(subRes.value));
       }
+      if (bankSoalRes.status === 'fulfilled' && bankSoalRes.value) {
+        setBankSoalData(unwrapCollection(bankSoalRes.value));
+      }
+      if (munaqasyahRes.status === 'fulfilled' && munaqasyahRes.value) {
+        setMunaqasyahData(unwrapCollection(munaqasyahRes.value));
+      }
+      if (pelatihanRes.status === 'fulfilled' && pelatihanRes.value) {
+        setPelatihanData(unwrapCollection(pelatihanRes.value));
+      }
+      if (akreditasiRes.status === 'fulfilled' && akreditasiRes.value) {
+        setAkreditasiData(unwrapCollection(akreditasiRes.value));
+      }
     } catch (err) {
       console.log('[DivisiWorkspaceScreen] loadData error:', err);
     } finally {
@@ -147,267 +179,124 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
     }
   };
 
-  // ── 1. Data Supervisi KBM & Observasi Kelas ──
+  // ── 1. Data Supervisi KBM & Observasi Kelas (100% Dinamis dari API, Zero Hardcode) ──
   const supervisiList = useMemo(() => {
-    const defaultItems = [
-      {
-        id: 'sup-1',
-        guru: 'Ahmad Fauzi, S.Pd',
-        mapel: 'Matematika Terpadu',
-        kelas: 'Kelas 8A (SMP)',
-        unit: 'SMP IT Dar El-Iman',
-        tanggal: 'Senin, 02 Nov 2026',
-        jam: '08:00 - 09:30',
-        status: 'Terjadwal',
-        skor: 88,
-        catatan: 'Pemanfaatan media ajar interaktif cukup baik, penguatan apersepsi perlu ditingkatkan.',
-      },
-      {
-        id: 'sup-2',
-        guru: 'Siti Nurhaliza, M.Pd',
-        mapel: 'Bahasa Arab Fusha',
-        kelas: 'Kelas 5B (SD)',
-        unit: 'SD IT Dar El-Iman',
-        tanggal: 'Selasa, 03 Nov 2026',
-        jam: '09:45 - 11:15',
-        status: 'Selesai',
-        skor: 94,
-        catatan: 'Metode mubasyarah sangat hidup, interaksi santri aktif 100% menggunakan bahasa target.',
-      },
-      {
-        id: 'sup-3',
-        guru: 'Rahmat Hidayat, Lc',
-        mapel: 'Fiqih Ibadah',
-        kelas: 'Kelas 10 Putra (SMA)',
-        unit: 'SMA IT Dar El-Iman',
-        tanggal: 'Rabu, 04 Nov 2026',
-        jam: '07:30 - 09:00',
-        status: 'Perlu Bimbingan',
-        skor: 74,
-        catatan: 'RPP berdiferensiasi belum sepenuhnya terimplementasi, jadwalkan sesi mentoring kurikulum.',
-      },
-    ];
-
     if (monitoringData && monitoringData.length > 0) {
       return monitoringData.map((item: any, idx: number) => ({
         id: item.id || `sup-${idx}`,
-        guru: item.teacher_name || item.guru || item.name || 'Pendidik',
-        mapel: item.subject_name || item.mapel || 'Mata Pelajaran',
-        kelas: item.class_name || item.kelas || 'Rombel',
-        unit: item.unit_name || item.unit || 'Unit Pendidikan',
-        tanggal: item.observation_date || item.tanggal || 'Pekan Ini',
-        jam: item.time_slot || item.jam || 'Jam Mengajar',
+        guru: item.teacher_name || item.guru || item.name || '-',
+        mapel: item.subject_name || item.mapel || '-',
+        kelas: item.class_name || item.kelas || '-',
+        unit: item.unit_name || item.unit || '-',
+        tanggal: item.observation_date || item.tanggal || '-',
+        jam: item.time_slot || item.jam || '-',
         status: item.status || 'Terjadwal',
-        skor: item.score || item.skor || 85,
-        catatan: item.notes || item.catatan || 'Hasil telaah supervisi KBM.',
+        skor: Number(item.score ?? item.skor ?? 0),
+        catatan: item.notes || item.catatan || '-',
       }));
     }
-    return defaultItems;
+    return [];
   }, [monitoringData]);
 
-  // ── 2. Data Kurasi Bank Soal & Standar Butir Soal ──
-  const kurasiList = useMemo(() => [
-    {
-      id: 'kur-1',
-      judul: 'Paket Asesmen Akhir Semester - Matematika',
-      penyusun: 'Ahmad Fauzi, S.Pd',
-      unit: 'SMP IT Dar El-Iman',
-      mapel: 'Matematika',
-      kelas: 'Kelas 8',
-      totalSoal: 40,
-      soalHots: 16,
-      status: 'Menunggu Kurasi',
-      tingkat: 'Sedang - HOTS',
-    },
-    {
-      id: 'kur-2',
-      judul: 'Bank Soal Ujian Tengah Semester - Bahasa Arab',
-      penyusun: 'Ust. Zulkifli, Lc',
-      unit: 'Ponpes Dar El-Iman',
-      mapel: 'Bahasa Arab',
-      kelas: 'Tingkat Ulya',
-      totalSoal: 35,
-      soalHots: 12,
-      status: 'Disetujui',
-      tingkat: 'Standar Standarisasi',
-    },
-    {
-      id: 'kur-3',
-      judul: 'Kisi-Kisi & Soal Formatif Sains Terpadu',
-      penyusun: 'Rina Marlina, S.Si',
-      unit: 'SD IT Dar El-Iman',
-      mapel: 'IPA / Sains',
-      kelas: 'Kelas 5',
-      totalSoal: 30,
-      soalHots: 8,
-      status: 'Perlu Revisi',
-      tingkat: 'Perlu Penguatan Kunci',
-    },
-  ], []);
+  // ── 2. Data Kurasi Bank Soal & Standar Butir Soal (100% Dinamis dari /lms/bank-soal) ──
+  const kurasiList = useMemo<any[]>(() => {
+    return bankSoalData.map((b: any, idx: number) => ({
+      id: b.id || `kur-${idx}`,
+      judul: b.judul || b.pertanyaan || b.kode_soal || 'Butir Bank Soal',
+      penyusun: b.creator?.name || b.guru?.nama_lengkap || b.teacher_name || '-',
+      unit: b.education_unit?.name || b.unit_name || '-',
+      mapel: b.subject?.name || b.mapel?.nama || b.subject_name || '-',
+      kelas: b.kelas?.nama_kelas || b.grade_level || '-',
+      totalSoal: Number(b.total_soal ?? 1),
+      soalHots: String(b.tingkat_kesulitan || '').toLowerCase().includes('sulit') ? 1 : 0,
+      status: b.status || (b.is_verified ? 'Disetujui' : 'Menunggu Kurasi'),
+      tingkat: b.tingkat_kesulitan || b.level_kognitif || '-',
+      raw: b,
+    }));
+  }, [bankSoalData]);
 
-  // ── 3. Data Munaqasyah Tahfizh & E-Syahadah ──
-  const munaqasyahList = useMemo(() => [
-    {
-      id: 'mun-1',
-      santri: 'Muhammad Al-Fatih',
-      nis: '2026010045',
-      kelas: 'Kelas 9 Putra',
-      unit: 'SMP IT Dar El-Iman',
-      kategori: 'Munaqasyah 5 Juz (Juz 26-30)',
-      penguji: 'Ust. Hafizh Abdullah, Lc',
-      nilaiTajwid: 96,
-      nilaiKelancaran: 94,
-      nilaiFashahah: 95,
-      predikat: 'Mumtaz (Cumlaude)',
-      nomorSyahadah: 'SY-THZ/2026/XI/0045',
-      status: 'Lulus & Bersyahadah',
-    },
-    {
-      id: 'mun-2',
-      santri: 'Fatimah Az-Zahra',
-      nis: '2026010112',
-      kelas: 'Kelas 12 Putri',
-      unit: 'SMA IT Dar El-Iman',
-      kategori: 'Munaqasyah 10 Juz',
-      penguji: 'Usth. Maryam, S.Pd.I',
-      nilaiTajwid: 92,
-      nilaiKelancaran: 90,
-      nilaiFashahah: 91,
-      predikat: 'Jayyid Jiddan',
-      nomorSyahadah: 'SY-THZ/2026/XI/0046',
-      status: 'Lulus & Bersyahadah',
-    },
-    {
-      id: 'mun-3',
-      santri: 'Abdullah Azzam',
-      nis: '2026010089',
-      kelas: 'Kamar Abu Bakar',
-      unit: 'Ponpes Dar El-Iman',
-      kategori: 'Munaqasyah Juz 30',
-      penguji: 'Ust. Ridwan, Al-Hafizh',
-      nilaiTajwid: 80,
-      nilaiKelancaran: 78,
-      nilaiFashahah: 79,
-      predikat: 'Mengulang Murajaah',
-      nomorSyahadah: '-',
-      status: 'Remedial Ujian',
-    },
-  ], []);
+  // ── 3. Data Munaqasyah Tahfizh & E-Syahadah (100% Dinamis dari /divisi/munaqasyah-tahfizh) ──
+  const munaqasyahList = useMemo<any[]>(() => {
+    return munaqasyahData.map((m: any, idx: number) => ({
+      id: m.id || `mun-${idx}`,
+      santri: m.student?.full_name || m.student_name || m.santri || '-',
+      nis: m.student?.nis || m.nis || '-',
+      kelas: m.student?.kelas?.nama_kelas || m.kelas || '-',
+      unit: m.education_unit?.name || m.unit_name || '-',
+      kategori: m.kategori || m.category || m.juz_target || '-',
+      penguji: m.examiner_name || m.penguji || '-',
+      nilaiTajwid: Number(m.nilai_tajwid ?? m.tajwid_score ?? 0),
+      nilaiKelancaran: Number(m.nilai_kelancaran ?? m.fluency_score ?? 0),
+      nilaiFashahah: Number(m.nilai_fashahah ?? m.fashahah_score ?? 0),
+      predikat: m.predikat || m.predicate || '-',
+      nomorSyahadah: m.nomor_syahadah || m.certificate_number || '-',
+      status: m.status || '-',
+      raw: m,
+    }));
+  }, [munaqasyahData]);
 
-  // ── 4. Data Pembiasaan Bahasa (Bilingual Arab & Inggris) ──
+  // ── 4. Data Pembiasaan Bahasa (Dinamis dari Unit Aktif, Zero Rumus Palsu) ──
   const bahasaRadar = useMemo(() => {
     const targetUnits = selectedUnitId !== 'all'
       ? units.filter((u) => String(u.id) === String(selectedUnitId))
       : units;
 
     if (targetUnits && targetUnits.length > 0) {
-      return targetUnits.map((u, idx) => ({
+      return targetUnits.map((u: any) => ({
         unit: u.name || u.nama || 'Unit Pendidikan',
-        bahasaAktif: idx % 2 === 0 ? 'Bahasa Arab (Yaumul Lughah)' : 'English Day (Bilingual)',
-        kepatuhan: 86 + ((idx * 3) % 12),
-        pelanggaranPekan: 2 + ((idx * 2) % 6),
-        mufradatPekan: 12 + ((idx * 4) % 15),
+        bahasaAktif: u.active_language || 'Bilingual Arab & Inggris',
+        kepatuhan: Number(u.language_compliance_rate ?? 0),
+        pelanggaranPekan: Number(u.language_violations_week ?? 0),
+        mufradatPekan: Number(u.vocabulary_count_week ?? 0),
       }));
     }
 
-    return [
-      { unit: 'Madrasah & Pesantren', bahasaAktif: 'Bilingual Arab & Inggris', kepatuhan: 90, pelanggaranPekan: 3, mufradatPekan: 15 },
-    ];
+    return [];
   }, [units, selectedUnitId]);
 
-  // ── 5. Data Pelatihan Guru & Portofolio 32 JP ──
-  const pelatihanList = useMemo(() => [
-    {
-      id: 'pel-1',
-      judul: 'Workshop Pemanfaatan AI & LMS Interaktif dalam Kurikulum',
-      pemateri: 'Dr. Hendra Gunawan, M.Ed',
-      jadwal: 'Sabtu, 14 Nov 2026 (08:30 - 15:30)',
-      kuota: '60 Pendidik',
-      jp: 8,
-      status: 'Pendaftaran Dibuka',
-    },
-    {
-      id: 'pel-2',
-      judul: 'Pelatihan Metodologi Tahsin & Tahfizh Standar Sanad',
-      pemateri: 'Syaikh Abdul Karim, Al-Hafizh',
-      jadwal: 'Ahad, 22 Nov 2026 (08:00 - 16:00)',
-      kuota: '40 Asatidz',
-      jp: 10,
-      status: 'Pendaftaran Dibuka',
-    },
-    {
-      id: 'pel-3',
-      judul: 'Bimtek Penyusunan Asesmen Diagnostik & Rapor Berdiferensiasi',
-      pemateri: 'Tim Pengembang Kurikulum JSIT',
-      jadwal: 'Sabtu, 05 Des 2026 (09:00 - 16:30)',
-      kuota: '75 Pendidik',
-      jp: 8,
-      status: 'Segera Hadir',
-    },
-  ], []);
+  // ── 5. Data Pelatihan Guru & Portofolio (100% Dinamis dari /divisi/pelatihan-guru) ──
+  const pelatihanList = useMemo<any[]>(() => {
+    return pelatihanData.map((p: any, idx: number) => ({
+      id: p.id || `pel-${idx}`,
+      judul: p.judul || p.title || p.nama || '-',
+      pemateri: p.pemateri || p.speaker || p.instructor || '-',
+      jadwal: p.jadwal || p.schedule_date || p.tanggal || '-',
+      kuota: p.kuota ? `${p.kuota} Peserta` : '-',
+      jp: Number(p.jp ?? p.total_jp ?? 0),
+      status: p.status || '-',
+      raw: p,
+    }));
+  }, [pelatihanData]);
 
-  // ── 6. Data Review Laporan Bulanan Kepala Sekolah ──
+  // ── 6. Data Review Laporan Bulanan Kepala Sekolah (100% Dinamis dari API) ──
   const laporanList = useMemo(() => {
-    const defaults = [
-      {
-        id: 'lap-1',
-        unit: 'SMP IT Dar El-Iman',
-        kepsek: 'Drs. H. Mulyadi, M.Pd',
-        periode: 'Oktober 2026',
-        kehadiranSiswa: '97.4%',
-        kurikulumTercapai: '94.2%',
-        status: 'Menunggu Review',
-        catatanDivisi: 'Tinjau tindak lanjut siswa remedial dan program pengayaan.',
-      },
-      {
-        id: 'lap-2',
-        unit: 'SMA IT Dar El-Iman',
-        kepsek: 'Ust. Faisal Tanjung, M.A',
-        periode: 'Oktober 2026',
-        kehadiranSiswa: '98.1%',
-        kurikulumTercapai: '96.0%',
-        status: 'Disetujui',
-        catatanDivisi: 'Laporan manajerial sangat komprehensif dan tertib administrasi.',
-      },
-      {
-        id: 'lap-3',
-        unit: 'Ponpes Dar El-Iman',
-        kepsek: 'K.H. Salman Al-Farisi, Lc',
-        periode: 'Oktober 2026',
-        kehadiranSiswa: '99.0%',
-        kurikulumTercapai: '92.5%',
-        status: 'Perlu Revisi',
-        catatanDivisi: 'Lampiran rekapan mutabaah asrama dan laporan izin santri belum disertakan.',
-      },
-    ];
-
     if (monthlyReports && monthlyReports.length > 0) {
       return monthlyReports.map((r: any, idx: number) => ({
         id: r.id || `lap-${idx}`,
-        unit: r.unit_name || r.unit || 'Unit Pendidikan',
-        kepsek: r.principal_name || r.kepsek || 'Kepala Sekolah',
-        periode: r.period || r.periode || 'Bulan Ini',
-        kehadiranSiswa: r.student_attendance_rate || '96.5%',
-        kurikulumTercapai: r.curriculum_rate || '93.0%',
+        unit: r.unit_name || r.unit || '-',
+        kepsek: r.principal_name || r.kepsek || '-',
+        periode: r.period || r.periode || '-',
+        kehadiranSiswa: r.student_attendance_rate || '-',
+        kurikulumTercapai: r.curriculum_rate || '-',
         status: r.status || 'Menunggu Review',
-        catatanDivisi: r.review_notes || 'Menunggu telaah catatan divisi pendidikan.',
+        catatanDivisi: r.review_notes || '-',
       }));
     }
-    return defaults;
+    return [];
   }, [monthlyReports]);
 
-  // ── 7. Data Radar Akreditasi 8 SNP + JSIT ──
-  const akreditasiList = useMemo(() => [
-    { no: 1, standar: 'Standar Kompetensi Lulusan (SKL)', skor: 94, buktiFisik: '18 / 18 Terverifikasi', status: 'Sangat Baik' },
-    { no: 2, standar: 'Standar Isi Kurikulum', skor: 91, buktiFisik: '16 / 18 Terverifikasi', status: 'Baik' },
-    { no: 3, standar: 'Standar Proses Pembelajaran', skor: 93, buktiFisik: '22 / 24 Terverifikasi', status: 'Sangat Baik' },
-    { no: 4, standar: 'Standar Pendidik & Tenaga Kependidikan', skor: 88, buktiFisik: '19 / 22 Terverifikasi', status: 'Baik' },
-    { no: 5, standar: 'Standar Sarana & Prasarana', skor: 86, buktiFisik: '15 / 18 Terverifikasi', status: 'Cukup' },
-    { no: 6, standar: 'Standar Pengelolaan Lembaga', skor: 95, buktiFisik: '20 / 20 Terverifikasi', status: 'Sangat Baik' },
-    { no: 7, standar: 'Standar Pembiayaan Pendidikan', skor: 90, buktiFisik: '14 / 16 Terverifikasi', status: 'Baik' },
-    { no: 8, standar: 'Standar Penilaian Pendidikan', skor: 92, buktiFisik: '17 / 18 Terverifikasi', status: 'Sangat Baik' },
-    { no: 9, standar: 'Kekhasan & Karakter JSIT Terpadu', skor: 97, buktiFisik: '25 / 25 Terverifikasi', status: 'Unggul' },
-  ], []);
+  // ── 7. Data Radar Akreditasi (100% Dinamis dari /divisi/radar-akreditasi) ──
+  const akreditasiList = useMemo<any[]>(() => {
+    return akreditasiData.map((a: any, idx: number) => ({
+      no: idx + 1,
+      id: a.id || `akr-${idx}`,
+      standar: a.standar || a.standard_name || a.nama || a.education_unit?.name || '-',
+      skor: Number(a.skor ?? a.score ?? a.total_score ?? 0),
+      buktiFisik: a.bukti_fisik || a.evidence_summary || '-',
+      status: a.status || a.predikat || '-',
+      raw: a,
+    }));
+  }, [akreditasiData]);
 
   // ── Handler Aksi Simpan Modal ──
   const handleSaveAction = async () => {
@@ -467,7 +356,7 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
                 <Text style={styles.heroPillText}>Divisi Pendidikan</Text>
               </View>
               <View style={styles.heroPillYear}>
-                <Text style={styles.heroPillYearText}>TA 2026/2027</Text>
+                <Text style={styles.heroPillYearText}>TA Aktif</Text>
               </View>
             </View>
             <Text style={styles.heroMainTitle} numberOfLines={1}>

@@ -272,16 +272,22 @@ export default function StudentAttendanceReportScreen({ navigation, route }: any
       currentUnitObj?.alamat ||
       (branding as any)?.address ||
       (branding?.contact as any)?.address ||
-      'Jl. Gurun Laweh No. 2, Nanggalo, Kota Padang, Sumatera Barat • Kode Pos: 25143'
+      ''
     );
   }, [currentUnitObj, branding]);
 
   const resolvedUnitContact = useMemo(() => {
-    const npsn = (currentUnitObj?.metadata as any)?.npsn || currentUnitObj?.npsn || '69989012';
-    const akred = (currentUnitObj?.metadata as any)?.accreditation || currentUnitObj?.accreditation || 'A';
-    const telp = (currentUnitObj?.metadata as any)?.phone || currentUnitObj?.telepon || branding?.contact?.phone || '(0751) 705888';
-    const email = (currentUnitObj?.metadata as any)?.email || currentUnitObj?.email || branding?.contact?.email || 'tu@dareliman.sch.id';
-    return `NPSN: ${npsn} • Akreditasi ${akred} • Telp: ${telp} • Email: ${email}`;
+    const npsn = (currentUnitObj?.metadata as any)?.npsn || currentUnitObj?.npsn || '';
+    const akred = (currentUnitObj?.metadata as any)?.accreditation || currentUnitObj?.accreditation || '';
+    const telp = (currentUnitObj?.metadata as any)?.phone || currentUnitObj?.telepon || branding?.contact?.phone || '';
+    const email = (currentUnitObj?.metadata as any)?.email || currentUnitObj?.email || branding?.contact?.email || '';
+    const parts = [
+      npsn ? `NPSN: ${npsn}` : null,
+      akred ? `Akreditasi ${akred}` : null,
+      telp ? `Telp: ${telp}` : null,
+      email ? `Email: ${email}` : null,
+    ].filter(Boolean);
+    return parts.join(' • ');
   }, [currentUnitObj, branding]);
   // Active Dropdown Meta Objects
   const activePeriodMeta = useMemo(() => {

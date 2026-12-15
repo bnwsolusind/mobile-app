@@ -2312,7 +2312,7 @@ export default function DataManagementScreen({ route, navigation: propNavigation
       return `${userUnit.address}${userUnit.phone ? ` | Telp. ${userUnit.phone}` : ''}`;
     }
 
-    return 'Jl. Gunung Juaro, Surau Gadang, Kec. Nanggalo, Kota Padang, Sumatera Barat | Telp. (0751) 8950123';
+    return '';
   }, [singlePrintItem, availableUnits, user, userUnitName]);
 
   const rekapSchoolUnitName = useMemo(() => {
@@ -2338,7 +2338,7 @@ export default function DataManagementScreen({ route, navigation: propNavigation
     if (availableUnits.length === 1 && availableUnits[0].address) {
       return `${availableUnits[0].address}${availableUnits[0].phone ? ` | Telp. ${availableUnits[0].phone}` : ''}`;
     }
-    return 'Jl. Gunung Juaro, Surau Gadang, Kec. Nanggalo, Kota Padang, Sumatera Barat | Telp. (0751) 8950123';
+    return '';
   }, [availableUnits, user, scope, userUnitName]);
 
   // Konfigurasi Tanda Tangan & Pengesahan Dinamis Sesuai Akun Login

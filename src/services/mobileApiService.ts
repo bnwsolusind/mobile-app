@@ -740,6 +740,44 @@ export const mobileApiService = {
   }) => (
     await api.post('/musyrif/point-transactions', payload)
   ).data,
+  getMusyrifDashboard: async (params: { refresh?: boolean } = {}) => (
+    await api.get('/musyrif/dashboard', { params })
+  ).data,
+  getWorshipAttendanceSessions: async (params: { date?: string } = {}) => (
+    await api.get('/worship-attendance/sessions', { params })
+  ).data,
+  getWorshipAttendanceSessionDetail: async (sessionId: string) => (
+    await api.get(`/worship-attendance/sessions/${sessionId}`)
+  ).data,
+  verifyWorshipAttendanceStudent: async (
+    sessionId: string,
+    payload: { student_id: string; attendance_status: string; notes?: string },
+  ) => (
+    await api.post(`/worship-attendance/sessions/${sessionId}/verify`, payload)
+  ).data,
+  storeMusyrifWorshipAttendance: async (payload: {
+    student_id: string;
+    prayer_name: string;
+    attendance_status: string;
+    notes?: string;
+  }) => (
+    await api.post('/musyrif/worship-attendance', payload)
+  ).data,
+  getMusyrifStudentWorshipBreakdown: async (studentId: string) => (
+    await api.get(`/musyrif/students/${studentId}/worship-breakdown`)
+  ).data,
+  getTahfizhKpiTargets: async (params: Record<string, any> = {}) => (
+    await api.get('/tahfizh/targets', { params })
+  ).data,
+  getDivisiMunaqasyahTahfizh: async (params: Record<string, any> = {}) => (
+    await api.get('/divisi/munaqasyah-tahfizh', { params })
+  ).data,
+  getDivisiPelatihanGuru: async (params: Record<string, any> = {}) => (
+    await api.get('/divisi/pelatihan-guru', { params })
+  ).data,
+  getDivisiRadarAkreditasi: async (params: Record<string, any> = {}) => (
+    await api.get('/divisi/radar-akreditasi', { params })
+  ).data,
 
   getAcademicCalendar: async (params?: { range?: string; date?: string; child_id?: string }) => (
     await api.get('/portal/academic-calendar', {

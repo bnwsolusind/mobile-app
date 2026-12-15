@@ -135,7 +135,7 @@ export const WeeklyEvaluationReportPaperModal: React.FC<WeeklyEvaluationReportPa
     unitMeta?.address ||
     (config?.branding?.contact as any)?.address ||
     (config?.branding as any)?.address ||
-    'Jl. Gunung Juaro, Surau Gadang, Kec. Nanggalo, Kota Padang';
+    '';
   const unitContact =
     unitMeta?.phone ||
     config?.branding?.contact?.phone ||

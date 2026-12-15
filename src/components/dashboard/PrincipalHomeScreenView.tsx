@@ -159,7 +159,7 @@ export default function PrincipalHomeScreenView({
     data?.context?.tahun_ajaran?.nama ||
     data?.context?.tahun_ajaran?.name ||
     data?.academic_year ||
-    '2026/2027';
+    'Tahun Ajaran Aktif';
 
   // Resolusi Foto Profil Pengguna
   const resolvedProfileImg = useMemo(() => {
