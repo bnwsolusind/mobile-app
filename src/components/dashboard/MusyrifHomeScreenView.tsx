@@ -519,22 +519,53 @@ export default function MusyrifHomeScreenView({
         </View>
       </View>
 
-      {/* ── Tombol Ganti Ruang (Khusus Dual-Role Aktif) ── */}
+      {/* ── Segmented Role Switcher 1-Tap (Khusus Akun Rangkap Guru + Musyrif) ── */}
       {isDualRole && onSwitchDualRole && (
         <View style={styles.dualRoleSwitchContainer}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={onSwitchDualRole}
-            style={styles.dualRoleSwitchBtn}
+          <View
+            style={{
+              flexDirection: 'row',
+              backgroundColor: 'rgba(255,255,255,0.92)',
+              borderRadius: 14,
+              padding: 4,
+              borderWidth: 1,
+              borderColor: '#A7F3D0',
+              gap: 4,
+            }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={16} color="#065F46" />
-            <Text style={styles.dualRoleSwitchText}>
-              Ruang Aktif: <Text style={{ fontWeight: '800' }}>Musyrif Asrama</Text>
-            </Text>
-            <View style={styles.dualRoleSwitchBadge}>
-              <Text style={styles.dualRoleSwitchBadgeText}>Ganti Ruang</Text>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={onSwitchDualRole}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor: 'transparent',
+                paddingVertical: 8,
+                borderRadius: 10,
+              }}
+            >
+              <MaterialCommunityIcons name="school-outline" size={15} color="#065F46" />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#065F46' }}>Guru & Akademik</Text>
+            </TouchableOpacity>
+            <View
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor: '#059669',
+                paddingVertical: 8,
+                borderRadius: 10,
+              }}
+            >
+              <MaterialCommunityIcons name="home-account" size={15} color="#FFFFFF" />
+              <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>Musyrif Asrama</Text>
             </View>
-          </TouchableOpacity>
+          </View>
         </View>
       )}
 
@@ -928,7 +959,7 @@ export default function MusyrifHomeScreenView({
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.sheetGrid4Col}
             >
-              {allCatalogMenus.flatMap((cat) => cat.items).map((m, mIdx) => (
+              {allCatalogMenus.flatMap((cat) => cat.items as any[]).map((m: any, mIdx: number) => (
                 <TouchableOpacity
                   key={`${m.label}-${mIdx}`}
                   activeOpacity={0.8}

@@ -318,6 +318,7 @@ export default function MusyrifDisciplineModal({
 
         {/* ── TAB 1: FORM INPUT POIN ── */}
         {activeTab === 'input' ? (
+          <>
           <ScrollView
             style={styles.scrollContent}
             contentContainerStyle={styles.scrollInner}
@@ -511,13 +512,23 @@ export default function MusyrifDisciplineModal({
                 textAlignVertical="top"
               />
             </View>
-
-            {/* ── Tombol Simpan ── */}
+          </ScrollView>
+          <View
+            style={{
+              paddingHorizontal: 16,
+              paddingTop: 10,
+              paddingBottom: Platform.OS === 'ios' ? 24 : 14,
+              backgroundColor: '#FFFFFF',
+              borderTopWidth: 1,
+              borderTopColor: '#E2E8F0',
+            }}
+          >
+            {/* ── Tombol Simpan (Sticky Footer — Thumb-Zone) ── */}
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={handleSubmit}
               disabled={submitting}
-              style={[styles.submitButton, submitting && { opacity: 0.6 }]}
+              style={[styles.submitButton, { marginTop: 0 }, submitting && { opacity: 0.6 }]}
             >
               <LinearGradient
                 colors={['#059669', '#047857', '#065F46']}
@@ -535,7 +546,8 @@ export default function MusyrifDisciplineModal({
                 )}
               </LinearGradient>
             </TouchableOpacity>
-          </ScrollView>
+          </View>
+          </>
         ) : (
           /* ── TAB 2: RIWAYAT LEDGER POIN SANTRI ── */
           <ScrollView

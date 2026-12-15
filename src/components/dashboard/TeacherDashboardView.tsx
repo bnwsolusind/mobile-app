@@ -949,22 +949,53 @@ export default function TeacherDashboardView({
         </View>
       </View>
 
-      {/* ── Tombol Ganti Ruang (Khusus Dual-Role Aktif) ── */}
-      {isDualRole && (
+      {/* ── Segmented Role Switcher 1-Tap (Khusus Akun Rangkap Guru + Musyrif) ── */}
+      {isDualRole && onSwitchDualRole && (
         <View style={styles.dualRoleSwitchContainer}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={onSwitchDualRole}
-            style={styles.dualRoleSwitchBtn}
+          <View
+            style={{
+              flexDirection: 'row',
+              backgroundColor: 'rgba(255,255,255,0.92)',
+              borderRadius: 14,
+              padding: 4,
+              borderWidth: 1,
+              borderColor: '#A7F3D0',
+              gap: 4,
+            }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={16} color="#065F46" />
-            <Text style={styles.dualRoleSwitchText}>
-              Ruang Aktif: <Text style={{ fontWeight: '800' }}>Guru & Akademik</Text>
-            </Text>
-            <View style={styles.dualRoleSwitchBadge}>
-              <Text style={styles.dualRoleSwitchBadgeText}>Ganti Ruang</Text>
+            <View
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor: '#059669',
+                paddingVertical: 8,
+                borderRadius: 10,
+              }}
+            >
+              <MaterialCommunityIcons name="school-outline" size={15} color="#FFFFFF" />
+              <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>Guru & Akademik</Text>
             </View>
-          </TouchableOpacity>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={onSwitchDualRole}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor: 'transparent',
+                paddingVertical: 8,
+                borderRadius: 10,
+              }}
+            >
+              <MaterialCommunityIcons name="home-account" size={15} color="#065F46" />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#065F46' }}>Musyrif Asrama</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
 

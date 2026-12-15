@@ -347,8 +347,9 @@ export default function TeacherDisciplineModal({
           </TouchableOpacity>
         </View>
 
-        {/* ── TAB 1: FORM INPUT PELANGGARAN ── */}
+        {/* ── TAB 1: FORM INPUT PELANGGARAN & PRESTASI ── */}
         {activeTab === 'input' ? (
+          <>
           <ScrollView
             style={styles.scrollContent}
             contentContainerStyle={styles.scrollInner}
@@ -601,19 +602,29 @@ export default function TeacherDisciplineModal({
             <View style={styles.noticeBox}>
               <MaterialCommunityIcons name="information-outline" size={18} color="#D97706" />
               <Text style={styles.noticeText}>
-                Data pelanggaran yang dicatat akan langsung terhubung ke buku penghubung orang tua dan buku saku kedisiplinan siswa secara real-time.
+                Data poin yang dicatat akan langsung terhubung ke buku penghubung orang tua dan buku saku kedisiplinan siswa secara real-time.
               </Text>
             </View>
-
-            {/* Tombol Simpan */}
+          </ScrollView>
+          <View
+            style={{
+              paddingHorizontal: 16,
+              paddingTop: 10,
+              paddingBottom: Platform.OS === 'ios' ? 24 : 14,
+              backgroundColor: '#FFFFFF',
+              borderTopWidth: 1,
+              borderTopColor: '#E2E8F0',
+            }}
+          >
+            {/* Tombol Simpan (Sticky Footer — Thumb-Zone) */}
             <TouchableOpacity
-              activeOpacity={0.8}
+              activeOpacity={0.85}
               onPress={handleSubmit}
               disabled={submitting}
-              style={styles.submitBtn}
+              style={[styles.submitBtn, { marginTop: 0 }, submitting && { opacity: 0.6 }]}
             >
               <LinearGradient
-                colors={['#EA580C', '#DC2626']}
+                colors={['#059669', '#047857']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.submitGradient}
@@ -623,12 +634,13 @@ export default function TeacherDisciplineModal({
                 ) : (
                   <>
                     <MaterialCommunityIcons name="content-save-check-outline" size={20} color="#FFFFFF" />
-                    <Text style={styles.submitBtnText}>Simpan Catatan Pelanggaran</Text>
+                    <Text style={styles.submitBtnText}>Simpan Catatan Poin</Text>
                   </>
                 )}
               </LinearGradient>
             </TouchableOpacity>
-          </ScrollView>
+          </View>
+          </>
         ) : (
           /* ── TAB 2: RIWAYAT KASUS LEDGER ── */
           <ScrollView

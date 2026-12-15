@@ -4969,7 +4969,10 @@ export default function HomeScreen({ navigation, route }: any) {
             topInset={topInset}
             unreadNotificationCount={unreadNotificationCount}
             isDualRole={isDualRole}
-            onSwitchDualRole={() => setIsDualRoleWorkspaceActive(false)}
+            onSwitchDualRole={() => {
+              setDualRoleMode('musyrif');
+              setIsDualRoleWorkspaceActive(true);
+            }}
           />
         ) : (isMusyrifActive && !principal) ? (
           /* ============================================================ */
@@ -4984,7 +4987,10 @@ export default function HomeScreen({ navigation, route }: any) {
             topInset={topInset}
             unreadNotificationCount={unreadNotificationCount}
             isDualRole={isDualRole}
-            onSwitchDualRole={() => setIsDualRoleWorkspaceActive(false)}
+            onSwitchDualRole={() => {
+              setDualRoleMode('teacher');
+              setIsDualRoleWorkspaceActive(true);
+            }}
           />
         ) : (
           <View style={[styles.extendedHeaderGradient, { paddingTop: topInset + 8 }]}>
