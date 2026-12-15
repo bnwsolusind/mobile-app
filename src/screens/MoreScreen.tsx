@@ -73,8 +73,8 @@ const CATEGORY_CONFIGS: Record<string, CategoryConfig> = {
     subtitle: 'Bahan ajar, jadwal kelas, tugas, dan input nilai santri',
     icon: 'school-outline',
     primaryColor: '#059669',
-    accentBg: '#F8FAFC',
-    borderColor: '#E2E8F0',
+    accentBg: '#ECFDF5',
+    borderColor: '#A7F3D0',
     gradientColors: ['#059669', '#10B981'],
   },
   ujian: {
@@ -82,40 +82,40 @@ const CATEGORY_CONFIGS: Record<string, CategoryConfig> = {
     title: 'Ujian & Bank Soal',
     subtitle: 'Pelaksanaan ujian online, penyusunan bank soal, dan kisi-kisi',
     icon: 'laptop',
-    primaryColor: '#059669',
-    accentBg: '#F8FAFC',
-    borderColor: '#E2E8F0',
-    gradientColors: ['#059669', '#10B981'],
+    primaryColor: '#2563EB',
+    accentBg: '#EFF6FF',
+    borderColor: '#BFDBFE',
+    gradientColors: ['#2563EB', '#3B82F6'],
   },
   keagamaan: {
     key: 'keagamaan',
     title: 'Keagamaan & Absensi',
     subtitle: 'Presensi KBM, setoran tahfizh, mutaba’ah ibadah, Al-Qur’an & doa',
     icon: 'book-open-page-variant',
-    primaryColor: '#059669',
-    accentBg: '#F8FAFC',
-    borderColor: '#E2E8F0',
-    gradientColors: ['#059669', '#10B981'],
+    primaryColor: '#D97706',
+    accentBg: '#FFFBEB',
+    borderColor: '#FDE68A',
+    gradientColors: ['#D97706', '#F59E0B'],
   },
   info: {
     key: 'info',
     title: 'Komunikasi & Warta',
     subtitle: 'Buku penghubung wali murid, kalender tahun ajaran, dan warta sekolah',
     icon: 'bullhorn-outline',
-    primaryColor: '#059669',
-    accentBg: '#F8FAFC',
-    borderColor: '#E2E8F0',
-    gradientColors: ['#059669', '#10B981'],
+    primaryColor: '#E11D48',
+    accentBg: '#FFF1F2',
+    borderColor: '#FECDD3',
+    gradientColors: ['#E11D48', '#F43F5E'],
   },
   akun: {
     key: 'akun',
     title: 'Akun & Pengaturan',
     subtitle: 'Profil pendidik, ubah data, ganti kata sandi, dan pengelolaan sesi',
     icon: 'shield-account-outline',
-    primaryColor: '#059669',
-    accentBg: '#F8FAFC',
-    borderColor: '#E2E8F0',
-    gradientColors: ['#059669', '#10B981'],
+    primaryColor: '#7C3AED',
+    accentBg: '#FAF5FF',
+    borderColor: '#DDD6FE',
+    gradientColors: ['#7C3AED', '#8B5CF6'],
   },
 };
 
@@ -972,9 +972,9 @@ export default function MoreScreen({ navigation }: any) {
                     style={[styles.serviceRowItem, isLast && styles.serviceRowItemLast]}
                     onPress={() => handleNavigate(item)}
                   >
-                    {/* Squircle Icon Badge (60-30-10 Emerald Seragam) */}
-                    <View style={[styles.iconSquircle, { backgroundColor: itemLocked ? '#F1F5F9' : '#ECFDF5' }]}>
-                      <MaterialCommunityIcons name={item.icon} size={22} color={itemLocked ? '#94A3B8' : '#059669'} />
+                    {/* Squircle Icon Badge (Warna Semantik per Modul) */}
+                    <View style={[styles.iconSquircle, { backgroundColor: itemLocked ? '#F1F5F9' : (item.bg || '#ECFDF5') }]}>
+                      <MaterialCommunityIcons name={item.icon} size={22} color={itemLocked ? '#94A3B8' : (item.color || '#059669')} />
                       {itemLocked && (
                         <View
                           style={{
@@ -1002,8 +1002,8 @@ export default function MoreScreen({ navigation }: any) {
                         <Text style={[styles.serviceTitle, itemLocked && { color: '#64748B' }]} numberOfLines={1}>
                           {item.label}
                         </Text>
-                        <View style={[styles.tagPill, { backgroundColor: itemLocked ? '#F1F5F9' : '#F1F5F9' }]}>
-                          <Text style={[styles.tagPillText, { color: itemLocked ? '#64748B' : '#475569' }]}>{item.tag}</Text>
+                        <View style={[styles.tagPill, { backgroundColor: itemLocked ? '#F1F5F9' : (item.bg || '#F1F5F9') }]}>
+                          <Text style={[styles.tagPillText, { color: itemLocked ? '#64748B' : (item.color || '#475569') }]}>{item.tag}</Text>
                         </View>
                       </View>
                       <Text style={[styles.serviceDesc, itemLocked && { color: '#94A3B8' }]} numberOfLines={2}>

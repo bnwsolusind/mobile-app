@@ -762,10 +762,10 @@ export default function MusyrifHomeScreenView({
               key={item.id}
               activeOpacity={0.8}
               onPress={() => handleMenuPress(item.route, (item as any).tab)}
-              style={[styles.menuGridTile, { backgroundColor: item.bgPastel }]}
+              style={styles.menuGridTile}
             >
-              <View style={styles.menuIconCircle}>
-                <MaterialCommunityIcons name={item.icon} size={26} color={item.color} />
+              <View style={[styles.menuIconCircle, { backgroundColor: item.bgPastel }]}>
+                <MaterialCommunityIcons name={item.icon} size={24} color={item.color} />
               </View>
               <Text numberOfLines={2} style={styles.menuTileLabel}>
                 {item.label}
@@ -1422,18 +1422,23 @@ const styles = StyleSheet.create({
   },
   menuGridTile: {
     width: (SCREEN_WIDTH - 24 - 24) / 4,
+    backgroundColor: '#FFFFFF',
     borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 4,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
   },
   menuIconCircle: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 6,
