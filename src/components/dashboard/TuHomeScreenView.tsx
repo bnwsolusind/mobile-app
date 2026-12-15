@@ -670,32 +670,32 @@ export default function TuHomeScreenView({
     || latestAnnouncement?.summary
     || 'Ketuk untuk melihat seluruh arsip warta & edaran resmi sekolah.';
 
-  // Daftar Semua Menu untuk Modal Katalog Lengkap
+  // Daftar Semua Menu untuk Modal Katalog Lengkap (Seragam 60-30-10 Emerald)
   const allMenuGroups = [
     {
       groupTitle: 'Presensi & Kehadiran',
       groupIcon: 'clock-check-outline',
-      groupColor: '#0D9488',
+      groupColor: '#059669',
       items: [
-        { id: 'absensi_gerbang', label: 'Absensi Gerbang Terminal', icon: 'door-open', color: '#0D9488', screen: 'AbsensiGerbangTerminal' },
+        { id: 'absensi_gerbang', label: 'Absensi Gerbang Terminal', icon: 'door-open', color: '#059669', screen: 'AbsensiGerbangTerminal' },
         { id: 'presensi_kbm', label: 'Presensi KBM Kelas', icon: 'calendar-check-outline', color: '#059669', screen: 'PresensiKbmPengganti' },
         { id: 'rekap_siswa', label: 'Rekap Presensi Siswa', icon: 'clipboard-list-outline', color: '#059669', screen: 'RekapPresensiSiswa' },
-        { id: 'presensi_mandiri', label: 'Presensi Mandiri Staf', icon: 'account-check-outline', color: '#10B981', screen: 'PresensiMandiriStaff' },
+        { id: 'presensi_mandiri', label: 'Presensi Mandiri Staf', icon: 'account-check-outline', color: '#059669', screen: 'PresensiMandiriStaff' },
       ],
     },
     {
       groupTitle: 'Pembelajaran LMS & Asesmen',
       groupIcon: 'school-outline',
-      groupColor: '#2563EB',
+      groupColor: '#059669',
       items: [
-        { id: 'jadwal', label: 'Jadwal Pelajaran', icon: 'clock-time-four', color: '#7C3AED', screen: 'Jadwal' },
-        { id: 'materi', label: 'Bahan Ajar & Materi', icon: 'book-multiple', color: '#0D9488', screen: 'Materi' },
-        { id: 'tugas', label: 'Tugas LMS Santri', icon: 'clipboard-text', color: '#F59E0B', screen: 'Tugas' },
-        { id: 'kalender', label: 'Kalender Pendidikan KBM', icon: 'calendar-month', color: '#0284C7', screen: 'Kalender' },
-        { id: 'cbt', label: 'Ujian CBT Online', icon: 'laptop', color: '#2563EB', screen: 'CbtExams' },
-        { id: 'bank_soal', label: 'Bank Soal Terpadu', icon: 'database-outline', color: '#0D9488', screen: 'BankSoal' },
-        { id: 'kisi_kisi', label: 'Kisi-Kisi Ujian', icon: 'file-question', color: '#EF4444', screen: 'KisiKisi' },
-        { id: 'nilai', label: 'Leger & Nilai Siswa', icon: 'chart-box', color: '#10B981', screen: 'Nilai' },
+        { id: 'jadwal', label: 'Jadwal Pelajaran', icon: 'calendar-clock', color: '#059669', screen: 'Jadwal' },
+        { id: 'materi', label: 'Bahan Ajar & Materi', icon: 'book-open-page-variant', color: '#059669', screen: 'Materi' },
+        { id: 'tugas', label: 'Tugas Siswa', icon: 'clipboard-text-outline', color: '#059669', screen: 'Tugas' },
+        { id: 'kalender', label: 'Kalender Pendidikan', icon: 'calendar-month', color: '#059669', screen: 'Kalender' },
+        { id: 'cbt', label: 'Ujian Online', icon: 'laptop', color: '#059669', screen: 'CbtExams' },
+        { id: 'bank_soal', label: 'Bank Soal Terpadu', icon: 'database-outline', color: '#059669', screen: 'BankSoal' },
+        { id: 'kisi_kisi', label: 'Kisi-Kisi Ujian', icon: 'file-question-outline', color: '#059669', screen: 'KisiKisi' },
+        { id: 'nilai', label: 'Leger & Nilai Siswa', icon: 'chart-box-outline', color: '#059669', screen: 'Nilai' },
       ],
     },
     {
@@ -703,23 +703,23 @@ export default function TuHomeScreenView({
       groupIcon: 'folder-account-outline',
       groupColor: '#059669',
       items: [
-        { id: 'buku_induk_siswa', label: 'Buku Induk Santri/Siswa', icon: 'account-school-outline', color: '#0284C7', screen: 'MasterSiswa' },
-        { id: 'data_sdm_guru', label: 'Data SDM Guru & Pegawai', icon: 'account-group-outline', color: '#7C3AED', screen: 'Data', params: { initialResource: 'employees' } },
-        { id: 'pantau_kelas', label: 'Manajemen Rombel & Kenaikan', icon: 'google-classroom', color: '#EA580C', screen: 'PantauKelas' },
-        { id: 'alumni', label: 'Kelola Alumni & Mutasi', icon: 'account-switch-outline', color: '#D97706', screen: 'MutasiSiswa' },
-        { id: 'tagihan', label: 'Tagihan & SPP Siswa', icon: 'cash-multiple', color: '#E11D48', screen: 'Tagihan' },
-        { id: 'tata_tertib', label: 'Tata Tertib & Poin', icon: 'shield-alert-outline', color: '#E11D48', screen: '__OPEN_DISCIPLINE_MODAL__' },
-        { id: 'komentar', label: 'Catatan & Surat Siswa', icon: 'book-open-page-variant', color: '#8B5CF6', screen: 'Komentar' },
+        { id: 'buku_induk_siswa', label: 'Buku Induk Santri/Siswa', icon: 'account-school-outline', color: '#059669', screen: 'MasterSiswa' },
+        { id: 'data_sdm_guru', label: 'Data SDM Guru & Pegawai', icon: 'account-group-outline', color: '#059669', screen: 'Data', params: { initialResource: 'employees' } },
+        { id: 'pantau_kelas', label: 'Manajemen Rombel & Kenaikan', icon: 'google-classroom', color: '#059669', screen: 'PantauKelas' },
+        { id: 'alumni', label: 'Kelola Alumni & Mutasi', icon: 'account-switch-outline', color: '#059669', screen: 'MutasiSiswa' },
+        { id: 'tagihan', label: 'Tagihan & SPP Siswa', icon: 'cash-multiple', color: '#059669', screen: 'Tagihan' },
+        { id: 'tata_tertib', label: 'Tata Tertib & Poin', icon: 'shield-alert-outline', color: '#059669', screen: '__OPEN_DISCIPLINE_MODAL__' },
+        { id: 'komentar', label: 'Catatan & Surat Siswa', icon: 'book-open-page-variant', color: '#059669', screen: 'Komentar' },
       ],
     },
     {
       groupTitle: 'Keagamaan & Komunikasi',
       groupIcon: 'book-open-variant',
-      groupColor: '#7C3AED',
+      groupColor: '#059669',
       items: [
-        { id: 'al-quran', label: 'Al-Qur’an Al-Karim', icon: 'book-open-variant', color: '#2563EB', screen: 'Quran' },
+        { id: 'al-quran', label: 'Al-Qur’an Al-Karim', icon: 'book-open-variant', color: '#059669', screen: 'Quran' },
         { id: 'chat', label: 'Chat & Koordinasi Pegawai', icon: 'message-text-outline', color: '#059669', screen: 'Chat Guru' },
-        { id: 'informasi', label: 'Pusat Informasi & Berita', icon: 'bullhorn', color: '#E11D48', screen: 'Informasi' },
+        { id: 'informasi', label: 'Pusat Informasi & Berita', icon: 'bullhorn-outline', color: '#059669', screen: 'Informasi' },
       ],
     },
   ];

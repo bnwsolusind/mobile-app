@@ -618,20 +618,20 @@ export default function TeacherDashboardView({
     const className = isAll ? undefined : selectedClassName;
 
     return [
-      // Baris 1 (3 Kolom)
+      // Baris 1 (3 Kolom — Seragam 60-30-10 Emerald)
       {
         id: 'jadwal',
         title: 'Jadwal\nPelajaran',
         icon: 'calendar-clock',
-        color: '#7C3AED',
+        color: '#059669',
         route: 'Jadwal',
         params: { kelas_id: classId, class_name: className },
       },
       {
         id: 'tugas',
         title: 'Tugas\n& PR',
-        icon: 'clipboard-text',
-        color: '#D97706',
+        icon: 'clipboard-text-outline',
+        color: '#059669',
         route: 'Tugas',
         params: { kelas_id: classId, class_name: className },
       },
@@ -639,7 +639,7 @@ export default function TeacherDashboardView({
         id: 'materi',
         title: 'Materi\nBelajar',
         icon: 'book-open-page-variant',
-        color: '#0D9488',
+        color: '#059669',
         route: 'Materi',
         params: { tab: 'materials', subTab: 'materials', kelas_id: classId, class_name: className },
       },
@@ -647,7 +647,7 @@ export default function TeacherDashboardView({
       {
         id: 'nilai',
         title: 'Penilaian\nRaport',
-        icon: 'chart-box',
+        icon: 'chart-box-outline',
         color: '#059669',
         route: 'Nilai',
         params: { kelas_id: classId, class_name: className },
@@ -655,16 +655,16 @@ export default function TeacherDashboardView({
       {
         id: 'tahfizh',
         title: 'Tahfizh',
-        icon: 'book-marker',
-        color: '#2563EB',
+        icon: 'book-open-variant',
+        color: '#059669',
         route: 'Tahfizh',
         params: { kelas_id: classId, class_name: className },
       },
       {
         id: 'mutabaah',
         title: 'Mutabaah',
-        icon: 'clipboard-check',
-        color: '#0891B2',
+        icon: 'clipboard-check-outline',
+        color: '#059669',
         route: 'Mutabaah',
         params: { kelas_id: classId, class_name: className },
       },
@@ -672,23 +672,23 @@ export default function TeacherDashboardView({
       {
         id: 'poin_disiplin',
         title: 'Tata\nTertib',
-        icon: 'shield-alert',
-        color: '#EA580C',
+        icon: 'shield-alert-outline',
+        color: '#059669',
         route: '__OPEN_DISCIPLINE_MODAL__',
       },
       {
         id: 'bank_soal',
         title: 'Bank\nSoal',
-        icon: 'database',
-        color: '#4F46E5',
+        icon: 'database-outline',
+        color: '#059669',
         route: 'BankSoal',
         params: { kelas_id: classId, class_name: className },
       },
       {
         id: 'semua_menu',
         title: 'Semua\nMenu',
-        icon: 'view-grid-plus',
-        color: '#0284C7',
+        icon: 'view-grid-outline',
+        color: '#0F766E',
         route: '__OPEN_ALL__',
       },
     ];

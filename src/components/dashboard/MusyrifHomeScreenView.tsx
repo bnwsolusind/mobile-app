@@ -286,112 +286,112 @@ export default function MusyrifHomeScreenView({
     }
   };
 
-  // ── 7 Menu Utama Musyrif + 1 Menu "Semua Menu" ──
+  // ── 7 Menu Utama Musyrif + 1 Menu "Semua Menu" (Seragam 60-30-10 Emerald) ──
   const primaryMenuItems = useMemo(() => [
     {
       id: 'mandiri',
-      label: 'Presensi Mandiri',
-      subtitle: 'Absen Jam Tugas',
+      label: 'Presensi\nMandiri',
+      subtitle: 'Absen Tugas',
       icon: 'account-clock-outline' as const,
-      color: '#10B981',
-      bgPastel: '#ECFDF5',
+      color: '#059669',
+      bgPastel: '#F0FDF4',
       route: 'PresensiMandiriStaff',
     },
     {
       id: 'asrama',
-      label: 'Absensi Asrama',
+      label: 'Absensi\nAsrama',
       subtitle: 'Sholat & Kamar',
       icon: 'home-account' as const,
-      color: '#0D9488',
-      bgPastel: '#E6FFFA',
+      color: '#059669',
+      bgPastel: '#F0FDF4',
       route: 'Absensi',
       tab: 'boarding',
     },
     {
       id: 'izin',
-      label: 'Izin Santri',
-      subtitle: 'Verifikasi Keluar',
+      label: 'Izin\nSantri',
+      subtitle: 'Keluar & Sakit',
       icon: 'card-account-details-outline' as const,
-      color: '#EF4444',
-      bgPastel: '#FEF2F2',
+      color: '#059669',
+      bgPastel: '#F0FDF4',
       route: 'Perizinan',
       tab: 'asrama',
     },
     {
       id: 'mutabaah',
-      label: 'Mutaba\'ah Asrama',
-      subtitle: 'Ibadah Yaumiyyah',
-      icon: 'clipboard-check' as const,
-      color: '#D97706',
-      bgPastel: '#FEF9EC',
+      label: 'Mutaba\'ah\nAsrama',
+      subtitle: 'Ibadah Harian',
+      icon: 'clipboard-check-outline' as const,
+      color: '#059669',
+      bgPastel: '#F0FDF4',
       route: 'Mutabaah',
     },
     {
       id: 'tahfizh',
-      label: 'Setoran Tahfizh',
-      subtitle: 'Hafalan & Tasmi\'',
-      icon: 'book-marker' as const,
-      color: '#2563EB',
-      bgPastel: '#EFF6FF',
+      label: 'Setoran\nTahfizh',
+      subtitle: 'Hafalan Qur\'an',
+      icon: 'book-open-variant' as const,
+      color: '#059669',
+      bgPastel: '#F0FDF4',
       route: 'Tahfizh',
     },
     {
       id: 'quran',
-      label: 'Al-Qur\'an',
-      subtitle: 'Tafsir & Murottal',
-      icon: 'book-open-variant' as const,
+      label: 'Al-Qur\'an\nDigital',
+      subtitle: 'Tafsir & Audio',
+      icon: 'book-open-page-variant' as const,
       color: '#059669',
       bgPastel: '#F0FDF4',
       route: 'Quran',
     },
     {
       id: 'poin_disiplin',
-      label: 'Poin Disiplin',
-      subtitle: 'Sanksi & Prestasi',
+      label: 'Poin\nDisiplin',
+      subtitle: 'Tata Tertib',
       icon: 'shield-alert-outline' as const,
-      color: '#EA580C',
-      bgPastel: '#FFF7ED',
+      color: '#059669',
+      bgPastel: '#F0FDF4',
       route: '__OPEN_DISCIPLINE_MODAL__',
     },
     {
       id: 'semua_menu',
-      label: 'Semua Menu',
-      subtitle: 'Katalog Lengkap',
+      label: 'Semua\nMenu',
+      subtitle: 'Katalog',
       icon: 'view-grid-outline' as const,
-      color: '#475569',
+      color: '#0F766E',
       bgPastel: '#F8FAFC',
       route: '__OPEN_MODAL__',
     },
   ], []);
 
-  // ── Semua Menu Lengkap untuk Modal Pop-up Katalog Musyrif ──
+  // ── Semua Menu Lengkap untuk Modal Pop-up Katalog Musyrif (Seragam Emerald) ──
   const allCatalogMenus = useMemo(() => [
     {
       category: 'Operasional Asrama & Kesantrian',
       items: [
-        { label: 'Presensi Mandiri', icon: 'account-clock-outline' as const, color: '#10B981', bg: '#ECFDF5', route: 'PresensiMandiriStaff', desc: 'Presensi jam tugas mandiri pengasuh' },
-        { label: 'Absensi Asrama', icon: 'home-account' as const, color: '#0D9488', bg: '#E6FFFA', route: 'Absensi', tab: 'boarding', desc: 'Presensi sholat 5 waktu & cek kamar santri' },
-        { label: 'Izin Santri', icon: 'card-account-details-outline' as const, color: '#EF4444', bg: '#FEF2F2', route: 'Perizinan', tab: 'asrama', desc: 'Izin kepulangan, keluar darurat & sakit' },
-        { label: 'Mutaba\'ah Asrama', icon: 'clipboard-check' as const, color: '#D97706', bg: '#FEF9EC', route: 'Mutabaah', desc: 'Pemantauan ibadah & kebersihan kamar santri' },
-        { label: 'Setoran Tahfizh', icon: 'book-marker' as const, color: '#2563EB', bg: '#EFF6FF', route: 'Tahfizh', desc: 'Pencatatan setoran hafalan & ujian tasmi\'' },
-        { label: 'Poin Kedisiplinan', icon: 'shield-alert-outline' as const, color: '#EA580C', bg: '#FFF7ED', route: '__OPEN_DISCIPLINE_MODAL__', desc: 'Pencatatan sanksi pelanggaran & prestasi santri' },
+        { label: 'Presensi Mandiri', icon: 'account-clock-outline' as const, color: '#059669', bg: '#ECFDF5', route: 'PresensiMandiriStaff', desc: 'Presensi jam tugas mandiri pengasuh' },
+        { label: 'Absensi Asrama', icon: 'home-account' as const, color: '#059669', bg: '#ECFDF5', route: 'Absensi', tab: 'boarding', desc: 'Presensi sholat 5 waktu & cek kamar santri' },
+        { label: 'Izin Santri', icon: 'card-account-details-outline' as const, color: '#059669', bg: '#ECFDF5', route: 'Perizinan', tab: 'asrama', desc: 'Izin kepulangan, keluar darurat & sakit' },
+        { label: 'Mutaba\'ah Asrama', icon: 'clipboard-check-outline' as const, color: '#059669', bg: '#ECFDF5', route: 'Mutabaah', desc: 'Pemantauan ibadah & kebersihan kamar santri' },
+        { label: 'Setoran Tahfizh', icon: 'book-open-variant' as const, color: '#059669', bg: '#ECFDF5', route: 'Tahfizh', desc: 'Pencatatan setoran hafalan & ujian tasmi\'' },
+        { label: 'Poin Kedisiplinan', icon: 'shield-alert-outline' as const, color: '#059669', bg: '#ECFDF5', route: '__OPEN_DISCIPLINE_MODAL__', desc: 'Pencatatan sanksi pelanggaran & prestasi santri' },
       ],
     },
     {
       category: 'Ibadah & Pembinaan Santri',
       items: [
-        { label: 'Al-Qur\'an Digital', icon: 'book-open-variant' as const, color: '#059669', bg: '#F0FDF4', route: 'Quran', desc: '114 Surah lengkap audio & terjemahan' },
-        { label: 'Doa & Dzikir', icon: 'hands-pray' as const, color: '#F97316', bg: '#FFF7ED', route: 'DoaDzikir', desc: 'Dzikir pagi petang & doa-doa harian' },
+        { label: 'Al-Qur\'an Digital', icon: 'book-open-page-variant' as const, color: '#059669', bg: '#ECFDF5', route: 'Quran', desc: '114 Surah lengkap audio & terjemahan' },
+        { label: 'Doa & Dzikir', icon: 'hands-pray' as const, color: '#059669', bg: '#ECFDF5', route: 'DoaDzikir', desc: 'Dzikir pagi petang & doa-doa harian' },
         { label: 'Chat Wali & Staf', icon: 'message-text-outline' as const, color: '#059669', bg: '#ECFDF5', route: 'Chat Guru', desc: 'Komunikasi langsung dengan wali santri & staf' },
       ],
     },
     {
       category: 'Informasi & Pengaturan',
       items: [
-        { label: 'Kalender Pondok', icon: 'calendar-month' as const, color: '#0891B2', bg: '#CFFAFE', route: 'Kalender', desc: 'Agenda kegiatan & kalender kepulangan santri' },
-        { label: 'Warta Pesantren', icon: 'newspaper-variant-outline' as const, color: '#E11D48', bg: '#FFF1F2', route: 'Informasi', desc: 'Berita & pengumuman internal pesantren' },
-        { label: 'Profil Pengasuh', icon: 'account-circle-outline' as const, color: '#0D9488', bg: '#E6FFFA', route: 'Profil', desc: 'Data biodata diri & informasi akun' },
-        { label: 'Pengaturan', icon: 'cog-outline' as const, color: '#64748B', bg: '#F1F5F9', route: 'Lainnya', desc: 'Pengaturan aplikasi & preferensi' },
+        { label: 'Kalender Pondok', icon: 'calendar-month' as const, color: '#059669', bg: '#ECFDF5', route: 'Kalender', desc: 'Agenda kegiatan & kalender kepulangan santri' },
+        { label: 'Warta Pesantren', icon: 'newspaper-variant-outline' as const, color: '#059669', bg: '#ECFDF5', route: 'Informasi', desc: 'Berita & pengumuman internal pesantren' },
+        { label: 'Profil Pengasuh', icon: 'account-circle-outline' as const, color: '#059669', bg: '#ECFDF5', route: 'Profil', desc: 'Data biodata diri & informasi akun' },
+        { label: 'Pengaturan', icon: 'cog-outline' as const, color: '#475569', bg: '#F1F5F9', route: 'Lainnya', desc: 'Pengaturan aplikasi & preferensi' },
       ],
     },
   ], []);
@@ -767,7 +767,7 @@ export default function MusyrifHomeScreenView({
               <View style={styles.menuIconCircle}>
                 <MaterialCommunityIcons name={item.icon} size={26} color={item.color} />
               </View>
-              <Text numberOfLines={1} style={styles.menuTileLabel}>
+              <Text numberOfLines={2} style={styles.menuTileLabel}>
                 {item.label}
               </Text>
               <Text numberOfLines={1} style={styles.menuTileSub}>

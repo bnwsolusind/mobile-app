@@ -263,7 +263,7 @@ export default function MusyrifDisciplineModal({
       >
         {/* ── Top Color Accent Bar ── */}
         <LinearGradient
-          colors={['#F59E0B', '#EA580C', '#DC2626']}
+          colors={['#059669', '#047857', '#065F46']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.topAccent}
@@ -272,7 +272,7 @@ export default function MusyrifDisciplineModal({
         {/* ── Header Modal HeroUI ── */}
         <View style={styles.headerRow}>
           <View style={styles.headerIconSquircle}>
-            <MaterialCommunityIcons name="shield-alert-outline" size={24} color="#D97706" />
+            <MaterialCommunityIcons name="shield-alert-outline" size={24} color="#059669" />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={styles.headerTitle}>Transaksi Poin Kedisiplinan</Text>
@@ -293,7 +293,7 @@ export default function MusyrifDisciplineModal({
             <MaterialCommunityIcons
               name="plus-circle-outline"
               size={18}
-              color={activeTab === 'input' ? '#B45309' : '#64748B'}
+              color={activeTab === 'input' ? '#059669' : '#64748B'}
             />
             <Text style={[styles.tabText, activeTab === 'input' && styles.tabTextActive]}>
               Catat Poin (+/-)
@@ -308,7 +308,7 @@ export default function MusyrifDisciplineModal({
             <MaterialCommunityIcons
               name="history"
               size={18}
-              color={activeTab === 'history' ? '#B45309' : '#64748B'}
+              color={activeTab === 'history' ? '#059669' : '#64748B'}
             />
             <Text style={[styles.tabText, activeTab === 'history' && styles.tabTextActive]}>
               Buku Catatan Poin
@@ -520,7 +520,7 @@ export default function MusyrifDisciplineModal({
               style={[styles.submitButton, submitting && { opacity: 0.6 }]}
             >
               <LinearGradient
-                colors={['#F59E0B', '#D97706', '#EA580C']}
+                colors={['#059669', '#047857', '#065F46']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.submitGradient}
@@ -804,11 +804,11 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 14,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: '#ECFDF5',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: '#A7F3D0',
   },
   headerTitle: {
     fontSize: 16,
@@ -851,8 +851,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   tabButtonActive: {
-    backgroundColor: '#FFFBEB',
-    borderColor: '#FDE68A',
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
   },
   tabText: {
     fontSize: 12,
@@ -860,7 +860,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   tabTextActive: {
-    color: '#B45309',
+    color: '#065F46',
     fontWeight: '900',
   },
   scrollContent: {
@@ -1009,8 +1009,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   statusPillActive: {
-    backgroundColor: '#FEF3C7',
-    borderColor: '#FDE68A',
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
   },
   statusPillText: {
     fontSize: 11,
@@ -1018,14 +1018,14 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   statusPillTextActive: {
-    color: '#B45309',
+    color: '#065F46',
     fontWeight: '900',
   },
   submitButton: {
     borderRadius: 16,
     overflow: 'hidden',
     marginTop: 8,
-    shadowColor: '#EA580C',
+    shadowColor: '#059669',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,

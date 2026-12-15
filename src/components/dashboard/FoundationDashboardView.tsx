@@ -81,17 +81,17 @@ export default function FoundationDashboardView({
         <TouchableOpacity
           activeOpacity={0.85}
           onPress={() => navigation?.navigate('Data')}
-          style={[styles.kpiCard, { borderColor: '#BAE6FD' }]}
+          style={[styles.kpiCard, { borderColor: '#A7F3D0' }]}
         >
           <LinearGradient
-            colors={['#F0F9FF', '#E0F2FE']}
+            colors={['#ECFDF5', '#F0FDF4']}
             style={styles.kpiGradient}
           >
             <View style={styles.kpiTopRow}>
-              <View style={[styles.kpiIconWrap, { backgroundColor: '#0284C7' }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#059669' }]}>
                 <MaterialCommunityIcons name="briefcase-account" size={18} color="#FFFFFF" />
               </View>
-              <Text style={[styles.kpiCount, { color: '#0369A1' }]}>
+              <Text style={[styles.kpiCount, { color: '#047857' }]}>
                 {totalEmployees}
               </Text>
             </View>
@@ -104,17 +104,17 @@ export default function FoundationDashboardView({
         <TouchableOpacity
           activeOpacity={0.85}
           onPress={() => navigation?.navigate('Data')}
-          style={[styles.kpiCard, { borderColor: '#FDE68A' }]}
+          style={[styles.kpiCard, { borderColor: '#A7F3D0' }]}
         >
           <LinearGradient
-            colors={['#FFFBEB', '#FEF3C7']}
+            colors={['#ECFDF5', '#F0FDF4']}
             style={styles.kpiGradient}
           >
             <View style={styles.kpiTopRow}>
-              <View style={[styles.kpiIconWrap, { backgroundColor: '#D97706' }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#0F766E' }]}>
                 <MaterialCommunityIcons name="domain" size={18} color="#FFFFFF" />
               </View>
-              <Text style={[styles.kpiCount, { color: '#B45309' }]}>
+              <Text style={[styles.kpiCount, { color: '#065F46' }]}>
                 {totalUnits}
               </Text>
             </View>
@@ -127,17 +127,17 @@ export default function FoundationDashboardView({
         <TouchableOpacity
           activeOpacity={0.85}
           onPress={() => navigation?.navigate('Data')}
-          style={[styles.kpiCard, { borderColor: '#DDD6FE' }]}
+          style={[styles.kpiCard, { borderColor: '#A7F3D0' }]}
         >
           <LinearGradient
-            colors={['#F5F3FF', '#EDE9FE']}
+            colors={['#ECFDF5', '#F0FDF4']}
             style={styles.kpiGradient}
           >
             <View style={styles.kpiTopRow}>
-              <View style={[styles.kpiIconWrap, { backgroundColor: '#7C3AED' }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#047857' }]}>
                 <MaterialCommunityIcons name="door-open" size={18} color="#FFFFFF" />
               </View>
-              <Text style={[styles.kpiCount, { color: '#6D28D9' }]}>
+              <Text style={[styles.kpiCount, { color: '#065F46' }]}>
                 {totalClasses}
               </Text>
             </View>
