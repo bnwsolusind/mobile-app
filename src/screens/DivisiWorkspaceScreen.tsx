@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Dimensions,
   FlatList,
+  Image,
   Platform,
   RefreshControl,
   ScrollView,
@@ -24,6 +25,7 @@ import { appFeedback } from '../stores/feedbackStore';
 import { isDivisiRole, isPrincipalRole, isFoundationRole, isSuperAdminRole } from '../utils/roles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const PARENT_HOME_BG = require('../../assets/parent_home_bg.jpg');
 
 type WorkspaceTab =
   | 'supervisi'
@@ -332,11 +334,18 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
 
   return (
     <View style={styles.container}>
-      {/* ── 1. HERO HEADER GRADIENT EKSEKUTIF (Sesuai Standar Hero UI) ── */}
-      <LinearGradient
-        colors={['#064E3B', '#047857', '#059669']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
+      {/* ── LATAR MOTIF SEKOLAH (SERAGAM CLEAN MINT HERO) ── */}
+      <View style={styles.topFoliageWrapper} pointerEvents="none">
+        <Image source={PARENT_HOME_BG} style={styles.topFoliageBgImage} resizeMode="cover" />
+        <LinearGradient
+          colors={['rgba(16, 185, 129, 0.22)', 'rgba(16, 185, 129, 0.10)', '#ECFDF5']}
+          locations={[0, 0.45, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+      </View>
+
+      {/* ── 1. CLEAN MINT HERO HEADER (Seragam Guru, Musyrif & Presensi) ── */}
+      <View
         style={[styles.heroHeader, { paddingTop: Math.max(insets.top, Platform.OS === 'android' ? 24 : 12) + 8 }]}
       >
         <View style={styles.heroTopBar}>
@@ -346,13 +355,13 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
             style={styles.backBtn}
             accessibilityLabel="Kembali"
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#FFFFFF" />
+            <MaterialCommunityIcons name="arrow-left" size={21} color="#064E3B" />
           </TouchableOpacity>
 
           <View style={styles.heroTitleWrap}>
             <View style={styles.heroBadgeRow}>
               <View style={styles.heroPillBadge}>
-                <MaterialCommunityIcons name="shield-check" size={12} color="#A7F3D0" />
+                <MaterialCommunityIcons name="shield-check" size={12} color="#FFFFFF" />
                 <Text style={styles.heroPillText}>Divisi Pendidikan</Text>
               </View>
               <View style={styles.heroPillYear}>
@@ -373,7 +382,7 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
             style={styles.refreshBtn}
             accessibilityLabel="Muat Ulang"
           >
-            <MaterialCommunityIcons name="refresh" size={20} color="#FFFFFF" />
+            <MaterialCommunityIcons name="refresh" size={20} color="#064E3B" />
           </TouchableOpacity>
         </View>
 
@@ -434,7 +443,7 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
                   <MaterialCommunityIcons
                     name={tab.icon}
                     size={16}
-                    color={isActive ? '#064E3B' : 'rgba(255, 255, 255, 0.85)'}
+                    color={isActive ? '#FFFFFF' : '#059669'}
                     style={{ marginRight: 6 }}
                   />
                   <Text
@@ -450,7 +459,7 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
             })}
           </ScrollView>
         </View>
-      </LinearGradient>
+      </View>
 
       {/* ── 2. KONTEN MODUL OPERASIONAL SESUAI TAB AKTIF ── */}
       {loading ? (
@@ -1123,16 +1132,18 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
         onRequestClose={() => setActiveModal(null)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeaderRow}>
+          <View style={[styles.modalContent, { padding: 0, overflow: 'hidden' }]}>
+            <LinearGradient
+              colors={['#047857', '#059669', '#10B981']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[styles.modalHeaderRow, { paddingHorizontal: 18, paddingVertical: 16, marginBottom: 0, borderBottomWidth: 0 }]}
+            >
               <View style={styles.modalHeaderLeft}>
-                <MaterialCommunityIcons
-                  name="shield-check"
-                  size={20}
-                  color="#059669"
-                  style={{ marginRight: 8 }}
-                />
-                <Text style={styles.modalTitle}>
+                <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+                  <MaterialCommunityIcons name="shield-check" size={19} color="#FFFFFF" />
+                </View>
+                <Text style={[styles.modalTitle, { color: '#FFFFFF', flex: 1 }]} numberOfLines={1}>
                   {activeModal?.type === 'supervisi' && 'Form Telaah Supervisi KBM'}
                   {activeModal?.type === 'kurasi' && 'Validasi Kurasi Bank Soal'}
                   {activeModal?.type === 'munaqasyah' && 'Pratinjau E-Syahadah Tahfizh'}
@@ -1144,13 +1155,13 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
               </View>
               <TouchableOpacity
                 onPress={() => setActiveModal(null)}
-                style={styles.modalCloseBtn}
+                style={[styles.modalCloseBtn, { backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' }]}
               >
-                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+                <MaterialCommunityIcons name="close" size={20} color="#FFFFFF" />
               </TouchableOpacity>
-            </View>
+            </LinearGradient>
 
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
+            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420, paddingHorizontal: 18, paddingTop: 14 }}>
               {/* Supervisi KBM Modal */}
               {activeModal?.type === 'supervisi' && (
                 <View style={styles.modalInnerBody}>
@@ -1366,32 +1377,40 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#ECFDF5',
+  },
+  topFoliageWrapper: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 360,
+  },
+  topFoliageBgImage: {
+    width: '100%',
+    height: '100%',
   },
   heroHeader: {
     paddingHorizontal: 16,
-    paddingBottom: 16,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    shadowColor: '#064E3B',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
-    elevation: 8,
+    paddingBottom: 12,
+    backgroundColor: 'transparent',
   },
   heroTopBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#A7F3D0',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
+    elevation: 2,
   },
   heroTitleWrap: {
     flex: 1,
@@ -1399,76 +1418,85 @@ const styles = StyleSheet.create({
   heroBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 3,
+    marginBottom: 4,
   },
   heroPillBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(167, 243, 208, 0.22)',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
+    backgroundColor: '#059669',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
     marginRight: 6,
   },
   heroPillText: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#D1FAE5',
+    color: '#FFFFFF',
     marginLeft: 4,
   },
   heroPillYear: {
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 8,
+    backgroundColor: '#D1FAE5',
+    borderWidth: 1,
+    borderColor: '#34D399',
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 999,
   },
   heroPillYearText: {
     fontSize: 10.5,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: '800',
+    color: '#065F46',
   },
   heroMainTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    fontSize: 19,
+    fontWeight: '900',
+    color: '#064E3B',
   },
   heroSubtitle: {
     fontSize: 11.5,
-    fontWeight: '500',
-    color: '#A7F3D0',
+    fontWeight: '600',
+    color: '#047857',
     marginTop: 1,
   },
   refreshBtn: {
     width: 38,
     height: 38,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#A7F3D0',
     justifyContent: 'center',
     alignItems: 'center',
+    elevation: 2,
   },
   unitSelectorContainer: {
-    marginBottom: 12,
+    marginBottom: 10,
   },
   unitScroll: {
     paddingRight: 12,
   },
   unitChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#A7F3D0',
     marginRight: 8,
   },
   unitChipActive: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#059669',
+    borderColor: '#059669',
   },
   unitChipText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.9)',
+    color: '#047857',
   },
   unitChipTextActive: {
-    color: '#064E3B',
+    color: '#FFFFFF',
+    fontWeight: '800',
   },
   tabBarContainer: {
     marginTop: 2,
@@ -1480,26 +1508,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 13,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#A7F3D0',
     marginRight: 8,
   },
   tabItemActive: {
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000000',
+    backgroundColor: '#059669',
+    borderColor: '#059669',
+    shadowColor: '#059669',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.22,
     shadowRadius: 4,
     elevation: 3,
   },
   tabItemText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.9)',
+    color: '#047857',
   },
   tabItemTextActive: {
-    color: '#064E3B',
+    color: '#FFFFFF',
     fontWeight: '800',
   },
   loadingContainer: {

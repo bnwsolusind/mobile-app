@@ -347,26 +347,24 @@ export default function TuDashboardView({ dashboard, navigation }: TuDashboardVi
         </View>
       </View>
 
-      {/* ── Modul 2: Pembelajaran LMS & Asesmen ── */}
+      {/* ── Modul 2: Akademik, Tahfizh & Mutaba'ah (Selaras 100% Web TU, Tanpa Kebocoran LMS) ── */}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
           <View style={[styles.sectionIconBadge, { backgroundColor: '#DBEAFE' }]}>
             <MaterialCommunityIcons name="school-outline" size={16} color="#2563EB" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.sectionTitle}>Akademik & LMS</Text>
-            <Text style={styles.sectionSubtitle}>Materi, tugas, CBT & penilaian</Text>
+            <Text style={styles.sectionTitle}>Akademik, Tahfizh & Mutaba'ah</Text>
+            <Text style={styles.sectionSubtitle}>Jadwal, verifikasi izin, tahfizh & mutaba'ah</Text>
           </View>
         </View>
         <View style={styles.qBtnGrid}>
-          <QBtn icon="clock-time-four"         iconBg="#7C3AED" label="Jadwal Pelajaran" onPress={() => navigation?.navigate('Jadwal')} />
-          <QBtn icon="book-multiple"          iconBg="#0D9488" label="Bahan Ajar"      onPress={() => navigation?.navigate('Materi')} />
-          <QBtn icon="clipboard-text"         iconBg="#F59E0B" label="Tugas LMS"       onPress={() => navigation?.navigate('Tugas')} />
-          <QBtn icon="calendar-month"         iconBg="#0284C7" label="Kalender KBM"     onPress={() => navigation?.navigate('Kalender')} />
-          <QBtn icon="laptop"                 iconBg="#2563EB" label="Ujian CBT"       onPress={() => navigation?.navigate('CbtExams')} />
-          <QBtn icon="database-outline"       iconBg="#0D9488" label="Bank Soal"       onPress={() => navigation?.navigate('BankSoal')} />
-          <QBtn icon="file-question"          iconBg="#EF4444" label="Kisi-kisi"       onPress={() => navigation?.navigate('KisiKisi')} />
-          <QBtn icon="chart-box"              iconBg="#10B981" label="Nilai Siswa"     onPress={() => navigation?.navigate('Nilai')} />
+          <QBtn icon="clock-time-four"         iconBg="#7C3AED" label="Jadwal Pelajaran"   onPress={() => navigation?.navigate('Jadwal')} />
+          <QBtn icon="calendar-month"          iconBg="#0284C7" label="Kalender Akademik"  onPress={() => navigation?.navigate('Kalender')} />
+          <QBtn icon="file-document-edit"      iconBg="#D97706" label="Verifikasi Izin"    onPress={() => navigation?.navigate('Absensi', { tab: 'permissions' })} />
+          <QBtn icon="clipboard-check"         iconBg="#059669" label="Mutaba'ah Yaumiyah" onPress={() => navigation?.navigate('Mutabaah')} />
+          <QBtn icon="book-open-variant"       iconBg="#2563EB" label="Setoran Tahfizh"    onPress={() => navigation?.navigate('Tahfizh')} />
+          <QBtn icon="hands-pray"              iconBg="#F97316" label="Doa & Dzikir"       onPress={() => navigation?.navigate('DoaDzikir')} />
         </View>
       </View>
 

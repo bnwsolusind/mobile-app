@@ -637,7 +637,7 @@ export default function PrincipalHomeScreenView({
               )}
             </View>
 
-            {/* 4 Kolom x 2 Baris Menu Grid Berwarna Elegan */}
+            {/* Menu Grid Squircle Solid Berwarna Cerah (Seragam Guru & Musyrif) */}
             <View style={styles.menuGrid}>
               {primaryMenuItems.map((menu) => (
                 <TouchableOpacity
@@ -647,17 +647,17 @@ export default function PrincipalHomeScreenView({
                   style={[
                     styles.menuItemCard,
                     {
-                      backgroundColor: menu.cardBg,
-                      borderColor: menu.cardBorder,
+                      backgroundColor: '#FFFFFF',
+                      borderColor: '#E2E8F0',
                     },
                   ]}
                 >
-                  <View style={[styles.menuIconWrap, { backgroundColor: menu.iconBg }]}>
-                    <MaterialCommunityIcons name={menu.icon} size={24} color={menu.color} />
+                  <View style={[styles.menuIconWrap, { backgroundColor: menu.color, width: 48, height: 48, borderRadius: 15 }]}>
+                    <MaterialCommunityIcons name={menu.icon} size={23} color="#FFFFFF" />
                   </View>
                   <Text
                     numberOfLines={2}
-                    style={[styles.menuItemLabel, { color: menu.textColor }]}
+                    style={[styles.menuItemLabel, { color: '#0F172A' }]}
                   >
                     {menu.label}
                   </Text>
