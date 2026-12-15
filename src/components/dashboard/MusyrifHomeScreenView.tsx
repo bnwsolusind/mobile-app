@@ -781,17 +781,18 @@ export default function MusyrifHomeScreenView({
                 style={[
                   styles.menuGridTile,
                   {
-                    backgroundColor: `${item.color}14`,
-                    borderColor: `${item.color}2E`,
+                    backgroundColor: '#FFFFFF',
+                    borderColor: '#E2E8F0',
                   },
                 ]}
               >
-                <MaterialCommunityIcons
-                  name={item.icon}
-                  size={30}
-                  color={item.color}
-                  style={{ marginBottom: 8 }}
-                />
+                <View style={[styles.sheetIconSquircle, { backgroundColor: item.color, marginBottom: 8 }]}>
+                  <MaterialCommunityIcons
+                    name={item.icon}
+                    size={24}
+                    color="#FFFFFF"
+                  />
+                </View>
                 <Text numberOfLines={2} style={styles.menuTileLabel}>
                   {item.label}
                 </Text>
@@ -938,7 +939,7 @@ export default function MusyrifHomeScreenView({
                   style={styles.sheetItem4Col}
                 >
                   <View style={[styles.sheetIconSquircle, { backgroundColor: m.color }]}>
-                    <MaterialCommunityIcons name={m.icon} size={26} color="#FFFFFF" />
+                    <MaterialCommunityIcons name={m.icon} size={24} color="#FFFFFF" />
                   </View>
                   <Text numberOfLines={2} style={styles.sheetItemLabel}>
                     {m.label}
@@ -1565,16 +1566,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   sheetIconSquircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
+    width: 52,
+    height: 52,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
+    marginBottom: 7,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
     elevation: 2,
   },
   sheetItemLabel: {

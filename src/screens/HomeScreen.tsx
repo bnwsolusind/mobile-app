@@ -9406,7 +9406,7 @@ export default function HomeScreen({ navigation, route }: any) {
                     }}
                   >
                     <View style={[styles.allMenusSolidSquircle, { backgroundColor: itemLocked ? '#E2E8F0' : String(color) }]}>
-                      <MaterialCommunityIcons name={String(icon) as any} size={22} color={itemLocked ? '#64748B' : '#FFFFFF'} />
+                      <MaterialCommunityIcons name={String(icon) as any} size={24} color={itemLocked ? '#64748B' : '#FFFFFF'} />
                       {itemLocked && (
                         <View
                           style={{
@@ -14036,20 +14036,20 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   allMenusSolidSquircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 15,
+    width: 52,
+    height: 52,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 6,
+    marginBottom: 7,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.12,
-    shadowRadius: 3,
+    shadowRadius: 4,
     elevation: 2,
   },
   allMenusItemLabel: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
     color: '#1E293B',
     textAlign: 'center',

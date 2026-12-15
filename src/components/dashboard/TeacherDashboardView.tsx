@@ -1355,7 +1355,7 @@ export default function TeacherDashboardView({
           </TouchableOpacity>
         </View>
 
-        {/* Grid 3 Kolom Menu (3 Baris x 3 Kolom = 9 Menu) */}
+        {/* Grid 3 Kolom Menu (3 Baris x 3 Kolom = 9 Menu — Solid Squircle Identik Pop-up Semua Menu) */}
         <View style={styles.menuGrid3Col}>
           {primaryMenuItems.map((menu) => (
             <TouchableOpacity
@@ -1365,17 +1365,33 @@ export default function TeacherDashboardView({
               style={[
                 styles.menuItem3Col,
                 {
-                  backgroundColor: `${menu.color}14`,
-                  borderColor: `${menu.color}2E`,
+                  backgroundColor: '#FFFFFF',
+                  borderColor: '#E2E8F0',
                 },
               ]}
             >
-              <MaterialCommunityIcons
-                name={menu.icon as any}
-                size={30}
-                color={menu.color}
-                style={styles.menuItemIcon}
-              />
+              <View
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: 16,
+                  backgroundColor: menu.color,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 8,
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.12,
+                  shadowRadius: 4,
+                  elevation: 2,
+                }}
+              >
+                <MaterialCommunityIcons
+                  name={menu.icon as any}
+                  size={24}
+                  color="#FFFFFF"
+                />
+              </View>
               <Text numberOfLines={2} style={styles.menuItemLabel}>
                 {menu.title}
               </Text>
