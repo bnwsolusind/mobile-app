@@ -172,12 +172,14 @@ export default function TeacherTahfizhWorkspace({
   const [surahNumber, setSurahNumber] = useState<number>(0);
   const [ayatStart, setAyatStart] = useState<number>(1);
   const [ayatEnd, setAyatEnd] = useState<number>(1);
+  const [barisCount, setBarisCount] = useState<number>(4);
   const [kelancaran, setKelancaran] = useState<string>('Lancar');
   const [tajwid, setTajwid] = useState<string>('Baik');
   const [makhraj, setMakhraj] = useState<string>('Baik');
   const [notes, setNotes] = useState<string>('');
   const [murajaahRequired, setMurajaahRequired] = useState<boolean>(false);
   const [verifyingMurajaah, setVerifyingMurajaah] = useState<boolean>(false);
+  const [confirmSaveVisible, setConfirmSaveVisible] = useState<boolean>(false);
 
   // Modals for selection pickers
   const [classPickerVisible, setClassPickerVisible] = useState<boolean>(false);
@@ -195,14 +197,19 @@ export default function TeacherTahfizhWorkspace({
     return surahs.find((s) => s.nomor === surahNumber);
   }, [surahs, surahNumber]);
 
-  // Perhitungan Baris Mushaf Madinah (15 baris per halaman standar)
+  // Perhitungan Baris Mushaf Madinah (seragam Web: ceil(jumlah_ayat * 0.75))
   const calculatedLines = useMemo(() => {
     if (surahNumber <= 0 || !selectedSurah) return 0;
     const ayatCount = Math.max(1, ayatEnd - ayatStart + 1);
-    // Estimasi proporsional: 1 baris mushaf Madinah rata-rata 1-2 ayat pendek (atau 0.5-1 ayat panjang)
-    // Sesuai standar kurikulum SIT, 1 ayat rata-rata setara 1-1.5 baris tergantung surah
-    return Math.max(1, Math.round(ayatCount * 1.1));
+    return Math.max(1, Math.ceil(ayatCount * 0.75));
   }, [surahNumber, selectedSurah, ayatStart, ayatEnd]);
+
+  useEffect(() => {
+    if (surahNumber > 0) {
+      const ayatCount = Math.max(1, ayatEnd - ayatStart + 1);
+      setBarisCount(Math.max(1, Math.ceil(ayatCount * 0.75)));
+    }
+  }, [surahNumber, ayatStart, ayatEnd]);
 
   // Riwayat setoran santri untuk Surah yang sedang dipilih
   const activeSurahHistory = useMemo(() => {
@@ -383,27 +390,27 @@ export default function TeacherTahfizhWorkspace({
       // Tentukan riwayat terakhir santri
       const lastSurahNum = Number(
         data?.last_surah_number ||
-          localLatest?.hafalan_surah_number ||
-          localLatest?.surah_number ||
-          1
+        localLatest?.hafalan_surah_number ||
+        localLatest?.surah_number ||
+        1
       );
       const lastSurahName = String(
         data?.last_surah_name ||
-          localLatest?.hafalan_surah_name ||
-          localLatest?.surah_name ||
-          ''
+        localLatest?.hafalan_surah_name ||
+        localLatest?.surah_name ||
+        ''
       );
       const lastAyahStart = Number(
         data?.last_ayah_start ||
-          localLatest?.hafalan_ayah_start ||
-          localLatest?.ayat_start ||
-          1
+        localLatest?.hafalan_ayah_start ||
+        localLatest?.ayat_start ||
+        1
       );
       const lastAyahEnd = Number(
         data?.last_ayah_end ||
-          localLatest?.hafalan_ayah_end ||
-          localLatest?.ayat_end ||
-          1
+        localLatest?.hafalan_ayah_end ||
+        localLatest?.ayat_end ||
+        1
       );
       const lastDate = localLatest?.record_date || localLatest?.date || undefined;
 
@@ -628,6 +635,7 @@ export default function TeacherTahfizhWorkspace({
         surah_number: surahNumber,
         ayat_start: ayatStart,
         ayat_end: ayatEnd,
+        baris: Math.max(1, Number(barisCount) || calculatedLines || 1),
         kelancaran,
         tajwid,
         makhraj,
@@ -981,9 +989,9 @@ export default function TeacherTahfizhWorkspace({
     const isFiltered = Boolean(selectedClassId && selectedClassId !== 'all');
     const logs = isFiltered
       ? rawLogs.filter((log: any) => {
-          const lClassId = log.class_id || log.student?.kelas_id || log.student?.class_id || log.student?.kelas?.id;
-          return String(lClassId) === String(selectedClassId);
-        })
+        const lClassId = log.class_id || log.student?.kelas_id || log.student?.class_id || log.student?.kelas?.id;
+        return String(lClassId) === String(selectedClassId);
+      })
       : rawLogs;
 
     const fallbackSiswaCount = new Set(logs.map((l) => String(l.student_id || l.student?.id)).filter(Boolean)).size || studentsInSelectedClass.length;
@@ -1081,10 +1089,10 @@ export default function TeacherTahfizhWorkspace({
         latestLog?.record_date || latestLog?.date || latestLog?.tanggal || latestLog?.created_at;
       const lastDateDisplay = lastDate
         ? new Date(lastDate).toLocaleDateString('id-ID', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-          })
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        })
         : '-';
 
       const kelancaranText =
@@ -1137,10 +1145,10 @@ export default function TeacherTahfizhWorkspace({
       latest?.record_date || latest?.date || latest?.tanggal || latest?.created_at;
     const lastDepositDate = lastDate
       ? new Date(lastDate).toLocaleDateString('id-ID', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-        })
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
       : '-';
 
     return {
@@ -1150,8 +1158,8 @@ export default function TeacherTahfizhWorkspace({
       targetLines: (selectedClass as any)?.target_lines
         ? `${(selectedClass as any).target_lines} Baris`
         : reportSummary?.target_baris
-        ? `${reportSummary.target_baris} Baris`
-        : 'Standar Kurikulum',
+          ? `${reportSummary.target_baris} Baris`
+          : 'Standar Kurikulum',
       status: latest ? (latest.kelancaran_label || latest.kelancaran || latest.metadata?.kelancaran || 'Lancar') : 'Belum Ada Setoran',
     };
   }, [printReportStudent, reportLogs, tahfizhLogs, selectedClass]);
@@ -1199,7 +1207,7 @@ export default function TeacherTahfizhWorkspace({
             <View style={styles.headerBadge}>
               <View style={styles.pulseDot} />
               <Text style={styles.headerBadgeText} numberOfLines={1} ellipsizeMode="tail">
-                {isPrincipal ? 'KEPALA SEKOLAH • MONITORING TAHFIZH' : 'GURU HALAQAH • JURNAL & TAHFIZH'}
+                {isPrincipal ? 'Kepala Sekolah • Tahfizh' : 'Guru • Halaqah Tahfizh'}
               </Text>
             </View>
             <Text style={styles.headerMainTitle} numberOfLines={1}>
@@ -1256,16 +1264,16 @@ export default function TeacherTahfizhWorkspace({
           >
             {(isPrincipal
               ? [
-                  { id: 'logs', label: `Monitoring (${tahfizhLogs.length})`, icon: 'history' },
-                  { id: 'report', label: 'Rekap & Laporan', icon: 'file-chart-outline' },
-                  { id: 'leaderboard', label: 'Top 5', icon: 'trophy-outline' },
-                ]
+                { id: 'logs', label: `Monitoring (${tahfizhLogs.length})`, icon: 'history' },
+                { id: 'report', label: 'Rekap & Laporan', icon: 'file-chart-outline' },
+                { id: 'leaderboard', label: 'Top 5', icon: 'trophy-outline' },
+              ]
               : [
-                  { id: 'input', label: 'Input Setoran', icon: 'plus-circle-outline' },
-                  { id: 'logs', label: `Riwayat (${tahfizhLogs.length})`, icon: 'history' },
-                  { id: 'leaderboard', label: 'Top 5', icon: 'trophy-outline' },
-                  { id: 'report', label: 'Laporan', icon: 'file-chart-outline' },
-                ]
+                { id: 'input', label: 'Input', icon: 'plus-circle-outline' },
+                { id: 'logs', label: `Riwayat (${tahfizhLogs.length})`, icon: 'history' },
+                { id: 'leaderboard', label: 'Top 5', icon: 'trophy-outline' },
+                { id: 'report', label: 'Laporan', icon: 'file-chart-outline' },
+              ]
             ).map((item) => {
               const isActive = activeTab === item.id;
               return (
@@ -1301,7 +1309,12 @@ export default function TeacherTahfizhWorkspace({
           style={styles.screen}
           contentContainerStyle={[
             styles.cleanMainScrollContent,
-            { paddingBottom: Math.max(bottomInset + 80, 100) },
+            {
+              paddingBottom:
+                activeTab === 'input' && !isPrincipal
+                  ? Math.max(bottomInset + 210, 230)
+                  : Math.max(bottomInset + 100, 120),
+            },
           ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -1317,1513 +1330,1812 @@ export default function TeacherTahfizhWorkspace({
           }
         >
           <View style={styles.bodyContentWrapper}>
-            {/* ── 3 KPI STATS CARDS: STANDAR EMAS KISI-KISI UJIAN & JADWAL ── */}
+            {/* ── 3 KARTU RINGKASAN SOLID BERSIH (60-30-10 TANPA OPACITY/GRADIENT) ── */}
             <View style={styles.kpiCardsRow}>
-              {/* Card 1: Total Setoran (Emerald) */}
-              <View style={[styles.kpiCardItem, { borderColor: '#A7F3D0' }]}>
-                <LinearGradient colors={['#FFFFFF', '#ECFDF5']} style={styles.kpiCardGradient}>
+              {/* Card 1: Total Setoran */}
+              <View style={[styles.kpiCardItem, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+                <View style={[styles.kpiCardGradient, { backgroundColor: '#FFFFFF' }]}>
                   <View style={styles.kpiCardTopRow}>
                     <View style={[styles.kpiIconSquare, { backgroundColor: '#059669' }]}>
                       <MaterialCommunityIcons name="book-open-page-variant" size={15} color="#FFFFFF" />
                     </View>
-                    <Text style={[styles.kpiCardValue, { color: '#064E3B' }]}>{tahfizhLogs.length}</Text>
+                    <Text style={[styles.kpiCardValue, { color: '#0F172A' }]}>{tahfizhLogs.length}</Text>
                   </View>
-                  <Text style={[styles.kpiCardLabel, { color: '#047857' }]} numberOfLines={1}>Total Setoran</Text>
-                  <Text style={styles.kpiCardSub} numberOfLines={1}>Jurnal Tercatat</Text>
-                </LinearGradient>
+                  <Text style={[styles.kpiCardLabel, { color: '#0F172A' }]} numberOfLines={1}>Total Setoran</Text>
+                  <Text style={[styles.kpiCardSub, { color: '#64748B' }]} numberOfLines={1}>Jurnal Tercatat</Text>
+                </View>
               </View>
 
-              {/* Card 2: Baris Mushaf (Sky) */}
-              <View style={[styles.kpiCardItem, { borderColor: '#BAE6FD' }]}>
-                <LinearGradient colors={['#FFFFFF', '#F0F9FF']} style={styles.kpiCardGradient}>
+              {/* Card 2: Baris Mushaf */}
+              <View style={[styles.kpiCardItem, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+                <View style={[styles.kpiCardGradient, { backgroundColor: '#FFFFFF' }]}>
                   <View style={styles.kpiCardTopRow}>
-                    <View style={[styles.kpiIconSquare, { backgroundColor: '#0284C7' }]}>
+                    <View style={[styles.kpiIconSquare, { backgroundColor: '#059669' }]}>
                       <MaterialCommunityIcons name="format-line-spacing" size={15} color="#FFFFFF" />
                     </View>
-                    <Text style={[styles.kpiCardValue, { color: '#075985' }]}>{totalLinesHafalan}</Text>
+                    <Text style={[styles.kpiCardValue, { color: '#0F172A' }]}>{totalLinesHafalan}</Text>
                   </View>
-                  <Text style={[styles.kpiCardLabel, { color: '#0284C7' }]} numberOfLines={1}>Baris Mushaf</Text>
-                  <Text style={styles.kpiCardSub} numberOfLines={1}>Mushaf Madinah</Text>
-                </LinearGradient>
+                  <Text style={[styles.kpiCardLabel, { color: '#0F172A' }]} numberOfLines={1}>Baris Mushaf</Text>
+                  <Text style={[styles.kpiCardSub, { color: '#64748B' }]} numberOfLines={1}>Mushaf Madinah</Text>
+                </View>
               </View>
 
-              {/* Card 3: Santri Binaan (Amber) */}
-              <View style={[styles.kpiCardItem, { borderColor: '#FDE68A' }]}>
-                <LinearGradient colors={['#FFFFFF', '#FFFBEB']} style={styles.kpiCardGradient}>
+              {/* Card 3: Santri Binaan */}
+              <View style={[styles.kpiCardItem, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+                <View style={[styles.kpiCardGradient, { backgroundColor: '#FFFFFF' }]}>
                   <View style={styles.kpiCardTopRow}>
-                    <View style={[styles.kpiIconSquare, { backgroundColor: '#D97706' }]}>
+                    <View style={[styles.kpiIconSquare, { backgroundColor: '#059669' }]}>
                       <MaterialCommunityIcons name="account-group" size={15} color="#FFFFFF" />
                     </View>
-                    <Text style={[styles.kpiCardValue, { color: '#78350F' }]}>{studentsInSelectedClass.length}</Text>
+                    <Text style={[styles.kpiCardValue, { color: '#0F172A' }]}>{studentsInSelectedClass.length}</Text>
                   </View>
-                  <Text style={[styles.kpiCardLabel, { color: '#B45309' }]} numberOfLines={1}>Santri Binaan</Text>
-                  <Text style={styles.kpiCardSub} numberOfLines={1}>{selectedClass ? selectedClass.name : 'Semua Rombel'}</Text>
-                </LinearGradient>
+                  <Text style={[styles.kpiCardLabel, { color: '#0F172A' }]} numberOfLines={1}>Santri Binaan</Text>
+                  <Text style={[styles.kpiCardSub, { color: '#64748B' }]} numberOfLines={1}>{selectedClass ? selectedClass.name : 'Semua Rombel'}</Text>
+                </View>
               </View>
             </View>
 
-          {/* Dynamic Academic Year & Semester Pill */}
-          <View style={styles.academicInfoPill}>
-            <MaterialCommunityIcons name="calendar-range" size={13} color="#059669" />
-            <Text style={styles.academicInfoText}>Tahun Ajaran: {academicInfo}</Text>
-          </View>
-
-          {/* Card Pemilih Rombel / Kelas Halaqah Terpadu (Tersedia & Aktif di Seluruh 4 Tab: Input, Riwayat, Top 5, Laporan) */}
-          <View style={styles.globalRombelSelectorCard}>
-            <View style={styles.globalRombelHeaderRow}>
-              <View style={styles.globalRombelLeft}>
-                <View style={styles.globalRombelIcon}>
-                  <MaterialCommunityIcons name="google-classroom" size={18} color="#047857" />
-                </View>
-                <View>
-                  <Text style={styles.globalRombelTitle}>Rombel / Kelas Halaqah</Text>
-                  <Text style={styles.globalRombelSub}>
-                    Menyaring data santri, riwayat, peringkat, & laporan
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.globalRombelBadge}>
-                <Text style={styles.globalRombelBadgeText}>
-                  {availableClasses.length} Rombel
-                </Text>
-              </View>
+            {/* Dynamic Academic Year & Semester Pill */}
+            <View style={styles.academicInfoPill}>
+              <MaterialCommunityIcons name="calendar-range" size={13} color="#059669" />
+              <Text style={styles.academicInfoText}>Tahun Ajaran: {academicInfo}</Text>
             </View>
 
-            <TouchableOpacity
-              onPress={() => setClassPickerVisible(true)}
-              style={styles.globalRombelBtn}
-              activeOpacity={0.8}
-            >
-              <View style={styles.globalRombelBtnContent}>
-                <View style={styles.globalClassAvatar}>
-                  <MaterialCommunityIcons name="school" size={20} color="#047857" />
+            {/* Card Pemilih Rombel / Kelas Halaqah Terpadu (Tersedia & Aktif di Seluruh 4 Tab: Input, Riwayat, Top 5, Laporan) */}
+            <View style={styles.globalRombelSelectorCard}>
+              <View style={styles.globalRombelHeaderRow}>
+                <View style={styles.globalRombelLeft}>
+                  <View style={styles.globalRombelIcon}>
+                    <MaterialCommunityIcons name="google-classroom" size={18} color="#047857" />
+                  </View>
+                  <View>
+                    <Text style={styles.globalRombelTitle}>Rombel / Kelas Halaqah</Text>
+                    <Text style={styles.globalRombelSub}>
+                      Menyaring data santri, riwayat, peringkat, & laporan
+                    </Text>
+                  </View>
                 </View>
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.globalClassNameText} numberOfLines={1}>
-                    {selectedClass ? selectedClass.name : 'Pilih Rombel / Kelas Halaqah'}
+                <View style={styles.globalRombelBadge}>
+                  <Text style={styles.globalRombelBadgeText}>
+                    {availableClasses.length} Rombel
                   </Text>
-                  <Text style={styles.globalClassSubText}>
-                    {selectedClassId === 'all'
-                      ? `Menampilkan seluruh ${students.length} santri binaan`
-                      : `${studentsInSelectedClass.length} Santri binaan terdaftar di rombel ini`}
-                  </Text>
-                </View>
-                <View style={styles.globalRombelArrow}>
-                  <Text style={styles.globalRombelChangeText}>Ganti</Text>
-                  <MaterialCommunityIcons name="chevron-down" size={18} color="#047857" />
                 </View>
               </View>
-            </TouchableOpacity>
-          </View>
 
-          {/* Main Content Area */}
-          {loading ? (
-            <View style={styles.loaderBox}>
-              <ActivityIndicator size="large" color="#059669" />
-              <Text style={styles.loaderText}>Memuat data halaqah tahfizh...</Text>
+              <TouchableOpacity
+                onPress={() => setClassPickerVisible(true)}
+                style={styles.globalRombelBtn}
+                activeOpacity={0.8}
+              >
+                <View style={styles.globalRombelBtnContent}>
+                  <View style={styles.globalClassAvatar}>
+                    <MaterialCommunityIcons name="school" size={20} color="#047857" />
+                  </View>
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <Text style={styles.globalClassNameText} numberOfLines={1}>
+                      {selectedClass ? selectedClass.name : 'Pilih Rombel / Kelas Halaqah'}
+                    </Text>
+                    <Text style={styles.globalClassSubText}>
+                      {selectedClassId === 'all'
+                        ? `Menampilkan seluruh ${students.length} santri binaan`
+                        : `${studentsInSelectedClass.length} Santri binaan terdaftar di rombel ini`}
+                    </Text>
+                  </View>
+                  <View style={styles.globalRombelArrow}>
+                    <Text style={styles.globalRombelChangeText}>Ganti</Text>
+                    <MaterialCommunityIcons name="chevron-down" size={18} color="#047857" />
+                  </View>
+                </View>
+              </TouchableOpacity>
             </View>
-          ) : activeTab === 'input' ? (
-            /* TAB 1: FORM INPUT SETORAN TAHFIZH */
-            <View style={styles.formContainer}>
-              {/* 1. Pilih Santri Halaqah */}
-              <View style={styles.fieldSection}>
-                <View style={styles.fieldLabelRow}>
-                  <Text style={styles.fieldLabel}>
-                    1. Pilih Santri Halaqah <Text style={styles.requiredMark}>*</Text>
-                  </Text>
-                  <Text style={styles.fieldHelperText}>
-                    ({selectedClass?.name || 'Rombel'}: {studentsInSelectedClass.length} Santri)
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  onPress={() => setStudentPickerVisible(true)}
-                  style={[styles.pickerSelector, { backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' }]}
-                  activeOpacity={0.8}
-                >
-                  <View style={[styles.pickerAvatar, { backgroundColor: '#E0F2FE', borderColor: '#7DD3FC', borderWidth: 1 }]}>
-                    <Text style={[styles.pickerAvatarText, { color: '#0284C7' }]}>
-                      {selectedStudent ? (selectedStudent.nama_lengkap || 'S').slice(0, 2).toUpperCase() : '?'}
-                    </Text>
-                  </View>
-                  <View style={styles.pickerMeta}>
-                    <Text style={[styles.pickerTitle, { color: '#0369A1' }]} numberOfLines={1}>
-                      {selectedStudent?.nama_lengkap || (studentsInSelectedClass.length === 0 ? 'Tidak ada santri di rombel ini' : 'Pilih Santri Rombel')}
-                    </Text>
-                    <Text style={[styles.pickerSub, { color: '#0284C7' }]}>
-                      NIS: {selectedStudent?.nis || selectedStudent?.nisn || '-'} · {selectedStudent?.kelas?.nama_kelas || selectedClass?.name || '-'}
-                    </Text>
-                  </View>
-                  <MaterialCommunityIcons name="chevron-down" size={22} color="#0284C7" />
-                </TouchableOpacity>
-              </View>
 
-              {/* Tombol & Status Lanjutkan Tahfizh Otomatis */}
-              <View style={styles.continueSection}>
-                <TouchableOpacity
-                  onPress={() => void handleOpenContinueModal()}
-                  disabled={loadingContinue || !selectedStudentId}
-                  style={[styles.continueButton, (!selectedStudentId || loadingContinue) && { opacity: 0.7 }]}
-                  activeOpacity={0.85}
-                >
-                  <LinearGradient
-                    colors={
-                      lastHafalanInfo?.isFirst
-                        ? ['#0369A1', '#0284C7', '#0EA5E9']
-                        : ['#047857', '#059669', '#0D9488']
-                    }
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.continueGradient}
+            {/* Main Content Area */}
+            {loading ? (
+              <View style={styles.loaderBox}>
+                <ActivityIndicator size="large" color="#059669" />
+                <Text style={styles.loaderText}>Memuat data halaqah tahfizh...</Text>
+              </View>
+            ) : activeTab === 'input' ? (
+              /* TAB 1: FORM INPUT SETORAN TAHFIZH */
+              <View style={styles.formContainer}>
+                {/* 1. Pilih Santri Halaqah */}
+                <View style={styles.fieldSection}>
+                  <View style={styles.fieldLabelRow}>
+                    <Text style={styles.fieldLabel}>
+                      1. Pilih Santri Halaqah <Text style={styles.requiredMark}>*</Text>
+                    </Text>
+                    <Text style={styles.fieldHelperText}>
+                      ({selectedClass?.name || 'Rombel'}: {studentsInSelectedClass.length} Santri)
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => setStudentPickerVisible(true)}
+                    style={[styles.pickerSelector, { backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' }]}
+                    activeOpacity={0.8}
                   >
-                    {loadingContinue ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <MaterialCommunityIcons
-                        name={lastHafalanInfo?.isFirst ? 'seed-outline' : 'auto-fix'}
-                        size={19}
-                        color={lastHafalanInfo?.isFirst ? '#BAE6FD' : '#FDE047'}
-                      />
-                    )}
-                    <View style={{ flex: 1, marginLeft: 8 }}>
-                      <Text style={styles.continueBtnTitle}>
-                        {lastHafalanInfo?.isFirst
-                          ? '🌱 Hafalan Perdana (Santri Baru)'
-                          : '✨ Lanjutkan Tahfizh Otomatis'}
-                      </Text>
-                      <Text style={styles.continueBtnSub}>
-                        {lastHafalanInfo?.isFirst
-                          ? 'Belum ada riwayat setoran · Buka dialog untuk tentukan surah & ayat perdana'
-                          : lastHafalanInfo?.lastSurahName
-                          ? `Lanjutan aktif: Surah ${lastHafalanInfo.nextSurahName} (${lastHafalanInfo.nextAyahStart}–${lastHafalanInfo.nextAyahEnd})`
-                          : 'Buka dialog deteksi riwayat & pilih lanjutan ayat santri'}
+                    <View style={[styles.pickerAvatar, { backgroundColor: '#E0F2FE', borderColor: '#7DD3FC', borderWidth: 1 }]}>
+                      <Text style={[styles.pickerAvatarText, { color: '#0284C7' }]}>
+                        {selectedStudent ? (selectedStudent.nama_lengkap || 'S').slice(0, 2).toUpperCase() : '?'}
                       </Text>
                     </View>
-                    <MaterialCommunityIcons name="chevron-right" size={20} color="#FFFFFF" />
-                  </LinearGradient>
-                </TouchableOpacity>
+                    <View style={styles.pickerMeta}>
+                      <Text style={[styles.pickerTitle, { color: '#0369A1' }]} numberOfLines={1}>
+                        {selectedStudent?.nama_lengkap || (studentsInSelectedClass.length === 0 ? 'Tidak ada santri di rombel ini' : 'Pilih Santri Rombel')}
+                      </Text>
+                      <Text style={[styles.pickerSub, { color: '#0284C7' }]}>
+                        NIS: {selectedStudent?.nis || selectedStudent?.nisn || '-'} · {selectedStudent?.kelas?.nama_kelas || selectedClass?.name || '-'}
+                      </Text>
+                    </View>
+                    <MaterialCommunityIcons name="chevron-down" size={22} color="#0284C7" />
+                  </TouchableOpacity>
+                </View>
 
-                {lastHafalanInfo && (
-                  <View
-                    style={[
-                      styles.lastInfoBanner,
-                      lastHafalanInfo.hasPendingMurajaah
-                        ? styles.lastInfoBannerWarning
-                        : lastHafalanInfo.isFirst
-                        ? [styles.lastInfoBannerSuccess, { backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' }]
-                        : styles.lastInfoBannerSuccess,
-                    ]}
+                {/* Tombol & Status Lanjutkan Tahfizh Otomatis */}
+                <View style={styles.continueSection}>
+                  <TouchableOpacity
+                    onPress={() => void handleOpenContinueModal()}
+                    disabled={loadingContinue || !selectedStudentId}
+                    style={[styles.continueButton, (!selectedStudentId || loadingContinue) && { opacity: 0.7 }]}
+                    activeOpacity={0.85}
                   >
-                    <MaterialCommunityIcons
-                      name={
-                        lastHafalanInfo.hasPendingMurajaah
-                          ? 'alert-circle-outline'
-                          : lastHafalanInfo.isFirst
-                          ? 'information-outline'
-                          : 'history'
+                    <LinearGradient
+                      colors={
+                        lastHafalanInfo?.isFirst
+                          ? ['#0369A1', '#0284C7', '#0EA5E9']
+                          : ['#047857', '#059669', '#0D9488']
                       }
-                      size={16}
-                      color={
-                        lastHafalanInfo.hasPendingMurajaah
-                          ? '#B45309'
-                          : lastHafalanInfo.isFirst
-                          ? '#0284C7'
-                          : '#047857'
-                      }
-                    />
-                    <Text
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.continueGradient}
+                    >
+                      {loadingContinue ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <MaterialCommunityIcons
+                          name={lastHafalanInfo?.isFirst ? 'seed-outline' : 'auto-fix'}
+                          size={19}
+                          color={lastHafalanInfo?.isFirst ? '#BAE6FD' : '#FDE047'}
+                        />
+                      )}
+                      <View style={{ flex: 1, marginLeft: 8 }}>
+                        <Text style={styles.continueBtnTitle}>
+                          {lastHafalanInfo?.isFirst
+                            ? '🌱 Hafalan Perdana (Santri Baru)'
+                            : 'Lanjutkan Tahfizh Otomatis'}
+                        </Text>
+                        <Text style={styles.continueBtnSub}>
+                          {lastHafalanInfo?.isFirst
+                            ? 'Belum ada riwayat setoran · Tentukan surah & ayat perdana'
+                            : lastHafalanInfo?.lastSurahName
+                              ? `Lanjutan aktif: Surah ${lastHafalanInfo.nextSurahName} (${lastHafalanInfo.nextAyahStart}–${lastHafalanInfo.nextAyahEnd})`
+                              : 'Deteksi otomatis lanjutan ayat dari setoran terakhir'}
+                        </Text>
+                      </View>
+                      <MaterialCommunityIcons name="chevron-right" size={20} color="#FFFFFF" />
+                    </LinearGradient>
+                  </TouchableOpacity>
+
+                  {lastHafalanInfo && (
+                    <View
                       style={[
-                        styles.lastInfoBannerText,
+                        styles.lastInfoBanner,
                         lastHafalanInfo.hasPendingMurajaah
-                          ? { color: '#92400E' }
+                          ? styles.lastInfoBannerWarning
                           : lastHafalanInfo.isFirst
-                          ? { color: '#0369A1' }
-                          : { color: '#065F46' },
+                            ? [styles.lastInfoBannerSuccess, { backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' }]
+                            : styles.lastInfoBannerSuccess,
                       ]}
                     >
-                      {lastHafalanInfo.hasPendingMurajaah ? (
-                        `Perhatian: Ada Murajaah di Rumah belum diverifikasi: Surah ${lastHafalanInfo.pendingMurajaahInfo?.surah_name || '-'} (${lastHafalanInfo.pendingMurajaahInfo?.ayah_start}–${lastHafalanInfo.pendingMurajaahInfo?.ayah_end})`
-                      ) : lastHafalanInfo.isFirst ? (
-                        'Santri baru: Belum ada setoran sebelumnya. Silakan tentukan surah & rentang ayat awal pada formulir di bawah.'
-                      ) : (
-                        `Setoran Terakhir: Surah ${lastHafalanInfo.lastSurahName || '-'} (Ayat ${lastHafalanInfo.lastAyatStart}–${lastHafalanInfo.lastAyatEnd})`
-                      )}
-                    </Text>
-                  </View>
-                )}
-              </View>
+                      <MaterialCommunityIcons
+                        name={
+                          lastHafalanInfo.hasPendingMurajaah
+                            ? 'alert-circle-outline'
+                            : lastHafalanInfo.isFirst
+                              ? 'information-outline'
+                              : 'history'
+                        }
+                        size={16}
+                        color={
+                          lastHafalanInfo.hasPendingMurajaah
+                            ? '#B45309'
+                            : lastHafalanInfo.isFirst
+                              ? '#0284C7'
+                              : '#047857'
+                        }
+                      />
+                      <Text
+                        style={[
+                          styles.lastInfoBannerText,
+                          lastHafalanInfo.hasPendingMurajaah
+                            ? { color: '#92400E' }
+                            : lastHafalanInfo.isFirst
+                              ? { color: '#0369A1' }
+                              : { color: '#065F46' },
+                        ]}
+                      >
+                        {lastHafalanInfo.hasPendingMurajaah ? (
+                          `Perhatian: Ada Murajaah di Rumah belum diverifikasi: Surah ${lastHafalanInfo.pendingMurajaahInfo?.surah_name || '-'} (${lastHafalanInfo.pendingMurajaahInfo?.ayah_start}–${lastHafalanInfo.pendingMurajaahInfo?.ayah_end})`
+                        ) : lastHafalanInfo.isFirst ? (
+                          'Santri baru: Belum ada setoran sebelumnya. Silakan tentukan surah & rentang ayat awal pada formulir di bawah.'
+                        ) : (
+                          `Setoran Terakhir: Surah ${lastHafalanInfo.lastSurahName || '-'} (Ayat ${lastHafalanInfo.lastAyatStart}–${lastHafalanInfo.lastAyatEnd})`
+                        )}
+                      </Text>
+                    </View>
+                  )}
+                </View>
 
-              {/* Setoran Type & Juz Row */}
-              <View style={styles.rowTwoCols}>
-                <View style={[styles.fieldSection, { flex: 1 }]}>
-                  <Text style={styles.fieldLabel}>Jenis Setoran</Text>
-                  <View style={styles.typeButtonsRow}>
-                    {[
-                      { type: 'Ziyadah', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0', activeBg: '#059669' },
-                      { type: 'Murajaah', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD', activeBg: '#0284C7' },
-                      { type: 'Tasmi', color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE', activeBg: '#7C3AED' },
-                      { type: 'Ujian', color: '#D97706', bg: '#FFFBEB', border: '#FDE68A', activeBg: '#D97706' },
-                    ].map((tObj) => {
-                      const isSel = setoranType === tObj.type;
-                      return (
-                        <TouchableOpacity
-                          key={tObj.type}
-                          onPress={() => setSetoranType(tObj.type)}
-                          style={[
-                            styles.typePill,
-                            {
-                              backgroundColor: isSel ? tObj.activeBg : tObj.bg,
-                              borderColor: isSel ? tObj.activeBg : tObj.border,
-                            },
-                          ]}
-                        >
-                          <Text
+                {/* Setoran Type & Juz Row */}
+                <View style={styles.rowTwoCols}>
+                  <View style={[styles.fieldSection, { flex: 1 }]}>
+                    <Text style={styles.fieldLabel}>Jenis Setoran</Text>
+                    <View style={styles.typeButtonsRow}>
+                      {[
+                        { type: 'Ziyadah', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0', activeBg: '#059669' },
+                        { type: 'Murajaah', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD', activeBg: '#0284C7' },
+                        { type: 'Tasmi', color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE', activeBg: '#7C3AED' },
+                        { type: 'Ujian', color: '#D97706', bg: '#FFFBEB', border: '#FDE68A', activeBg: '#D97706' },
+                      ].map((tObj) => {
+                        const isSel = setoranType === tObj.type;
+                        return (
+                          <TouchableOpacity
+                            key={tObj.type}
+                            onPress={() => {
+                              setSetoranType(tObj.type);
+                              if (tObj.type === 'Murajaah') setMurajaahRequired(true);
+                            }}
                             style={[
-                              styles.typePillText,
+                              styles.typePill,
                               {
-                                color: isSel ? '#FFFFFF' : tObj.color,
-                                fontWeight: isSel ? '900' : '700',
+                                backgroundColor: isSel ? tObj.activeBg : tObj.bg,
+                                borderColor: isSel ? tObj.activeBg : tObj.border,
                               },
                             ]}
                           >
-                            {tObj.type}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
+                            <Text
+                              style={[
+                                styles.typePillText,
+                                {
+                                  color: isSel ? '#FFFFFF' : tObj.color,
+                                  fontWeight: isSel ? '900' : '700',
+                                },
+                              ]}
+                            >
+                              {tObj.type}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
                   </View>
-                </View>
 
-                <View style={[styles.fieldSection, { width: 100 }]}>
-                  <Text style={styles.fieldLabel}>Juz Capaian</Text>
-                  <View style={[styles.juzStepper, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}>
-                    <TouchableOpacity
-                      onPress={() => setJuz((j) => Math.max(1, j - 1))}
-                      style={[styles.stepperBtn, { backgroundColor: '#FEF3C7' }]}
-                    >
-                      <Text style={[styles.stepperBtnText, { color: '#B45309' }]}>-</Text>
-                    </TouchableOpacity>
-                    <Text style={[styles.juzValueText, { color: '#B45309' }]}>{juz}</Text>
-                    <TouchableOpacity
-                      onPress={() => setJuz((j) => Math.min(30, j + 1))}
-                      style={[styles.stepperBtn, { backgroundColor: '#FEF3C7' }]}
-                    >
-                      <Text style={[styles.stepperBtnText, { color: '#B45309' }]}>+</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </View>
-
-              {/* Surah Selector */}
-              <View style={styles.fieldSection}>
-                <Text style={styles.fieldLabel}>
-                  Surah Al-Qur'an <Text style={styles.requiredMark}>*</Text>
-                </Text>
-                <TouchableOpacity
-                  onPress={() => {
-                    setSurahPickerTarget('form');
-                    setSurahPickerVisible(true);
-                  }}
-                  style={[styles.pickerSelector, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}
-                >
-                  <View style={[styles.pickerAvatar, { backgroundColor: '#DCFCE7', borderColor: '#86EFAC', borderWidth: 1 }]}>
-                    <Text style={[styles.pickerAvatarText, { color: '#047857' }]}>
-                      {surahNumber > 0 ? surahNumber : '?'}
-                    </Text>
-                  </View>
-                  <View style={styles.pickerMeta}>
-                    <Text style={[styles.pickerTitle, { color: '#065F46' }]}>
-                      {selectedSurah ? `Surah ${selectedSurah.nama_latin}` : 'Pilih Surah Al-Qur\'an'}
-                    </Text>
-                    <Text style={[styles.pickerSub, { color: '#047857' }]}>
-                      {selectedSurah ? `${selectedSurah.nama} · ${selectedSurah.jumlah_ayat || 0} Ayat` : 'Sentuh untuk memilih surah setoran'}
-                    </Text>
-                  </View>
-                  <MaterialCommunityIcons name="book-open-outline" size={20} color="#059669" />
-                </TouchableOpacity>
-              </View>
-
-            {/* Ayat Range & Line Calculator */}
-            <View style={styles.fieldSection}>
-              <View style={styles.labelRow}>
-                <Text style={styles.fieldLabel}>Rentang Ayat Setoran</Text>
-                <View style={styles.linesBadge}>
-                  <MaterialCommunityIcons name="format-line-spacing" size={13} color="#047857" />
-                  <Text style={styles.linesBadgeText}>
-                    ≈ {calculatedLines} Baris Mushaf Madinah
-                  </Text>
-                </View>
-              </View>
-
-              {/* Informative Auto-Fill Helper Notice */}
-              {selectedSurah && (
-                <View style={styles.autoContinueNotice}>
-                  <MaterialCommunityIcons
-                    name={activeSurahHistory?.lastAyahEnd ? 'check-decagram' : 'information-outline'}
-                    size={16}
-                    color="#047857"
-                  />
-                  <Text style={styles.autoContinueNoticeText}>
-                    {activeSurahHistory?.lastAyahEnd
-                      ? `Ayat Awal otomatis terisi dari setoran terakhir (Ayat ${activeSurahHistory.lastAyahEnd}). Anda cukup mengisi Ayat Akhir yang disetorkan santri.`
-                      : `Santri belum pernah setor Surah ${selectedSurah.nama_latin}. Ayat Awal otomatis dimulai dari Ayat 1.`}
-                  </Text>
-                </View>
-              )}
-
-              <View style={styles.rangeRow}>
-                {/* Kolom Ayat Awal: Otomatis dari setoran terakhir, tetap fleksibel diedit */}
-                <View style={styles.rangeCol}>
-                  <View style={styles.rangeColHeader}>
-                    <Text style={styles.rangeSub}>Ayat Awal</Text>
-                    {activeSurahHistory?.lastAyahEnd ? (
-                      <View style={styles.lastAyahChip}>
-                        <Text style={styles.lastAyahChipText}>
-                          Terakhir: {activeSurahHistory.lastAyahEnd}
-                        </Text>
-                      </View>
-                    ) : (
-                      <View style={[styles.lastAyahChip, { backgroundColor: '#E2E8F0' }]}>
-                        <Text style={[styles.lastAyahChipText, { color: '#64748B' }]}>
-                          Mulai: 1
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                  <TextInput
-                    keyboardType="number-pad"
-                    value={String(ayatStart)}
-                    onChangeText={(val) => {
-                      const num = parseInt(val, 10);
-                      if (!isNaN(num) && num >= 1) {
-                        setAyatStart(num);
-                        setJuz(getQuranJuz(surahNumber, num));
-                      }
-                    }}
-                    style={[styles.rangeInput, styles.rangeInputStart]}
-                  />
-                  <Text style={styles.rangeColHelper}>
-                    {activeSurahHistory?.lastAyahEnd
-                      ? `✓ Lanjutan (Ayat ${activeSurahHistory.lastAyahEnd} + 1)`
-                      : 'Mulai dari awal'}
-                  </Text>
-                </View>
-
-                <View style={styles.rangeDivider}>
-                  <Text style={styles.rangeDividerText}>s/d</Text>
-                </View>
-
-                {/* Kolom Ayat Akhir: Fokus Utama Input Guru */}
-                <View style={styles.rangeCol}>
-                  <View style={styles.rangeColHeader}>
-                    <Text style={[styles.rangeSub, styles.rangeSubHighlight]}>
-                      Ayat Akhir ⭐
-                    </Text>
-                    {selectedSurah && (
-                      <Text style={styles.totalAyahBadge}>
-                        Maks {selectedSurah.jumlah_ayat}
+                  <View style={[styles.fieldSection, { width: 108 }]}>
+                    <Text style={styles.fieldLabel}>Juz (Otomatis)</Text>
+                    <View style={[styles.juzStepper, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', justifyContent: 'center', paddingHorizontal: 8 }]}>
+                      <Text style={[styles.juzValueText, { color: '#065F46', fontSize: 13 }]}>
+                        {surahNumber > 0 ? `Juz ${getQuranJuz(surahNumber, ayatStart)}` : '—'}
                       </Text>
-                    )}
+                    </View>
                   </View>
-                  <TextInput
-                    keyboardType="number-pad"
-                    value={String(ayatEnd)}
-                    onChangeText={(val) => {
-                      const num = parseInt(val, 10);
-                      if (!isNaN(num)) setAyatEnd(num);
-                    }}
-                    placeholder={selectedSurah ? `1–${selectedSurah.jumlah_ayat}` : 'Akhir'}
-                    style={[styles.rangeInput, styles.rangeInputEnd]}
-                  />
-                  <Text style={[styles.rangeColHelper, { color: '#047857', fontWeight: '700' }]}>
-                    Isi batas akhir hafalan
-                  </Text>
                 </View>
-              </View>
 
-              {/* Quick Increment Chips untuk Pengisian Cepat Ayat Akhir */}
-              {selectedSurah && (
-                <View style={styles.quickAddRow}>
-                  <Text style={styles.quickAddLabel}>Cepat isi Ayat Akhir:</Text>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.quickAddScroll}
+                {/* Surah Selector */}
+                <View style={styles.fieldSection}>
+                  <Text style={styles.fieldLabel}>
+                    Surah Al-Qur'an <Text style={styles.requiredMark}>*</Text>
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setSurahPickerTarget('form');
+                      setSurahPickerVisible(true);
+                    }}
+                    style={[styles.pickerSelector, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}
                   >
-                    {[5, 7, 10, 15, 20].map((step) => {
-                      const target = Math.min(ayatStart + step - 1, selectedSurah.jumlah_ayat);
-                      if (target < ayatStart) return null;
-                      const isActive = ayatEnd === target;
-                      return (
+                    <View style={[styles.pickerAvatar, { backgroundColor: '#DCFCE7', borderColor: '#86EFAC', borderWidth: 1 }]}>
+                      <Text style={[styles.pickerAvatarText, { color: '#047857' }]}>
+                        {surahNumber > 0 ? surahNumber : '?'}
+                      </Text>
+                    </View>
+                    <View style={styles.pickerMeta}>
+                      <Text style={[styles.pickerTitle, { color: '#065F46' }]}>
+                        {selectedSurah ? `Surah ${selectedSurah.nama_latin}` : 'Pilih Surah Al-Qur\'an'}
+                      </Text>
+                      <Text style={[styles.pickerSub, { color: '#047857' }]}>
+                        {selectedSurah ? `${selectedSurah.nama} · ${selectedSurah.jumlah_ayat || 0} Ayat` : 'Sentuh untuk memilih surah setoran'}
+                      </Text>
+                    </View>
+                    <MaterialCommunityIcons name="book-open-outline" size={20} color="#059669" />
+                  </TouchableOpacity>
+                </View>
+
+                {/* Ayat Range & Line Calculator */}
+                <View style={styles.fieldSection}>
+                  <View style={styles.labelRow}>
+                    <Text style={styles.fieldLabel}>Rentang Ayat Setoran</Text>
+                    <View style={styles.linesBadge}>
+                      <MaterialCommunityIcons name="format-line-spacing" size={13} color="#047857" />
+                      <Text style={styles.linesBadgeText}>
+                        ≈ {calculatedLines} Baris Mushaf Madinah
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Informative Auto-Fill Helper Notice */}
+                  {selectedSurah && (
+                    <View style={styles.autoContinueNotice}>
+                      <MaterialCommunityIcons
+                        name={activeSurahHistory?.lastAyahEnd ? 'check-decagram' : 'information-outline'}
+                        size={16}
+                        color="#047857"
+                      />
+                      <Text style={styles.autoContinueNoticeText}>
+                        {activeSurahHistory?.lastAyahEnd
+                          ? `Ayat Awal otomatis terisi dari setoran terakhir (Ayat ${activeSurahHistory.lastAyahEnd}). Anda cukup mengisi Ayat Akhir yang disetorkan santri.`
+                          : `Santri belum pernah setor Surah ${selectedSurah.nama_latin}. Ayat Awal otomatis dimulai dari Ayat 1.`}
+                      </Text>
+                    </View>
+                  )}
+
+                  <View style={styles.rangeRow}>
+                    {/* Kolom Ayat Awal: Otomatis dari setoran terakhir, tetap fleksibel diedit */}
+                    <View style={styles.rangeCol}>
+                      <View style={styles.rangeColHeader}>
+                        <Text style={styles.rangeSub}>Ayat Awal</Text>
+                        {activeSurahHistory?.lastAyahEnd ? (
+                          <View style={styles.lastAyahChip}>
+                            <Text style={styles.lastAyahChipText}>
+                              Terakhir: {activeSurahHistory.lastAyahEnd}
+                            </Text>
+                          </View>
+                        ) : (
+                          <View style={[styles.lastAyahChip, { backgroundColor: '#E2E8F0' }]}>
+                            <Text style={[styles.lastAyahChipText, { color: '#64748B' }]}>
+                              Mulai: 1
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                      <TextInput
+                        keyboardType="number-pad"
+                        value={String(ayatStart)}
+                        onChangeText={(val) => {
+                          const num = parseInt(val, 10);
+                          if (!isNaN(num) && num >= 1) {
+                            setAyatStart(num);
+                            setJuz(getQuranJuz(surahNumber, num));
+                          }
+                        }}
+                        style={[styles.rangeInput, styles.rangeInputStart]}
+                      />
+                      <Text style={styles.rangeColHelper}>
+                        {activeSurahHistory?.lastAyahEnd
+                          ? `✓ Lanjutan (Ayat ${activeSurahHistory.lastAyahEnd} + 1)`
+                          : 'Mulai dari awal'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.rangeDivider}>
+                      <Text style={styles.rangeDividerText}>s/d</Text>
+                    </View>
+
+                    {/* Kolom Ayat Akhir: Fokus Utama Input Guru */}
+                    <View style={styles.rangeCol}>
+                      <View style={styles.rangeColHeader}>
+                        <Text style={[styles.rangeSub, styles.rangeSubHighlight]}>
+                          Ayat Akhir ⭐
+                        </Text>
+                        {selectedSurah && (
+                          <Text style={styles.totalAyahBadge}>
+                            Maks {selectedSurah.jumlah_ayat}
+                          </Text>
+                        )}
+                      </View>
+                      <TextInput
+                        keyboardType="number-pad"
+                        value={String(ayatEnd)}
+                        onChangeText={(val) => {
+                          const num = parseInt(val, 10);
+                          if (!isNaN(num)) setAyatEnd(num);
+                        }}
+                        placeholder={selectedSurah ? `1–${selectedSurah.jumlah_ayat}` : 'Akhir'}
+                        style={[styles.rangeInput, styles.rangeInputEnd]}
+                      />
+                      <Text style={[styles.rangeColHelper, { color: '#047857', fontWeight: '700' }]}>
+                        Isi batas akhir hafalan
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Quick Increment Chips untuk Pengisian Cepat Ayat Akhir */}
+                  {selectedSurah && (
+                    <View style={styles.quickAddRow}>
+                      <Text style={styles.quickAddLabel}>Cepat isi Ayat Akhir:</Text>
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.quickAddScroll}
+                      >
+                        {[5, 7, 10, 15, 20].map((step) => {
+                          const target = Math.min(ayatStart + step - 1, selectedSurah.jumlah_ayat);
+                          if (target < ayatStart) return null;
+                          const isActive = ayatEnd === target;
+                          return (
+                            <TouchableOpacity
+                              key={step}
+                              onPress={() => setAyatEnd(target)}
+                              style={[styles.quickAddBtn, isActive && styles.quickAddBtnActive]}
+                              activeOpacity={0.7}
+                            >
+                              <Text
+                                style={[
+                                  styles.quickAddBtnText,
+                                  isActive && styles.quickAddBtnTextActive,
+                                ]}
+                              >
+                                +{step} ({target})
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
                         <TouchableOpacity
-                          key={step}
-                          onPress={() => setAyatEnd(target)}
-                          style={[styles.quickAddBtn, isActive && styles.quickAddBtnActive]}
+                          onPress={() => setAyatEnd(selectedSurah.jumlah_ayat)}
+                          style={[
+                            styles.quickAddBtn,
+                            ayatEnd === selectedSurah.jumlah_ayat && styles.quickAddBtnActive,
+                          ]}
                           activeOpacity={0.7}
                         >
                           <Text
                             style={[
                               styles.quickAddBtnText,
-                              isActive && styles.quickAddBtnTextActive,
+                              ayatEnd === selectedSurah.jumlah_ayat && styles.quickAddBtnTextActive,
                             ]}
                           >
-                            +{step} ({target})
+                            Sampai Akhir ({selectedSurah.jumlah_ayat})
                           </Text>
                         </TouchableOpacity>
-                      );
-                    })}
-                    <TouchableOpacity
-                      onPress={() => setAyatEnd(selectedSurah.jumlah_ayat)}
-                      style={[
-                        styles.quickAddBtn,
-                        ayatEnd === selectedSurah.jumlah_ayat && styles.quickAddBtnActive,
-                      ]}
-                      activeOpacity={0.7}
-                    >
-                      <Text
-                        style={[
-                          styles.quickAddBtnText,
-                          ayatEnd === selectedSurah.jumlah_ayat && styles.quickAddBtnTextActive,
-                        ]}
-                      >
-                        Sampai Akhir ({selectedSurah.jumlah_ayat})
-                      </Text>
-                    </TouchableOpacity>
-                  </ScrollView>
-                </View>
-              )}
+                      </ScrollView>
+                    </View>
+                  )}
 
-              {/* Quick Range Chips */}
-              {selectedSurah && (
-                <View style={styles.quickRangeRow}>
-                  <Text style={styles.quickRangeLabel}>Pilihan Cepat Rentang Ayat:</Text>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.quickRangeScroll}
+                  {/* Quick Range Chips */}
+                  {selectedSurah && (
+                    <View style={styles.quickRangeRow}>
+                      <Text style={styles.quickRangeLabel}>Pilihan Cepat Rentang Ayat:</Text>
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.quickRangeScroll}
+                      >
+                        <TouchableOpacity
+                          onPress={() => {
+                            setAyatStart(1);
+                            setAyatEnd(selectedSurah.jumlah_ayat);
+                            setJuz(getQuranJuz(surahNumber, 1));
+                          }}
+                          style={[
+                            styles.quickChip,
+                            ayatStart === 1 && ayatEnd === selectedSurah.jumlah_ayat && styles.quickChipActive,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.quickChipText,
+                              ayatStart === 1 && ayatEnd === selectedSurah.jumlah_ayat && styles.quickChipTextActive,
+                            ]}
+                          >
+                            1–{selectedSurah.jumlah_ayat} (Semua Ayat)
+                          </Text>
+                        </TouchableOpacity>
+
+                        {selectedSurah.jumlah_ayat > 5 && (
+                          <TouchableOpacity
+                            onPress={() => {
+                              setAyatStart(1);
+                              setAyatEnd(5);
+                              setJuz(getQuranJuz(surahNumber, 1));
+                            }}
+                            style={[
+                              styles.quickChip,
+                              ayatStart === 1 && ayatEnd === 5 && styles.quickChipActive,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.quickChipText,
+                                ayatStart === 1 && ayatEnd === 5 && styles.quickChipTextActive,
+                              ]}
+                            >
+                              1–5
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+
+                        {selectedSurah.jumlah_ayat > 10 && (
+                          <TouchableOpacity
+                            onPress={() => {
+                              setAyatStart(1);
+                              setAyatEnd(10);
+                              setJuz(getQuranJuz(surahNumber, 1));
+                            }}
+                            style={[
+                              styles.quickChip,
+                              ayatStart === 1 && ayatEnd === 10 && styles.quickChipActive,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.quickChipText,
+                                ayatStart === 1 && ayatEnd === 10 && styles.quickChipTextActive,
+                              ]}
+                            >
+                              1–10
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+
+                        {selectedSurah.jumlah_ayat > 20 && (
+                          <TouchableOpacity
+                            onPress={() => {
+                              setAyatStart(1);
+                              setAyatEnd(20);
+                              setJuz(getQuranJuz(surahNumber, 1));
+                            }}
+                            style={[
+                              styles.quickChip,
+                              ayatStart === 1 && ayatEnd === 20 && styles.quickChipActive,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.quickChipText,
+                                ayatStart === 1 && ayatEnd === 20 && styles.quickChipTextActive,
+                              ]}
+                            >
+                              1–20
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+
+                        {ayatStart > 1 && (
+                          <TouchableOpacity
+                            onPress={() => {
+                              setAyatEnd(selectedSurah.jumlah_ayat);
+                            }}
+                            style={[
+                              styles.quickChip,
+                              ayatEnd === selectedSurah.jumlah_ayat && styles.quickChipActive,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.quickChipText,
+                                ayatEnd === selectedSurah.jumlah_ayat && styles.quickChipTextActive,
+                              ]}
+                            >
+                              {ayatStart}–{selectedSurah.jumlah_ayat} (Sampai Akhir)
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+                      </ScrollView>
+                    </View>
+                  )}
+
+                  {/* Button Tampilkan Ayat yang Dipilih */}
+                  <TouchableOpacity
+                    onPress={() => void handlePreviewVerses(surahNumber, ayatStart, ayatEnd)}
+                    disabled={surahNumber <= 0}
+                    style={[
+                      styles.previewVersesButton,
+                      surahNumber <= 0 && { opacity: 0.6 },
+                    ]}
+                    activeOpacity={0.85}
+                  >
+                    <LinearGradient
+                      colors={
+                        surahNumber > 0
+                          ? ['#047857', '#0D9488', '#0E7490']
+                          : ['#94A3B8', '#64748B']
+                      }
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.previewVersesGradient}
+                    >
+                      <MaterialCommunityIcons
+                        name="book-open-page-variant"
+                        size={19}
+                        color="#FFFFFF"
+                      />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.previewVersesTitle}>
+                          Tampilkan Ayat yang Dipilih
+                        </Text>
+                        <Text style={styles.previewVersesSub}>
+                          {selectedSurah
+                            ? `Lihat teks Surah ${selectedSurah.nama_latin} (Ayat ${ayatStart}–${ayatEnd})`
+                            : 'Pilih surah untuk menampilkan teks ayat'}
+                        </Text>
+                      </View>
+                      <MaterialCommunityIcons
+                        name="chevron-right"
+                        size={20}
+                        color="#FFFFFF"
+                      />
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Jumlah Baris Mushaf (Selaras Web: otomatis terisi & bisa diubah manual) */}
+                <View style={styles.fieldSection}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <Text style={[styles.fieldLabel, { marginBottom: 0 }]}>Jumlah Baris Mushaf</Text>
+                    <Text style={{ fontSize: 11, color: '#64748B' }}>Otomatis · bisa disesuaikan</Text>
+                  </View>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      backgroundColor: '#FFFFFF',
+                      borderWidth: 1,
+                      borderColor: '#CBD5E1',
+                      borderRadius: 12,
+                      paddingHorizontal: 8,
+                      paddingVertical: 6,
+                    }}
                   >
                     <TouchableOpacity
-                      onPress={() => {
-                        setAyatStart(1);
-                        setAyatEnd(selectedSurah.jumlah_ayat);
-                        setJuz(getQuranJuz(surahNumber, 1));
+                      activeOpacity={0.75}
+                      onPress={() => setBarisCount((prev) => Math.max(1, prev - 1))}
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 10,
+                        backgroundColor: '#F1F5F9',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
-                      style={[
-                        styles.quickChip,
-                        ayatStart === 1 && ayatEnd === selectedSurah.jumlah_ayat && styles.quickChipActive,
-                      ]}
                     >
-                      <Text
-                        style={[
-                          styles.quickChipText,
-                          ayatStart === 1 && ayatEnd === selectedSurah.jumlah_ayat && styles.quickChipTextActive,
-                        ]}
-                      >
-                        1–{selectedSurah.jumlah_ayat} (Semua Ayat)
-                      </Text>
+                      <MaterialCommunityIcons name="minus" size={18} color="#0F172A" />
                     </TouchableOpacity>
-
-                    {selectedSurah.jumlah_ayat > 5 && (
-                      <TouchableOpacity
-                        onPress={() => {
-                          setAyatStart(1);
-                          setAyatEnd(5);
-                          setJuz(getQuranJuz(surahNumber, 1));
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <TextInput
+                        keyboardType="number-pad"
+                        value={String(barisCount)}
+                        onChangeText={(val) => {
+                          const num = parseInt(val.replace(/[^0-9]/g, ''), 10);
+                          setBarisCount(Number.isNaN(num) ? 0 : num);
                         }}
-                        style={[
-                          styles.quickChip,
-                          ayatStart === 1 && ayatEnd === 5 && styles.quickChipActive,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.quickChipText,
-                            ayatStart === 1 && ayatEnd === 5 && styles.quickChipTextActive,
-                          ]}
-                        >
-                          1–5
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-
-                    {selectedSurah.jumlah_ayat > 10 && (
-                      <TouchableOpacity
-                        onPress={() => {
-                          setAyatStart(1);
-                          setAyatEnd(10);
-                          setJuz(getQuranJuz(surahNumber, 1));
+                        style={{
+                          minWidth: 44,
+                          textAlign: 'center',
+                          fontSize: 16,
+                          fontWeight: '800',
+                          color: '#0F172A',
+                          paddingVertical: 2,
                         }}
-                        style={[
-                          styles.quickChip,
-                          ayatStart === 1 && ayatEnd === 10 && styles.quickChipActive,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.quickChipText,
-                            ayatStart === 1 && ayatEnd === 10 && styles.quickChipTextActive,
-                          ]}
-                        >
-                          1–10
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-
-                    {selectedSurah.jumlah_ayat > 20 && (
-                      <TouchableOpacity
-                        onPress={() => {
-                          setAyatStart(1);
-                          setAyatEnd(20);
-                          setJuz(getQuranJuz(surahNumber, 1));
-                        }}
-                        style={[
-                          styles.quickChip,
-                          ayatStart === 1 && ayatEnd === 20 && styles.quickChipActive,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.quickChipText,
-                            ayatStart === 1 && ayatEnd === 20 && styles.quickChipTextActive,
-                          ]}
-                        >
-                          1–20
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-
-                    {ayatStart > 1 && (
-                      <TouchableOpacity
-                        onPress={() => {
-                          setAyatEnd(selectedSurah.jumlah_ayat);
-                        }}
-                        style={[
-                          styles.quickChip,
-                          ayatEnd === selectedSurah.jumlah_ayat && styles.quickChipActive,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.quickChipText,
-                            ayatEnd === selectedSurah.jumlah_ayat && styles.quickChipTextActive,
-                          ]}
-                        >
-                          {ayatStart}–{selectedSurah.jumlah_ayat} (Sampai Akhir)
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </ScrollView>
+                      />
+                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#64748B' }}>Baris</Text>
+                    </View>
+                    <TouchableOpacity
+                      activeOpacity={0.75}
+                      onPress={() => setBarisCount((prev) => prev + 1)}
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 10,
+                        backgroundColor: '#ECFDF5',
+                        borderWidth: 1,
+                        borderColor: '#A7F3D0',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <MaterialCommunityIcons name="plus" size={18} color="#059669" />
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              )}
 
-              {/* Button Tampilkan Ayat yang Dipilih */}
-              <TouchableOpacity
-                onPress={() => void handlePreviewVerses(surahNumber, ayatStart, ayatEnd)}
-                disabled={surahNumber <= 0}
-                style={[
-                  styles.previewVersesButton,
-                  surahNumber <= 0 && { opacity: 0.6 },
-                ]}
-                activeOpacity={0.85}
-              >
-                <LinearGradient
-                  colors={
-                    surahNumber > 0
-                      ? ['#047857', '#0D9488', '#0E7490']
-                      : ['#94A3B8', '#64748B']
-                  }
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.previewVersesGradient}
+                {/* Quality Evaluations (Kelancaran, Tajwid, Makhraj) — Label di atas + Baris Sejajar Rapi (Selaras Web) */}
+                <View style={styles.fieldSection}>
+                  <Text style={styles.fieldLabel}>Penilaian Hafalan</Text>
+                  <View
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      borderWidth: 1,
+                      borderColor: '#E2E8F0',
+                      borderRadius: 14,
+                      padding: 12,
+                      gap: 12,
+                    }}
+                  >
+                    {/* 1. Kelancaran (2x2 Grid Rapi) */}
+                    <View>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 6 }}>
+                        Kelancaran
+                      </Text>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                        {[
+                          { value: 'Sangat Lancar', label: 'Sangat Lancar', activeBg: '#059669' },
+                          { value: 'Lancar', label: 'Lancar', activeBg: '#059669' },
+                          { value: 'Cukup', label: 'Cukup', activeBg: '#D97706' },
+                          { value: 'Kurang', label: 'Kurang', activeBg: '#DC2626' },
+                        ].map((k) => {
+                          const isSel = kelancaran === k.value;
+                          return (
+                            <TouchableOpacity
+                              key={k.value}
+                              activeOpacity={0.8}
+                              onPress={() => {
+                                setKelancaran(k.value);
+                                if (k.value === 'Kurang') setMurajaahRequired(true);
+                              }}
+                              style={{
+                                width: '48%',
+                                paddingVertical: 9,
+                                paddingHorizontal: 10,
+                                borderRadius: 10,
+                                borderWidth: 1,
+                                alignItems: 'center',
+                                backgroundColor: isSel ? k.activeBg : '#F8FAFC',
+                                borderColor: isSel ? k.activeBg : '#E2E8F0',
+                              }}
+                            >
+                              <Text
+                                numberOfLines={1}
+                                style={{
+                                  fontSize: 12,
+                                  fontWeight: isSel ? '800' : '600',
+                                  color: isSel ? '#FFFFFF' : '#334155',
+                                }}
+                              >
+                                {k.label}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+
+                    {/* 2. Tajwid (3 Kolom Sejajar Rapi) */}
+                    <View>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 6 }}>
+                        Tajwid
+                      </Text>
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        {[
+                          { value: 'Sangat Baik', label: 'Sangat Baik', activeBg: '#059669' },
+                          { value: 'Baik', label: 'Baik', activeBg: '#059669' },
+                          { value: 'Perlu Bimbingan', label: 'Perlu Bimbingan', activeBg: '#DC2626' },
+                        ].map((t) => {
+                          const isSel = tajwid === t.value;
+                          return (
+                            <TouchableOpacity
+                              key={t.value}
+                              activeOpacity={0.8}
+                              onPress={() => setTajwid(t.value)}
+                              style={{
+                                flex: 1,
+                                paddingVertical: 9,
+                                paddingHorizontal: 6,
+                                borderRadius: 10,
+                                borderWidth: 1,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                backgroundColor: isSel ? t.activeBg : '#F8FAFC',
+                                borderColor: isSel ? t.activeBg : '#E2E8F0',
+                              }}
+                            >
+                              <Text
+                                numberOfLines={1}
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: isSel ? '800' : '600',
+                                  color: isSel ? '#FFFFFF' : '#334155',
+                                }}
+                              >
+                                {t.label}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+
+                    {/* 3. Makhraj (3 Kolom Sejajar Rapi) */}
+                    <View>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 6 }}>
+                        Makhraj
+                      </Text>
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        {[
+                          { value: 'Sangat Baik', label: 'Sangat Baik', activeBg: '#059669' },
+                          { value: 'Baik', label: 'Baik', activeBg: '#059669' },
+                          { value: 'Perlu Bimbingan', label: 'Perlu Bimbingan', activeBg: '#DC2626' },
+                        ].map((m) => {
+                          const isSel = makhraj === m.value;
+                          return (
+                            <TouchableOpacity
+                              key={m.value}
+                              activeOpacity={0.8}
+                              onPress={() => setMakhraj(m.value)}
+                              style={{
+                                flex: 1,
+                                paddingVertical: 9,
+                                paddingHorizontal: 6,
+                                borderRadius: 10,
+                                borderWidth: 1,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                backgroundColor: isSel ? m.activeBg : '#F8FAFC',
+                                borderColor: isSel ? m.activeBg : '#E2E8F0',
+                              }}
+                            >
+                              <Text
+                                numberOfLines={1}
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: isSel ? '800' : '600',
+                                  color: isSel ? '#FFFFFF' : '#334155',
+                                }}
+                              >
+                                {m.label}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Wajib Diulang / Murajaah bersama Orang Tua */}
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => setMurajaahRequired((prev) => !prev)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    backgroundColor: murajaahRequired ? '#FFFBEB' : '#F8FAFC',
+                    borderWidth: 1.5,
+                    borderColor: murajaahRequired ? '#F59E0B' : '#E2E8F0',
+                    borderRadius: 14,
+                    padding: 12,
+                    marginBottom: 14,
+                  }}
                 >
                   <MaterialCommunityIcons
-                    name="book-open-page-variant"
-                    size={19}
-                    color="#FFFFFF"
+                    name={murajaahRequired ? 'checkbox-marked' : 'checkbox-blank-outline'}
+                    size={22}
+                    color={murajaahRequired ? '#D97706' : '#94A3B8'}
                   />
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.previewVersesTitle}>
-                      Tampilkan Ayat yang Dipilih
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: murajaahRequired ? '#92400E' : '#334155' }}>
+                      Wajib Diulang (Murajaah) bersama Orang Tua
                     </Text>
-                    <Text style={styles.previewVersesSub}>
-                      {selectedSurah
-                        ? `Lihat teks Surah ${selectedSurah.nama_latin} (Ayat ${ayatStart}–${ayatEnd})`
-                        : 'Pilih surah untuk menampilkan teks ayat'}
+                    <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                      Santri tidak dapat lanjut hafalan baru sebelum Orang Tua mengulang &amp; dikonfirmasi Pembimbing.
                     </Text>
                   </View>
-                  <MaterialCommunityIcons
-                    name="chevron-right"
-                    size={20}
-                    color="#FFFFFF"
-                  />
-                </LinearGradient>
-              </TouchableOpacity>
-            </View>
+                </TouchableOpacity>
 
-            {/* Quality Evaluations (Kelancaran, Tajwid, Makhraj) Berwarna Semantik */}
-            <View style={styles.fieldSection}>
-              <Text style={styles.fieldLabel}>Kualitas Tilawah & Kelancaran</Text>
-              <View style={[styles.qualityGroup, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }]}>
-                {/* 1. Kelancaran (seragam Web Musyrif & Guru) */}
-                <View style={styles.qualityRow}>
-                  <Text style={styles.qualityTitle}>Kelancaran:</Text>
-                  {[
-                    { value: 'Sangat Lancar', label: 'Sangat Lancar', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
-                    { value: 'Lancar', label: 'Lancar', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD' },
-                    { value: 'Cukup', label: 'Cukup', color: '#D97706', bg: '#FFFBEB', border: '#FDE68A' },
-                    { value: 'Kurang', label: 'Kurang', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3' },
-                  ].map((k) => {
-                    const isSel = kelancaran === k.value;
-                    return (
+                {/* Banner Konfirmasi Murajaah jika santri masih terkunci */}
+                {continueModalData?.hasPendingMurajaah && continueModalData?.pendingMurajaahInfo?.id ? (
+                  <View
+                    style={{
+                      backgroundColor: '#FFFBEB',
+                      borderWidth: 1.5,
+                      borderColor: '#F59E0B',
+                      borderRadius: 14,
+                      padding: 12,
+                      marginBottom: 14,
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#92400E' }}>
+                      Tanggungan Murajaah Aktif: Surah {continueModalData.pendingMurajaahInfo.surah_name} (Ayat {continueModalData.pendingMurajaahInfo.ayah_start}–{continueModalData.pendingMurajaahInfo.ayah_end})
+                    </Text>
+                    <View
+                      style={{
+                        marginTop: 8,
+                        flexDirection: 'row',
+                        flexWrap: 'wrap',
+                        gap: 8,
+                      }}
+                    >
                       <TouchableOpacity
-                        key={k.value}
-                        onPress={() => {
-                          setKelancaran(k.value);
-                          if (k.value === 'Kurang') setMurajaahRequired(true);
+                        disabled={verifyingMurajaah}
+                        onPress={async () => {
+                          if (!continueModalData?.pendingMurajaahInfo?.id) return;
+                          setVerifyingMurajaah(true);
+                          try {
+                            await mobileApiService.approveMurajaahReview(continueModalData.pendingMurajaahInfo.id, 'approve');
+                            setContinueModalData((prev) =>
+                              prev ? { ...prev, hasPendingMurajaah: false, pendingMurajaahInfo: null } : prev
+                            );
+                            setFeedback({
+                              visible: true,
+                              type: 'success',
+                              title: 'Murajaah Dikonfirmasi',
+                              message: 'Murajaah santri telah dikonfirmasi. Santri kini dapat melanjutkan hafalan baru.',
+                            });
+                            await loadData();
+                          } catch (err: any) {
+                            setFeedback({
+                              visible: true,
+                              type: 'error',
+                              title: 'Gagal Konfirmasi',
+                              message: getApiErrorMessage(err, 'Gagal mengonfirmasi murajaah santri.'),
+                            });
+                          } finally {
+                            setVerifyingMurajaah(false);
+                          }
                         }}
-                        style={[
-                          styles.qualityPill,
-                          {
-                            backgroundColor: isSel ? k.color : k.bg,
-                            borderColor: isSel ? k.color : k.border,
-                          },
-                        ]}
+                        style={{
+                          backgroundColor: '#059669',
+                          borderRadius: 10,
+                          paddingVertical: 8,
+                          paddingHorizontal: 12,
+                        }}
                       >
-                        <Text
-                          style={[
-                            styles.qualityPillText,
-                            {
-                              color: isSel ? '#FFFFFF' : k.color,
-                              fontWeight: isSel ? '900' : '700',
-                            },
-                          ]}
-                        >
-                          {k.label}
+                        <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
+                          {verifyingMurajaah ? 'Memproses...' : 'Konfirmasi & Buka Kunci'}
                         </Text>
                       </TouchableOpacity>
-                    );
-                  })}
-                </View>
 
-                {/* 2. Tajwid (seragam Web Guru) */}
-                <View style={styles.qualityRow}>
-                  <Text style={styles.qualityTitle}>Tajwid:</Text>
-                  {[
-                    { value: 'Sangat Baik', label: 'Sangat Baik', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
-                    { value: 'Baik', label: 'Baik', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD' },
-                    { value: 'Perlu Bimbingan', label: 'Perlu Bimbingan', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3' },
-                  ].map((t) => {
-                    const isSel = tajwid === t.value;
-                    return (
                       <TouchableOpacity
-                        key={t.value}
-                        onPress={() => setTajwid(t.value)}
-                        style={[
-                          styles.qualityPill,
-                          {
-                            backgroundColor: isSel ? t.color : t.bg,
-                            borderColor: isSel ? t.color : t.border,
-                          },
-                        ]}
+                        disabled={verifyingMurajaah}
+                        onPress={async () => {
+                          if (!continueModalData?.pendingMurajaahInfo?.id) return;
+                          setVerifyingMurajaah(true);
+                          try {
+                            await mobileApiService.approveMurajaahReview(continueModalData.pendingMurajaahInfo.id, 'reject');
+                            setFeedback({
+                              visible: true,
+                              type: 'warning',
+                              title: 'Diminta Murajaah Ulang',
+                              message: 'Notifikasi murajaah ulang telah dikirim kembali ke Orang Tua santri.',
+                            });
+                            await loadData();
+                          } catch (err: any) {
+                            setFeedback({
+                              visible: true,
+                              type: 'error',
+                              title: 'Gagal Menolak',
+                              message: getApiErrorMessage(err, 'Gagal meminta murajaah ulang.'),
+                            });
+                          } finally {
+                            setVerifyingMurajaah(false);
+                          }
+                        }}
+                        style={{
+                          backgroundColor: '#FFFFFF',
+                          borderWidth: 1,
+                          borderColor: '#F59E0B',
+                          borderRadius: 10,
+                          paddingVertical: 8,
+                          paddingHorizontal: 12,
+                        }}
                       >
-                        <Text
-                          style={[
-                            styles.qualityPillText,
-                            {
-                              color: isSel ? '#FFFFFF' : t.color,
-                              fontWeight: isSel ? '900' : '700',
-                            },
-                          ]}
-                        >
-                          {t.label}
+                        <Text style={{ color: '#92400E', fontSize: 12, fontWeight: '700' }}>
+                          Tolak / Minta Ulang
                         </Text>
                       </TouchableOpacity>
-                    );
-                  })}
-                </View>
+                    </View>
+                  </View>
+                ) : null}
 
-                {/* 3. Makhraj (seragam Web Guru) */}
-                <View style={styles.qualityRow}>
-                  <Text style={styles.qualityTitle}>Makhraj:</Text>
-                  {[
-                    { value: 'Sangat Baik', label: 'Sangat Baik', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
-                    { value: 'Baik', label: 'Baik', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD' },
-                    { value: 'Perlu Bimbingan', label: 'Perlu Bimbingan', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3' },
-                  ].map((m) => {
-                    const isSel = makhraj === m.value;
-                    return (
-                      <TouchableOpacity
-                        key={m.value}
-                        onPress={() => setMakhraj(m.value)}
-                        style={[
-                          styles.qualityPill,
-                          {
-                            backgroundColor: isSel ? m.color : m.bg,
-                            borderColor: isSel ? m.color : m.border,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.qualityPillText,
-                            {
-                              color: isSel ? '#FFFFFF' : m.color,
-                              fontWeight: isSel ? '900' : '700',
-                            },
-                          ]}
-                        >
-                          {m.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+                {/* Teacher Notes */}
+                <View style={styles.fieldSection}>
+                  <Text style={styles.fieldLabel}>Catatan Pembimbing / Ustadz</Text>
+                  <TextInput
+                    placeholder="Tuliskan catatan tajwid, ayat perlu diulang, atau target berikutnya..."
+                    placeholderTextColor="#94A3B8"
+                    multiline
+                    numberOfLines={3}
+                    value={notes}
+                    onChangeText={setNotes}
+                    style={[styles.textArea, { backgroundColor: '#F8FAFC', borderColor: '#CBD5E1' }]}
+                  />
                 </View>
               </View>
-            </View>
+            ) : activeTab === 'logs' ? (
+              /* TAB 2: RIWAYAT SETORAN TAHFIZH KELAS */
+              <View style={styles.logsList}>
+                {/* Search Bar Riwayat */}
+                <View style={styles.logsSearchBox}>
+                  <MaterialCommunityIcons name="magnify" size={18} color="#059669" />
+                  <TextInput
+                    placeholder="Cari santri, surah, atau catatan..."
+                    placeholderTextColor="#94A3B8"
+                    value={logsSearchQuery}
+                    onChangeText={setLogsSearchQuery}
+                    style={styles.logsSearchInput}
+                  />
+                  {logsSearchQuery ? (
+                    <TouchableOpacity onPress={() => setLogsSearchQuery('')}>
+                      <MaterialCommunityIcons name="close-circle" size={16} color="#94A3B8" />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
 
-            {/* Wajib Diulang / Murajaah bersama Orang Tua */}
+                {/* Filter Jenis Setoran Tabs */}
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.typeFilterChipsScroll}>
+                  {[
+                    { id: 'all', label: 'Semua', count: typeCounts.all, color: '#059669', bg: '#ECFDF5', activeBg: '#059669' },
+                    { id: 'Ziyadah', label: 'Ziyadah', count: typeCounts.Ziyadah, color: '#059669', bg: '#ECFDF5', activeBg: '#059669' },
+                    { id: 'Murajaah', label: 'Murajaah', count: typeCounts.Murajaah, color: '#0284C7', bg: '#F0F9FF', activeBg: '#0284C7' },
+                    { id: 'Tasmi', label: "Tasmi'", count: typeCounts.Tasmi, color: '#7C3AED', bg: '#F5F3FF', activeBg: '#7C3AED' },
+                    { id: 'Ujian', label: 'Ujian', count: typeCounts.Ujian, color: '#D97706', bg: '#FFFBEB', activeBg: '#D97706' },
+                  ].map((tf) => {
+                    const isActive = logsTypeFilter === tf.id;
+                    return (
+                      <TouchableOpacity
+                        key={tf.id}
+                        onPress={() => setLogsTypeFilter(tf.id as any)}
+                        style={[
+                          styles.typeFilterChip,
+                          {
+                            backgroundColor: isActive ? tf.activeBg : tf.bg,
+                            borderColor: tf.color,
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.typeFilterChipText, { color: isActive ? '#FFFFFF' : tf.color }]}>
+                          {tf.label} ({tf.count})
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+
+                {classFilteredLogs.length === 0 ? (
+                  <View style={styles.emptyCard}>
+                    <MaterialCommunityIcons name="book-open-outline" size={48} color="#94A3B8" />
+                    <Text style={styles.emptyTitle}>Belum Ada Catatan Setoran</Text>
+                    <Text style={styles.emptySub}>
+                      {logsSearchQuery
+                        ? `Tidak ditemukan setoran dengan kata kunci "${logsSearchQuery}".`
+                        : selectedClassId !== 'all' && selectedClass
+                          ? `Belum ada catatan setoran untuk ${selectedClass.name} pada kategori ini. Gunakan tab "Input Setoran" untuk mencatat hafalan.`
+                          : 'Gunakan tab "Input Setoran" untuk mencatat hafalan santri binaan hari ini.'}
+                    </Text>
+                  </View>
+                ) : (
+                  classFilteredLogs.map((log: any, idx: number) => {
+                    const sName = log.student?.nama_lengkap || log.student?.name || 'Santri';
+                    const sNis = log.student?.nis || '-';
+                    const surahN = log.hafalan_surah_name || `Surah #${log.hafalan_surah_number || '-'}`;
+                    const rangeA = `Ayat ${log.hafalan_ayah_start || 1}–${log.hafalan_ayah_end || 1}`;
+                    const baris = log.hafalan_baris || '-';
+                    const type = log.metadata?.type || log.type || 'Ziyadah';
+                    const date = log.record_date || 'Hari ini';
+                    const kelancaranVal = log.kelancaran_label || log.kelancaran || log.metadata?.kelancaran || 'Sangat Lancar';
+                    const tajwidVal = log.tajwid_label || log.tajwid || log.metadata?.tajwid || 'Baik';
+                    const makhrajVal = log.makhraj_label || log.makhraj || log.metadata?.makhraj;
+
+                    const typeColorMap: Record<string, { color: string; bg: string; border: string }> = {
+                      Ziyadah: { color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
+                      Murajaah: { color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD' },
+                      Tasmi: { color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE' },
+                      Ujian: { color: '#D97706', bg: '#FFFBEB', border: '#FDE68A' },
+                    };
+                    const tTheme = typeColorMap[type] || typeColorMap.Ziyadah;
+                    const avatarThemes = [
+                      { bg: '#ECFDF5', text: '#059669', border: '#A7F3D0' },
+                      { bg: '#F0F9FF', text: '#0284C7', border: '#BAE6FD' },
+                      { bg: '#FFFBEB', text: '#D97706', border: '#FDE68A' },
+                      { bg: '#F5F3FF', text: '#7C3AED', border: '#DDD6FE' },
+                    ];
+                    const aTheme = avatarThemes[idx % avatarThemes.length];
+
+                    return (
+                      <View
+                        key={log.id || idx}
+                        style={[
+                          styles.logCard,
+                          {
+                            borderLeftWidth: 4,
+                            borderLeftColor: tTheme.color,
+                            borderColor: '#E2E8F0',
+                          },
+                        ]}
+                      >
+                        <View style={styles.logHeader}>
+                          <View
+                            style={[
+                              styles.logAvatar,
+                              {
+                                backgroundColor: aTheme.bg,
+                                borderWidth: 1,
+                                borderColor: aTheme.border,
+                              },
+                            ]}
+                          >
+                            <Text style={[styles.logAvatarText, { color: aTheme.text }]}>
+                              {(sName || 'S').slice(0, 2).toUpperCase()}
+                            </Text>
+                          </View>
+                          <View style={styles.logMeta}>
+                            <Text style={styles.logStudentName}>{sName}</Text>
+                            <Text style={styles.logStudentNis}>NIS: {sNis} · {date}</Text>
+                          </View>
+                          <View
+                            style={[
+                              styles.logTypeBadge,
+                              {
+                                backgroundColor: tTheme.bg,
+                                borderWidth: 1,
+                                borderColor: tTheme.border,
+                              },
+                            ]}
+                          >
+                            <Text style={[styles.logTypeBadgeText, { color: tTheme.color }]}>
+                              {type}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {/* Quality Badges: Kelancaran, Tajwid & Makhraj */}
+                        <View style={styles.logQualityBadgesRow}>
+                          <View style={[styles.qualityBadge, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
+                            <MaterialCommunityIcons name="check-decagram" size={13} color="#059669" />
+                            <Text style={[styles.qualityBadgeText, { color: '#065F46' }]}>
+                              {kelancaranVal}
+                            </Text>
+                          </View>
+                          <View style={[styles.qualityBadge, { backgroundColor: '#F5F3FF', borderColor: '#DDD6FE' }]}>
+                            <MaterialCommunityIcons name="star-outline" size={13} color="#7C3AED" />
+                            <Text style={[styles.qualityBadgeText, { color: '#5B21B6' }]}>
+                              Tajwid: {tajwidVal}
+                            </Text>
+                          </View>
+                          {makhrajVal ? (
+                            <View style={[styles.qualityBadge, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}>
+                              <Text style={[styles.qualityBadgeText, { color: '#B45309' }]}>
+                                Makhraj: {makhrajVal}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+
+                        <View style={[styles.logDetailBox, { backgroundColor: '#F0FDF4', borderColor: '#DCFCE7', borderWidth: 1 }]}>
+                          <View style={styles.logDetailRow}>
+                            <MaterialCommunityIcons name="book-outline" size={16} color="#059669" />
+                            <Text style={[styles.logSurahText, { color: '#065F46' }]}>
+                              {surahN} ({rangeA})
+                            </Text>
+                          </View>
+                          <View style={styles.logDetailRow}>
+                            <MaterialCommunityIcons name="format-line-spacing" size={16} color="#059669" />
+                            <Text style={styles.logLinesText}>
+                              Juz {log.metadata?.juz || '-'} · {baris} Baris/Ayat
+                            </Text>
+                          </View>
+                          {log.notes_teacher ? (
+                            <Text style={styles.logTeacherNotes}>
+                              "{log.notes_teacher}"
+                            </Text>
+                          ) : null}
+                        </View>
+
+                        {/* Quick Action Button: Setor Santri Ini */}
+                        <TouchableOpacity
+                          onPress={() => {
+                            const targetId = log.student_id || log.student?.id;
+                            if (targetId) {
+                              setSelectedStudentId(String(targetId));
+                              setActiveTab('input');
+                            }
+                          }}
+                          style={styles.logQuickSetorBtn}
+                          activeOpacity={0.8}
+                        >
+                          <MaterialCommunityIcons name="plus-circle-outline" size={14} color="#059669" />
+                          <Text style={styles.logQuickSetorText}>Setor Santri Ini</Text>
+                        </TouchableOpacity>
+                      </View>
+                    );
+                  })
+                )}
+              </View>
+            ) : activeTab === 'leaderboard' ? (
+              /* TAB 3: LEADERBOARD TOP 5 SANTRI */
+              <View style={styles.leaderboardContainer}>
+                {/* Header Leaderboard */}
+                <View style={styles.leaderboardHeaderCard}>
+                  <View style={styles.leaderboardHeaderLeft}>
+                    <View style={styles.leaderboardTrophyIconBox}>
+                      <MaterialCommunityIcons name="trophy-award" size={24} color="#D97706" />
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <Text style={styles.leaderboardHeaderTitle}>
+                        5 Terbaik Capaian Hafalan Al-Qur'an
+                      </Text>
+                      <Text style={styles.leaderboardHeaderSub}>
+                        {selectedClassId !== 'all' && selectedClass
+                          ? `Peringkat santri rombel ${selectedClass.name} berdasarkan akumulasi ayat & surah`
+                          : 'Peringkat santri halaqah berdasarkan akumulasi ayat & surah'}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.leaderboardTopBadge}>
+                    <Text style={styles.leaderboardTopBadgeText}>🏆 Top 5</Text>
+                  </View>
+                </View>
+
+                {topStudents.length === 0 ? (
+                  <View style={styles.emptyCard}>
+                    <MaterialCommunityIcons name="trophy-outline" size={48} color="#94A3B8" />
+                    <Text style={styles.emptyTitle}>Belum Ada Peringkat Setoran</Text>
+                    <Text style={styles.emptySub}>
+                      {selectedClassId !== 'all' && selectedClass
+                        ? `Belum ada data setoran di rombel ${selectedClass.name} untuk dihitung peringkatnya.`
+                        : 'Belum ada data setoran untuk dihitung peringkatnya.'}
+                    </Text>
+                  </View>
+                ) : (
+                  topStudents.map((item, idx) => {
+                    const s = item.student;
+                    const sName = s.nama_lengkap || s.name || 'Santri';
+                    const sNis = s.nis || s.nisn || '-';
+                    const rankLabels = ['🥇 Rank #1', '🥈 Rank #2', '🥉 Rank #3', '🏅 Rank #4', '🏅 Rank #5'];
+                    const rankThemes = [
+                      {
+                        bg: '#FFFBEB',
+                        border: '#F59E0B',
+                        rankBadgeBg: '#F59E0B',
+                        rankBadgeText: '#FFFFFF',
+                        accentBox: '#FEF3C7',
+                        nameColor: '#78350F',
+                        tagBg: '#FEF3C7',
+                        tagText: '#B45309',
+                      },
+                      {
+                        bg: '#F8FAFC',
+                        border: '#94A3B8',
+                        rankBadgeBg: '#64748B',
+                        rankBadgeText: '#FFFFFF',
+                        accentBox: '#F1F5F9',
+                        nameColor: '#0F172A',
+                        tagBg: '#E2E8F0',
+                        tagText: '#475569',
+                      },
+                      {
+                        bg: '#FFF7ED',
+                        border: '#FB923C',
+                        rankBadgeBg: '#EA580C',
+                        rankBadgeText: '#FFFFFF',
+                        accentBox: '#FFEDD5',
+                        nameColor: '#7C2D12',
+                        tagBg: '#FFEDD5',
+                        tagText: '#C2410C',
+                      },
+                      {
+                        bg: '#ECFDF5',
+                        border: '#10B981',
+                        rankBadgeBg: '#059669',
+                        rankBadgeText: '#FFFFFF',
+                        accentBox: '#D1FAE5',
+                        nameColor: '#064E3B',
+                        tagBg: '#D1FAE5',
+                        tagText: '#047857',
+                      },
+                      {
+                        bg: '#F0FDFA',
+                        border: '#06B6D4',
+                        rankBadgeBg: '#0D9488',
+                        rankBadgeText: '#FFFFFF',
+                        accentBox: '#CCFBF1',
+                        nameColor: '#134E4A',
+                        tagBg: '#CCFBF1',
+                        tagText: '#0F766E',
+                      },
+                    ];
+                    const rTheme = rankThemes[idx] || rankThemes[3];
+
+                    return (
+                      <View
+                        key={s.id || idx}
+                        style={[
+                          styles.rankCardModern,
+                          {
+                            backgroundColor: rTheme.bg,
+                            borderColor: rTheme.border,
+                            borderWidth: idx === 0 ? 2 : 1.5,
+                          },
+                        ]}
+                      >
+                        {/* Top Row: Rank Badge & Unit/Class */}
+                        <View style={styles.rankTopRow}>
+                          <View style={[styles.rankBadgePill, { backgroundColor: rTheme.rankBadgeBg }]}>
+                            <Text style={[styles.rankBadgePillText, { color: rTheme.rankBadgeText }]}>
+                              {rankLabels[idx]}
+                            </Text>
+                          </View>
+                          <View style={[styles.rankClassPill, { backgroundColor: rTheme.tagBg }]}>
+                            <Text style={[styles.rankClassPillText, { color: rTheme.tagText }]}>
+                              {item.className}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {/* Santri Profile Row */}
+                        <View style={styles.rankProfileRow}>
+                          <View
+                            style={[
+                              styles.rankAvatarCircle,
+                              {
+                                backgroundColor: rTheme.accentBox,
+                                borderColor: rTheme.border,
+                              },
+                            ]}
+                          >
+                            <Text style={[styles.rankAvatarText, { color: rTheme.nameColor }]}>
+                              {(sName || 'S').slice(0, 2).toUpperCase()}
+                            </Text>
+                          </View>
+                          <View style={{ flex: 1, marginLeft: 10 }}>
+                            <Text style={[styles.rankStudentName, { color: rTheme.nameColor }]} numberOfLines={1}>
+                              {sName}
+                            </Text>
+                            <Text style={styles.rankStudentNis}>
+                              NIS: {sNis} · {item.unitName}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {/* Detail Hafalan Box */}
+                        <View style={[styles.rankDetailBox, { backgroundColor: rTheme.accentBox, borderColor: rTheme.border }]}>
+                          <View style={styles.rankDetailSurahRow}>
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.rankDetailLabel}>Hafalan Terakhir:</Text>
+                              <Text style={[styles.rankDetailSurahName, { color: rTheme.nameColor }]}>
+                                {item.lastSurahName}
+                              </Text>
+                            </View>
+                            <View style={styles.rankJuzBadge}>
+                              <Text style={styles.rankJuzBadgeText}>Juz {item.lastJuz}</Text>
+                            </View>
+                          </View>
+
+                          <Text style={styles.rankAyahRangeText}>{item.lastAyahRange}</Text>
+
+                          {/* Mini Stat Grid 3 Kolom */}
+                          <View style={styles.rankStatsGrid}>
+                            <View style={styles.rankStatCol}>
+                              <Text style={styles.rankStatVal}>{item.completedSurahs}</Text>
+                              <Text style={styles.rankStatLbl}>Surah</Text>
+                            </View>
+                            <View style={styles.rankStatCol}>
+                              <Text style={styles.rankStatVal}>{item.totalAyat}</Text>
+                              <Text style={styles.rankStatLbl}>Ayat/Baris</Text>
+                            </View>
+                            <View style={styles.rankStatCol}>
+                              <Text style={styles.rankStatVal}>{item.totalSetoran}</Text>
+                              <Text style={styles.rankStatLbl}>Setoran</Text>
+                            </View>
+                          </View>
+                        </View>
+
+                        {/* Action Buttons Row */}
+                        <View style={styles.rankActionRow}>
+                          <TouchableOpacity
+                            onPress={() => {
+                              setPrintReportStudent(s);
+                              setPrintReportVisible(true);
+                            }}
+                            style={[styles.rankActionBtnOutline, { borderColor: rTheme.border }]}
+                            activeOpacity={0.8}
+                          >
+                            <MaterialCommunityIcons name="printer" size={15} color={rTheme.nameColor} />
+                            <Text style={[styles.rankActionBtnOutlineText, { color: rTheme.nameColor }]}>
+                              Rapor
+                            </Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            onPress={() => {
+                              setSelectedStudentId(String(s.id));
+                              setActiveTab('input');
+                            }}
+                            style={styles.rankActionBtnFill}
+                            activeOpacity={0.8}
+                          >
+                            <MaterialCommunityIcons name="plus-circle" size={15} color="#FFFFFF" />
+                            <Text style={styles.rankActionBtnFillText}>Setor</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    );
+                  })
+                )}
+              </View>
+            ) : (
+              /* TAB 4: LAPORAN & REKAP TAHFIZH SANTRI */
+              <View style={styles.reportContainer}>
+                {/* Executive KPI Summary Header Card */}
+                <LinearGradient
+                  colors={['#064E3B', '#047857', '#059669']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.reportSummaryCard}
+                >
+                  <View style={styles.reportSummaryHeader}>
+                    <View style={styles.reportIconBox}>
+                      <MaterialCommunityIcons name="chart-box-outline" size={22} color="#D1FAE5" />
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <Text style={styles.reportSummaryTitle}>Rekapitulasi Halaqah Tahfizh</Text>
+                      <Text style={styles.reportSummarySubtitle}>
+                        Tahun Ajaran {academicInfo} · Target {effectiveSummary.target_lines ? `${effectiveSummary.target_lines} Baris / Santri` : 'Kurikulum Halaqah'}
+                      </Text>
+                    </View>
+                    {reportLoading && <ActivityIndicator size="small" color="#A7F3D0" />}
+                  </View>
+
+                  {/* 4 KPI Grid */}
+                  <View style={styles.kpiGrid}>
+                    <View style={styles.kpiItem}>
+                      <Text style={styles.kpiNumber}>{effectiveSummary.total_logs}</Text>
+                      <Text style={styles.kpiLabel}>Total Setoran</Text>
+                    </View>
+                    <View style={styles.kpiItem}>
+                      <Text style={styles.kpiNumber}>{effectiveSummary.total_hafalan_baris}</Text>
+                      <Text style={styles.kpiLabel}>Baris Mushaf</Text>
+                    </View>
+                    <View style={styles.kpiItem}>
+                      <Text style={styles.kpiNumber}>{effectiveSummary.total_murajaah_lembar}</Text>
+                      <Text style={styles.kpiLabel}>Lbr Murajaah</Text>
+                    </View>
+                    <View style={styles.kpiItem}>
+                      <Text style={styles.kpiNumber}>{effectiveSummary.total_siswa}</Text>
+                      <Text style={styles.kpiLabel}>Santri Aktif</Text>
+                    </View>
+                  </View>
+
+                  {/* Breakdown Row */}
+                  <View style={styles.breakdownRow}>
+                    <View style={styles.breakdownBadge}>
+                      <View style={[styles.breakdownDot, { backgroundColor: '#34D399' }]} />
+                      <Text style={styles.breakdownText}>Ziyadah: {effectiveSummary.total_ziyadah}</Text>
+                    </View>
+                    <View style={styles.breakdownBadge}>
+                      <View style={[styles.breakdownDot, { backgroundColor: '#60A5FA' }]} />
+                      <Text style={styles.breakdownText}>Murajaah: {effectiveSummary.total_murajaah}</Text>
+                    </View>
+                    <View style={styles.breakdownBadge}>
+                      <View style={[styles.breakdownDot, { backgroundColor: '#FBBF24' }]} />
+                      <Text style={styles.breakdownText}>Tasmi': {effectiveSummary.total_tasmi}</Text>
+                    </View>
+                    <View style={styles.breakdownBadge}>
+                      <View style={[styles.breakdownDot, { backgroundColor: '#F87171' }]} />
+                      <Text style={styles.breakdownText}>Ujian: {effectiveSummary.total_ujian}</Text>
+                    </View>
+                  </View>
+                </LinearGradient>
+
+                {/* Student Search & List Header */}
+                <View style={styles.reportListHeader}>
+                  <View style={styles.reportSearchBox}>
+                    <MaterialCommunityIcons name="magnify" size={18} color="#059669" />
+                    <TextInput
+                      placeholder="Cari santri halaqah..."
+                      placeholderTextColor="#94A3B8"
+                      value={reportSearchQuery}
+                      onChangeText={setReportSearchQuery}
+                      style={styles.reportSearchInput}
+                    />
+                    {reportSearchQuery ? (
+                      <TouchableOpacity onPress={() => setReportSearchQuery('')}>
+                        <MaterialCommunityIcons name="close-circle" size={16} color="#94A3B8" />
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                </View>
+
+                {/* Student Cards List */}
+                {studentReportList.length === 0 ? (
+                  <View style={styles.emptyCard}>
+                    <MaterialCommunityIcons name="account-search-outline" size={44} color="#94A3B8" />
+                    <Text style={styles.emptyTitle}>Santri Tidak Ditemukan</Text>
+                    <Text style={styles.emptySub}>
+                      {reportSearchQuery
+                        ? `Tidak ada santri yang cocok dengan kata kunci "${reportSearchQuery}".`
+                        : 'Belum ada data santri pada rombel yang dipilih.'}
+                    </Text>
+                  </View>
+                ) : (
+                  studentReportList.map((item, sIdx) => {
+                    const s = item.student;
+                    const sName = s.nama_lengkap || s.full_name || s.name || 'Santri';
+                    const sNis = s.nis || s.nisn || '-';
+                    const sClass = s.kelas?.nama_kelas || s.class?.name || 'Rombel';
+
+                    const avatarThemes = [
+                      { bg: '#ECFDF5', text: '#059669', border: '#A7F3D0' },
+                      { bg: '#F0F9FF', text: '#0284C7', border: '#BAE6FD' },
+                      { bg: '#FFFBEB', text: '#D97706', border: '#FDE68A' },
+                      { bg: '#F5F3FF', text: '#7C3AED', border: '#DDD6FE' },
+                    ];
+                    const sTheme = avatarThemes[sIdx % avatarThemes.length];
+
+                    return (
+                      <View key={s.id} style={styles.studentReportCard}>
+                        {/* Header: Avatar, Name, NIS, Class */}
+                        <View style={styles.studentCardHeader}>
+                          <View
+                            style={[
+                              styles.studentAvatar,
+                              {
+                                backgroundColor: sTheme.bg,
+                                borderWidth: 1,
+                                borderColor: sTheme.border,
+                              },
+                            ]}
+                          >
+                            <Text style={[styles.studentAvatarText, { color: sTheme.text }]}>
+                              {(sName || 'S').slice(0, 2).toUpperCase()}
+                            </Text>
+                          </View>
+                          <View style={{ flex: 1, marginLeft: 10 }}>
+                            <Text style={styles.studentName} numberOfLines={1}>{sName}</Text>
+                            <Text style={styles.studentMeta}>NIS: {sNis} · {sClass}</Text>
+                          </View>
+                          <View
+                            style={[
+                              styles.kelancaranBadge,
+                              item.kelancaranText === 'Sangat Lancar' || item.kelancaranText === 'Mumtaz'
+                                ? [styles.badgeMumtaz, { backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' }]
+                                : item.kelancaranText === 'Lancar' || item.kelancaranText === 'Jayyid Jiddan'
+                                  ? [styles.badgeJayyid, { backgroundColor: '#F0F9FF', borderWidth: 1, borderColor: '#BAE6FD' }]
+                                  : [styles.badgeMaqbul, { backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' }],
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.kelancaranBadgeText,
+                                item.kelancaranText === 'Sangat Lancar' || item.kelancaranText === 'Mumtaz'
+                                  ? { color: '#047857' }
+                                  : item.kelancaranText === 'Lancar' || item.kelancaranText === 'Jayyid Jiddan'
+                                    ? { color: '#0284C7' }
+                                    : { color: '#D97706' },
+                              ]}
+                            >
+                              {item.kelancaranText}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {/* Hafalan Terakhir */}
+                        <View style={[styles.lastHafalanRow, { backgroundColor: '#F0FDF4', borderColor: '#DCFCE7' }]}>
+                          <MaterialCommunityIcons name="book-open-outline" size={16} color="#059669" />
+                          <View style={{ flex: 1, marginLeft: 6 }}>
+                            <Text style={styles.lastHafalanLabel}>Hafalan Terakhir:</Text>
+                            <Text style={[styles.lastHafalanValue, { color: '#065F46' }]}>{item.lastSurahDisplay}</Text>
+                          </View>
+                          <Text style={styles.lastHafalanDate}>{item.lastDateDisplay}</Text>
+                        </View>
+
+                        {/* Stats Mini Chips & Action */}
+                        <View style={styles.studentCardFooter}>
+                          <View style={styles.statChipsRow}>
+                            <View style={[styles.statChip, { backgroundColor: '#ECFDF5' }]}>
+                              <Text style={[styles.statChipVal, { color: '#047857' }]}>{item.setoranCount}</Text>
+                              <Text style={[styles.statChipLabel, { color: '#059669' }]}>Setoran</Text>
+                            </View>
+                            <View style={[styles.statChip, { backgroundColor: '#F0F9FF' }]}>
+                              <Text style={[styles.statChipVal, { color: '#0284C7' }]}>{item.totalBaris}</Text>
+                              <Text style={[styles.statChipLabel, { color: '#0284C7' }]}>Baris</Text>
+                            </View>
+                            <View style={[styles.statChip, { backgroundColor: '#FFFBEB' }]}>
+                              <Text style={[styles.statChipVal, { color: '#D97706' }]}>{item.totalLembar}</Text>
+                              <Text style={[styles.statChipLabel, { color: '#D97706' }]}>Lembar</Text>
+                            </View>
+                          </View>
+
+                          {/* Tombol Cetak Rapor Santri */}
+                          <TouchableOpacity
+                            onPress={() => {
+                              setPrintReportStudent(s);
+                              setPrintReportVisible(true);
+                            }}
+                            style={[styles.printCardBtn, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}
+                            activeOpacity={0.8}
+                          >
+                            <MaterialCommunityIcons name="printer" size={15} color="#059669" />
+                            <Text style={[styles.printCardBtnText, { color: '#047857' }]}>Cetak Rapor</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    );
+                  })
+                )}
+              </View>
+            )}
+          </View>
+        </ScrollView>
+
+        {/* Thumb-Friendly Sticky Action Bar untuk Input Setoran Halaqah */}
+        {activeTab === 'input' && !isPrincipal && (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              paddingHorizontal: 14,
+              paddingTop: 8,
+              paddingBottom: Math.max(bottomInset + 64, 72),
+              backgroundColor: '#FFFFFF',
+              borderTopWidth: 1,
+              borderTopColor: '#E2E8F0',
+              shadowColor: '#0F172A',
+              shadowOffset: { width: 0, height: -2 },
+              shadowOpacity: 0.06,
+              shadowRadius: 8,
+              elevation: 6,
+            }}
+          >
             <TouchableOpacity
               activeOpacity={0.8}
-              onPress={() => setMurajaahRequired((prev) => !prev)}
+              disabled={studentsInSelectedClass.length <= 1}
+              onPress={() => {
+                if (studentsInSelectedClass.length <= 1) return;
+                const curIdx = studentsInSelectedClass.findIndex(
+                  (s) => String(s.id) === String(selectedStudentId)
+                );
+                const nextIdx = (curIdx + 1) % studentsInSelectedClass.length;
+                const nextStudent = studentsInSelectedClass[nextIdx];
+                if (nextStudent) {
+                  setSelectedStudentId(String(nextStudent.id));
+                  setLastHafalanInfo(null);
+                  setSurahNumber(0);
+                  setAyatStart(1);
+                  setAyatEnd(1);
+                }
+              }}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 10,
-                backgroundColor: murajaahRequired ? '#FFFBEB' : '#F8FAFC',
-                borderWidth: 1.5,
-                borderColor: murajaahRequired ? '#F59E0B' : '#E2E8F0',
-                borderRadius: 14,
-                padding: 12,
-                marginBottom: 14,
+                justifyContent: 'center',
+                gap: 6,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                borderRadius: 12,
+                backgroundColor: '#F8FAFC',
+                borderWidth: 1,
+                borderColor: '#CBD5E1',
+                opacity: studentsInSelectedClass.length <= 1 ? 0.5 : 1,
               }}
             >
-              <MaterialCommunityIcons
-                name={murajaahRequired ? 'checkbox-marked' : 'checkbox-blank-outline'}
-                size={22}
-                color={murajaahRequired ? '#D97706' : '#94A3B8'}
-              />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 13, fontWeight: '800', color: murajaahRequired ? '#92400E' : '#334155' }}>
-                  Wajib Diulang (Murajaah) bersama Orang Tua
-                </Text>
-                <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
-                  Santri tidak dapat lanjut hafalan baru sebelum Orang Tua mengulang &amp; dikonfirmasi Pembimbing.
-                </Text>
-              </View>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                Santri Berikutnya
+              </Text>
+              <MaterialCommunityIcons name="chevron-right" size={16} color="#0F172A" />
             </TouchableOpacity>
 
-            {/* Banner Konfirmasi Murajaah jika santri masih terkunci */}
-            {continueModalData?.hasPendingMurajaah && continueModalData?.pendingMurajaahInfo?.id ? (
-              <View
-                style={{
-                  backgroundColor: '#FFFBEB',
-                  borderWidth: 1.5,
-                  borderColor: '#F59E0B',
-                  borderRadius: 14,
-                  padding: 12,
-                  marginBottom: 14,
-                }}
-              >
-                <Text style={{ fontSize: 12, fontWeight: '800', color: '#92400E' }}>
-                  Tanggungan Murajaah Aktif: Surah {continueModalData.pendingMurajaahInfo.surah_name} (Ayat {continueModalData.pendingMurajaahInfo.ayah_start}–{continueModalData.pendingMurajaahInfo.ayah_end})
-                </Text>
-                <TouchableOpacity
-                  disabled={verifyingMurajaah}
-                  onPress={async () => {
-                    if (!continueModalData?.pendingMurajaahInfo?.id) return;
-                    setVerifyingMurajaah(true);
-                    try {
-                      await mobileApiService.approveMurajaahReview(continueModalData.pendingMurajaahInfo.id, 'approve');
-                      setContinueModalData((prev) =>
-                        prev ? { ...prev, hasPendingMurajaah: false, pendingMurajaahInfo: null } : prev
-                      );
-                      setFeedback({
-                        visible: true,
-                        type: 'success',
-                        title: 'Murajaah Dikonfirmasi',
-                        message: 'Murajaah santri telah dikonfirmasi. Santri kini dapat melanjutkan hafalan baru.',
-                      });
-                      await loadData();
-                    } catch (err: any) {
-                      setFeedback({
-                        visible: true,
-                        type: 'error',
-                        title: 'Gagal Konfirmasi',
-                        message: getApiErrorMessage(err, 'Gagal mengonfirmasi murajaah santri.'),
-                      });
-                    } finally {
-                      setVerifyingMurajaah(false);
-                    }
-                  }}
-                  style={{
-                    marginTop: 8,
-                    backgroundColor: '#059669',
-                    borderRadius: 10,
-                    paddingVertical: 8,
-                    paddingHorizontal: 12,
-                    alignSelf: 'flex-start',
-                  }}
-                >
-                  <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
-                    {verifyingMurajaah ? 'Memproses...' : 'Konfirmasi & Buka Kunci Hafalan Baru'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}
-
-            {/* Teacher Notes */}
-            <View style={styles.fieldSection}>
-              <Text style={styles.fieldLabel}>Catatan Pembimbing / Ustadz</Text>
-              <TextInput
-                placeholder="Tuliskan catatan tajwid, ayat perlu diulang, atau target berikutnya..."
-                placeholderTextColor="#94A3B8"
-                multiline
-                numberOfLines={3}
-                value={notes}
-                onChangeText={setNotes}
-                style={[styles.textArea, { backgroundColor: '#F8FAFC', borderColor: '#CBD5E1' }]}
-              />
-            </View>
-
-            {/* Save Button dengan LinearGradient Zamrud */}
             <TouchableOpacity
-              onPress={handleSubmit}
-              disabled={submitting}
-              style={[styles.submitButton, submitting && { opacity: 0.7 }]}
               activeOpacity={0.85}
+              onPress={() => {
+                if (!selectedStudentId) {
+                  setFeedback({
+                    visible: true,
+                    type: 'warning',
+                    title: 'Pilih Santri Dulu',
+                    message: 'Silakan pilih santri yang melakukan setoran hafalan.',
+                  });
+                  return;
+                }
+                if (surahNumber <= 0) {
+                  setFeedback({
+                    visible: true,
+                    type: 'warning',
+                    title: 'Pilih Surah Dulu',
+                    message: 'Silakan pilih Surah Al-Qur\'an yang disetorkan.',
+                  });
+                  return;
+                }
+                setConfirmSaveVisible(true);
+              }}
+              disabled={submitting || !selectedStudentId}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                paddingVertical: 12,
+                borderRadius: 12,
+                backgroundColor: '#059669',
+                opacity: submitting || !selectedStudentId ? 0.6 : 1,
+              }}
             >
-              <LinearGradient
-                colors={['#047857', '#059669', '#10B981']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.submitGradient}
-              >
-                {submitting ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <>
-                    <MaterialCommunityIcons name="content-save-check" size={20} color="#FFFFFF" />
-                    <Text style={styles.submitButtonText}>Simpan Setoran Santri</Text>
-                  </>
-                )}
-              </LinearGradient>
+              {submitting ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <MaterialCommunityIcons name="content-save-check-outline" size={18} color="#FFFFFF" />
+              )}
+              <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>
+                {submitting ? 'Menyimpan...' : 'Simpan Setoran'}
+              </Text>
             </TouchableOpacity>
-          </View>
-        ) : activeTab === 'logs' ? (
-          /* TAB 2: RIWAYAT SETORAN TAHFIZH KELAS */
-          <View style={styles.logsList}>
-            {/* Search Bar Riwayat */}
-            <View style={styles.logsSearchBox}>
-              <MaterialCommunityIcons name="magnify" size={18} color="#059669" />
-              <TextInput
-                placeholder="Cari santri, surah, atau catatan..."
-                placeholderTextColor="#94A3B8"
-                value={logsSearchQuery}
-                onChangeText={setLogsSearchQuery}
-                style={styles.logsSearchInput}
-              />
-              {logsSearchQuery ? (
-                <TouchableOpacity onPress={() => setLogsSearchQuery('')}>
-                  <MaterialCommunityIcons name="close-circle" size={16} color="#94A3B8" />
-                </TouchableOpacity>
-              ) : null}
-            </View>
-
-            {/* Filter Jenis Setoran Tabs */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.typeFilterChipsScroll}>
-              {[
-                { id: 'all', label: 'Semua', count: typeCounts.all, color: '#059669', bg: '#ECFDF5', activeBg: '#059669' },
-                { id: 'Ziyadah', label: 'Ziyadah', count: typeCounts.Ziyadah, color: '#059669', bg: '#ECFDF5', activeBg: '#059669' },
-                { id: 'Murajaah', label: 'Murajaah', count: typeCounts.Murajaah, color: '#0284C7', bg: '#F0F9FF', activeBg: '#0284C7' },
-                { id: 'Tasmi', label: "Tasmi'", count: typeCounts.Tasmi, color: '#7C3AED', bg: '#F5F3FF', activeBg: '#7C3AED' },
-                { id: 'Ujian', label: 'Ujian', count: typeCounts.Ujian, color: '#D97706', bg: '#FFFBEB', activeBg: '#D97706' },
-              ].map((tf) => {
-                const isActive = logsTypeFilter === tf.id;
-                return (
-                  <TouchableOpacity
-                    key={tf.id}
-                    onPress={() => setLogsTypeFilter(tf.id as any)}
-                    style={[
-                      styles.typeFilterChip,
-                      {
-                        backgroundColor: isActive ? tf.activeBg : tf.bg,
-                        borderColor: tf.color,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.typeFilterChipText, { color: isActive ? '#FFFFFF' : tf.color }]}>
-                      {tf.label} ({tf.count})
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-
-            {classFilteredLogs.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <MaterialCommunityIcons name="book-open-outline" size={48} color="#94A3B8" />
-                <Text style={styles.emptyTitle}>Belum Ada Catatan Setoran</Text>
-                <Text style={styles.emptySub}>
-                  {logsSearchQuery
-                    ? `Tidak ditemukan setoran dengan kata kunci "${logsSearchQuery}".`
-                    : selectedClassId !== 'all' && selectedClass
-                    ? `Belum ada catatan setoran untuk ${selectedClass.name} pada kategori ini. Gunakan tab "Input Setoran" untuk mencatat hafalan.`
-                    : 'Gunakan tab "Input Setoran" untuk mencatat hafalan santri binaan hari ini.'}
-                </Text>
-              </View>
-            ) : (
-              classFilteredLogs.map((log: any, idx: number) => {
-                const sName = log.student?.nama_lengkap || log.student?.name || 'Santri';
-                const sNis = log.student?.nis || '-';
-                const surahN = log.hafalan_surah_name || `Surah #${log.hafalan_surah_number || '-'}`;
-                const rangeA = `Ayat ${log.hafalan_ayah_start || 1}–${log.hafalan_ayah_end || 1}`;
-                const baris = log.hafalan_baris || '-';
-                const type = log.metadata?.type || log.type || 'Ziyadah';
-                const date = log.record_date || 'Hari ini';
-                const kelancaranVal = log.kelancaran_label || log.kelancaran || log.metadata?.kelancaran || 'Sangat Lancar';
-                const tajwidVal = log.tajwid_label || log.tajwid || log.metadata?.tajwid || 'Baik';
-                const makhrajVal = log.makhraj_label || log.makhraj || log.metadata?.makhraj;
-
-                const typeColorMap: Record<string, { color: string; bg: string; border: string }> = {
-                  Ziyadah: { color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
-                  Murajaah: { color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD' },
-                  Tasmi: { color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE' },
-                  Ujian: { color: '#D97706', bg: '#FFFBEB', border: '#FDE68A' },
-                };
-                const tTheme = typeColorMap[type] || typeColorMap.Ziyadah;
-                const avatarThemes = [
-                  { bg: '#ECFDF5', text: '#059669', border: '#A7F3D0' },
-                  { bg: '#F0F9FF', text: '#0284C7', border: '#BAE6FD' },
-                  { bg: '#FFFBEB', text: '#D97706', border: '#FDE68A' },
-                  { bg: '#F5F3FF', text: '#7C3AED', border: '#DDD6FE' },
-                ];
-                const aTheme = avatarThemes[idx % avatarThemes.length];
-
-                return (
-                  <View
-                    key={log.id || idx}
-                    style={[
-                      styles.logCard,
-                      {
-                        borderLeftWidth: 4,
-                        borderLeftColor: tTheme.color,
-                        borderColor: '#E2E8F0',
-                      },
-                    ]}
-                  >
-                    <View style={styles.logHeader}>
-                      <View
-                        style={[
-                          styles.logAvatar,
-                          {
-                            backgroundColor: aTheme.bg,
-                            borderWidth: 1,
-                            borderColor: aTheme.border,
-                          },
-                        ]}
-                      >
-                        <Text style={[styles.logAvatarText, { color: aTheme.text }]}>
-                          {(sName || 'S').slice(0, 2).toUpperCase()}
-                        </Text>
-                      </View>
-                      <View style={styles.logMeta}>
-                        <Text style={styles.logStudentName}>{sName}</Text>
-                        <Text style={styles.logStudentNis}>NIS: {sNis} · {date}</Text>
-                      </View>
-                      <View
-                        style={[
-                          styles.logTypeBadge,
-                          {
-                            backgroundColor: tTheme.bg,
-                            borderWidth: 1,
-                            borderColor: tTheme.border,
-                          },
-                        ]}
-                      >
-                        <Text style={[styles.logTypeBadgeText, { color: tTheme.color }]}>
-                          {type}
-                        </Text>
-                      </View>
-                    </View>
-
-                    {/* Quality Badges: Kelancaran, Tajwid & Makhraj */}
-                    <View style={styles.logQualityBadgesRow}>
-                      <View style={[styles.qualityBadge, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
-                        <MaterialCommunityIcons name="check-decagram" size={13} color="#059669" />
-                        <Text style={[styles.qualityBadgeText, { color: '#065F46' }]}>
-                          {kelancaranVal}
-                        </Text>
-                      </View>
-                      <View style={[styles.qualityBadge, { backgroundColor: '#F5F3FF', borderColor: '#DDD6FE' }]}>
-                        <MaterialCommunityIcons name="star-outline" size={13} color="#7C3AED" />
-                        <Text style={[styles.qualityBadgeText, { color: '#5B21B6' }]}>
-                          Tajwid: {tajwidVal}
-                        </Text>
-                      </View>
-                      {makhrajVal ? (
-                        <View style={[styles.qualityBadge, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}>
-                          <Text style={[styles.qualityBadgeText, { color: '#B45309' }]}>
-                            Makhraj: {makhrajVal}
-                          </Text>
-                        </View>
-                      ) : null}
-                    </View>
-
-                    <View style={[styles.logDetailBox, { backgroundColor: '#F0FDF4', borderColor: '#DCFCE7', borderWidth: 1 }]}>
-                      <View style={styles.logDetailRow}>
-                        <MaterialCommunityIcons name="book-outline" size={16} color="#059669" />
-                        <Text style={[styles.logSurahText, { color: '#065F46' }]}>
-                          {surahN} ({rangeA})
-                        </Text>
-                      </View>
-                      <View style={styles.logDetailRow}>
-                        <MaterialCommunityIcons name="format-line-spacing" size={16} color="#059669" />
-                        <Text style={styles.logLinesText}>
-                          Juz {log.metadata?.juz || '-'} · {baris} Baris/Ayat
-                        </Text>
-                      </View>
-                      {log.notes_teacher ? (
-                        <Text style={styles.logTeacherNotes}>
-                          "{log.notes_teacher}"
-                        </Text>
-                      ) : null}
-                    </View>
-
-                    {/* Quick Action Button: Setor Santri Ini */}
-                    <TouchableOpacity
-                      onPress={() => {
-                        const targetId = log.student_id || log.student?.id;
-                        if (targetId) {
-                          setSelectedStudentId(String(targetId));
-                          setActiveTab('input');
-                        }
-                      }}
-                      style={styles.logQuickSetorBtn}
-                      activeOpacity={0.8}
-                    >
-                      <MaterialCommunityIcons name="plus-circle-outline" size={14} color="#059669" />
-                      <Text style={styles.logQuickSetorText}>Setor Santri Ini</Text>
-                    </TouchableOpacity>
-                  </View>
-                );
-              })
-            )}
-          </View>
-        ) : activeTab === 'leaderboard' ? (
-          /* TAB 3: LEADERBOARD TOP 5 SANTRI */
-          <View style={styles.leaderboardContainer}>
-            {/* Header Leaderboard */}
-            <View style={styles.leaderboardHeaderCard}>
-              <View style={styles.leaderboardHeaderLeft}>
-                <View style={styles.leaderboardTrophyIconBox}>
-                  <MaterialCommunityIcons name="trophy-award" size={24} color="#D97706" />
-                </View>
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.leaderboardHeaderTitle}>
-                    5 Terbaik Capaian Hafalan Al-Qur'an
-                  </Text>
-                  <Text style={styles.leaderboardHeaderSub}>
-                    {selectedClassId !== 'all' && selectedClass
-                      ? `Peringkat santri rombel ${selectedClass.name} berdasarkan akumulasi ayat & surah`
-                      : 'Peringkat santri halaqah berdasarkan akumulasi ayat & surah'}
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.leaderboardTopBadge}>
-                <Text style={styles.leaderboardTopBadgeText}>🏆 Top 5</Text>
-              </View>
-            </View>
-
-            {topStudents.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <MaterialCommunityIcons name="trophy-outline" size={48} color="#94A3B8" />
-                <Text style={styles.emptyTitle}>Belum Ada Peringkat Setoran</Text>
-                <Text style={styles.emptySub}>
-                  {selectedClassId !== 'all' && selectedClass
-                    ? `Belum ada data setoran di rombel ${selectedClass.name} untuk dihitung peringkatnya.`
-                    : 'Belum ada data setoran untuk dihitung peringkatnya.'}
-                </Text>
-              </View>
-            ) : (
-              topStudents.map((item, idx) => {
-                const s = item.student;
-                const sName = s.nama_lengkap || s.name || 'Santri';
-                const sNis = s.nis || s.nisn || '-';
-                const rankLabels = ['🥇 Rank #1', '🥈 Rank #2', '🥉 Rank #3', '🏅 Rank #4', '🏅 Rank #5'];
-                const rankThemes = [
-                  {
-                    bg: '#FFFBEB',
-                    border: '#F59E0B',
-                    rankBadgeBg: '#F59E0B',
-                    rankBadgeText: '#FFFFFF',
-                    accentBox: '#FEF3C7',
-                    nameColor: '#78350F',
-                    tagBg: '#FEF3C7',
-                    tagText: '#B45309',
-                  },
-                  {
-                    bg: '#F8FAFC',
-                    border: '#94A3B8',
-                    rankBadgeBg: '#64748B',
-                    rankBadgeText: '#FFFFFF',
-                    accentBox: '#F1F5F9',
-                    nameColor: '#0F172A',
-                    tagBg: '#E2E8F0',
-                    tagText: '#475569',
-                  },
-                  {
-                    bg: '#FFF7ED',
-                    border: '#FB923C',
-                    rankBadgeBg: '#EA580C',
-                    rankBadgeText: '#FFFFFF',
-                    accentBox: '#FFEDD5',
-                    nameColor: '#7C2D12',
-                    tagBg: '#FFEDD5',
-                    tagText: '#C2410C',
-                  },
-                  {
-                    bg: '#ECFDF5',
-                    border: '#10B981',
-                    rankBadgeBg: '#059669',
-                    rankBadgeText: '#FFFFFF',
-                    accentBox: '#D1FAE5',
-                    nameColor: '#064E3B',
-                    tagBg: '#D1FAE5',
-                    tagText: '#047857',
-                  },
-                  {
-                    bg: '#F0FDFA',
-                    border: '#06B6D4',
-                    rankBadgeBg: '#0D9488',
-                    rankBadgeText: '#FFFFFF',
-                    accentBox: '#CCFBF1',
-                    nameColor: '#134E4A',
-                    tagBg: '#CCFBF1',
-                    tagText: '#0F766E',
-                  },
-                ];
-                const rTheme = rankThemes[idx] || rankThemes[3];
-
-                return (
-                  <View
-                    key={s.id || idx}
-                    style={[
-                      styles.rankCardModern,
-                      {
-                        backgroundColor: rTheme.bg,
-                        borderColor: rTheme.border,
-                        borderWidth: idx === 0 ? 2 : 1.5,
-                      },
-                    ]}
-                  >
-                    {/* Top Row: Rank Badge & Unit/Class */}
-                    <View style={styles.rankTopRow}>
-                      <View style={[styles.rankBadgePill, { backgroundColor: rTheme.rankBadgeBg }]}>
-                        <Text style={[styles.rankBadgePillText, { color: rTheme.rankBadgeText }]}>
-                          {rankLabels[idx]}
-                        </Text>
-                      </View>
-                      <View style={[styles.rankClassPill, { backgroundColor: rTheme.tagBg }]}>
-                        <Text style={[styles.rankClassPillText, { color: rTheme.tagText }]}>
-                          {item.className}
-                        </Text>
-                      </View>
-                    </View>
-
-                    {/* Santri Profile Row */}
-                    <View style={styles.rankProfileRow}>
-                      <View
-                        style={[
-                          styles.rankAvatarCircle,
-                          {
-                            backgroundColor: rTheme.accentBox,
-                            borderColor: rTheme.border,
-                          },
-                        ]}
-                      >
-                        <Text style={[styles.rankAvatarText, { color: rTheme.nameColor }]}>
-                          {(sName || 'S').slice(0, 2).toUpperCase()}
-                        </Text>
-                      </View>
-                      <View style={{ flex: 1, marginLeft: 10 }}>
-                        <Text style={[styles.rankStudentName, { color: rTheme.nameColor }]} numberOfLines={1}>
-                          {sName}
-                        </Text>
-                        <Text style={styles.rankStudentNis}>
-                          NIS: {sNis} · {item.unitName}
-                        </Text>
-                      </View>
-                    </View>
-
-                    {/* Detail Hafalan Box */}
-                    <View style={[styles.rankDetailBox, { backgroundColor: rTheme.accentBox, borderColor: rTheme.border }]}>
-                      <View style={styles.rankDetailSurahRow}>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.rankDetailLabel}>Hafalan Terakhir:</Text>
-                          <Text style={[styles.rankDetailSurahName, { color: rTheme.nameColor }]}>
-                            {item.lastSurahName}
-                          </Text>
-                        </View>
-                        <View style={styles.rankJuzBadge}>
-                          <Text style={styles.rankJuzBadgeText}>Juz {item.lastJuz}</Text>
-                        </View>
-                      </View>
-
-                      <Text style={styles.rankAyahRangeText}>{item.lastAyahRange}</Text>
-
-                      {/* Mini Stat Grid 3 Kolom */}
-                      <View style={styles.rankStatsGrid}>
-                        <View style={styles.rankStatCol}>
-                          <Text style={styles.rankStatVal}>{item.completedSurahs}</Text>
-                          <Text style={styles.rankStatLbl}>Surah</Text>
-                        </View>
-                        <View style={styles.rankStatCol}>
-                          <Text style={styles.rankStatVal}>{item.totalAyat}</Text>
-                          <Text style={styles.rankStatLbl}>Ayat/Baris</Text>
-                        </View>
-                        <View style={styles.rankStatCol}>
-                          <Text style={styles.rankStatVal}>{item.totalSetoran}</Text>
-                          <Text style={styles.rankStatLbl}>Setoran</Text>
-                        </View>
-                      </View>
-                    </View>
-
-                    {/* Action Buttons Row */}
-                    <View style={styles.rankActionRow}>
-                      <TouchableOpacity
-                        onPress={() => {
-                          setPrintReportStudent(s);
-                          setPrintReportVisible(true);
-                        }}
-                        style={[styles.rankActionBtnOutline, { borderColor: rTheme.border }]}
-                        activeOpacity={0.8}
-                      >
-                        <MaterialCommunityIcons name="printer" size={15} color={rTheme.nameColor} />
-                        <Text style={[styles.rankActionBtnOutlineText, { color: rTheme.nameColor }]}>
-                          Rapor
-                        </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => {
-                          setSelectedStudentId(String(s.id));
-                          setActiveTab('input');
-                        }}
-                        style={styles.rankActionBtnFill}
-                        activeOpacity={0.8}
-                      >
-                        <MaterialCommunityIcons name="plus-circle" size={15} color="#FFFFFF" />
-                        <Text style={styles.rankActionBtnFillText}>Setor</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                );
-              })
-            )}
-          </View>
-        ) : (
-          /* TAB 4: LAPORAN & REKAP TAHFIZH SANTRI */
-          <View style={styles.reportContainer}>
-            {/* Executive KPI Summary Header Card */}
-            <LinearGradient
-              colors={['#064E3B', '#047857', '#059669']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.reportSummaryCard}
-            >
-              <View style={styles.reportSummaryHeader}>
-                <View style={styles.reportIconBox}>
-                  <MaterialCommunityIcons name="chart-box-outline" size={22} color="#D1FAE5" />
-                </View>
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.reportSummaryTitle}>Rekapitulasi Halaqah Tahfizh</Text>
-                  <Text style={styles.reportSummarySubtitle}>
-                    Tahun Ajaran {academicInfo} · Target {effectiveSummary.target_lines ? `${effectiveSummary.target_lines} Baris / Santri` : 'Kurikulum Halaqah'}
-                  </Text>
-                </View>
-                {reportLoading && <ActivityIndicator size="small" color="#A7F3D0" />}
-              </View>
-
-              {/* 4 KPI Grid */}
-              <View style={styles.kpiGrid}>
-                <View style={styles.kpiItem}>
-                  <Text style={styles.kpiNumber}>{effectiveSummary.total_logs}</Text>
-                  <Text style={styles.kpiLabel}>Total Setoran</Text>
-                </View>
-                <View style={styles.kpiItem}>
-                  <Text style={styles.kpiNumber}>{effectiveSummary.total_hafalan_baris}</Text>
-                  <Text style={styles.kpiLabel}>Baris Mushaf</Text>
-                </View>
-                <View style={styles.kpiItem}>
-                  <Text style={styles.kpiNumber}>{effectiveSummary.total_murajaah_lembar}</Text>
-                  <Text style={styles.kpiLabel}>Lbr Murajaah</Text>
-                </View>
-                <View style={styles.kpiItem}>
-                  <Text style={styles.kpiNumber}>{effectiveSummary.total_siswa}</Text>
-                  <Text style={styles.kpiLabel}>Santri Aktif</Text>
-                </View>
-              </View>
-
-              {/* Breakdown Row */}
-              <View style={styles.breakdownRow}>
-                <View style={styles.breakdownBadge}>
-                  <View style={[styles.breakdownDot, { backgroundColor: '#34D399' }]} />
-                  <Text style={styles.breakdownText}>Ziyadah: {effectiveSummary.total_ziyadah}</Text>
-                </View>
-                <View style={styles.breakdownBadge}>
-                  <View style={[styles.breakdownDot, { backgroundColor: '#60A5FA' }]} />
-                  <Text style={styles.breakdownText}>Murajaah: {effectiveSummary.total_murajaah}</Text>
-                </View>
-                <View style={styles.breakdownBadge}>
-                  <View style={[styles.breakdownDot, { backgroundColor: '#FBBF24' }]} />
-                  <Text style={styles.breakdownText}>Tasmi': {effectiveSummary.total_tasmi}</Text>
-                </View>
-                <View style={styles.breakdownBadge}>
-                  <View style={[styles.breakdownDot, { backgroundColor: '#F87171' }]} />
-                  <Text style={styles.breakdownText}>Ujian: {effectiveSummary.total_ujian}</Text>
-                </View>
-              </View>
-            </LinearGradient>
-
-            {/* Student Search & List Header */}
-            <View style={styles.reportListHeader}>
-              <View style={styles.reportSearchBox}>
-                <MaterialCommunityIcons name="magnify" size={18} color="#059669" />
-                <TextInput
-                  placeholder="Cari santri halaqah..."
-                  placeholderTextColor="#94A3B8"
-                  value={reportSearchQuery}
-                  onChangeText={setReportSearchQuery}
-                  style={styles.reportSearchInput}
-                />
-                {reportSearchQuery ? (
-                  <TouchableOpacity onPress={() => setReportSearchQuery('')}>
-                    <MaterialCommunityIcons name="close-circle" size={16} color="#94A3B8" />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            </View>
-
-            {/* Student Cards List */}
-            {studentReportList.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <MaterialCommunityIcons name="account-search-outline" size={44} color="#94A3B8" />
-                <Text style={styles.emptyTitle}>Santri Tidak Ditemukan</Text>
-                <Text style={styles.emptySub}>
-                  {reportSearchQuery
-                    ? `Tidak ada santri yang cocok dengan kata kunci "${reportSearchQuery}".`
-                    : 'Belum ada data santri pada rombel yang dipilih.'}
-                </Text>
-              </View>
-            ) : (
-              studentReportList.map((item, sIdx) => {
-                const s = item.student;
-                const sName = s.nama_lengkap || s.full_name || s.name || 'Santri';
-                const sNis = s.nis || s.nisn || '-';
-                const sClass = s.kelas?.nama_kelas || s.class?.name || 'Rombel';
-
-                const avatarThemes = [
-                  { bg: '#ECFDF5', text: '#059669', border: '#A7F3D0' },
-                  { bg: '#F0F9FF', text: '#0284C7', border: '#BAE6FD' },
-                  { bg: '#FFFBEB', text: '#D97706', border: '#FDE68A' },
-                  { bg: '#F5F3FF', text: '#7C3AED', border: '#DDD6FE' },
-                ];
-                const sTheme = avatarThemes[sIdx % avatarThemes.length];
-
-                return (
-                  <View key={s.id} style={styles.studentReportCard}>
-                    {/* Header: Avatar, Name, NIS, Class */}
-                    <View style={styles.studentCardHeader}>
-                      <View
-                        style={[
-                          styles.studentAvatar,
-                          {
-                            backgroundColor: sTheme.bg,
-                            borderWidth: 1,
-                            borderColor: sTheme.border,
-                          },
-                        ]}
-                      >
-                        <Text style={[styles.studentAvatarText, { color: sTheme.text }]}>
-                          {(sName || 'S').slice(0, 2).toUpperCase()}
-                        </Text>
-                      </View>
-                      <View style={{ flex: 1, marginLeft: 10 }}>
-                        <Text style={styles.studentName} numberOfLines={1}>{sName}</Text>
-                        <Text style={styles.studentMeta}>NIS: {sNis} · {sClass}</Text>
-                      </View>
-                      <View
-                        style={[
-                          styles.kelancaranBadge,
-                          item.kelancaranText === 'Sangat Lancar' || item.kelancaranText === 'Mumtaz'
-                            ? [styles.badgeMumtaz, { backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' }]
-                            : item.kelancaranText === 'Lancar' || item.kelancaranText === 'Jayyid Jiddan'
-                            ? [styles.badgeJayyid, { backgroundColor: '#F0F9FF', borderWidth: 1, borderColor: '#BAE6FD' }]
-                            : [styles.badgeMaqbul, { backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' }],
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.kelancaranBadgeText,
-                            item.kelancaranText === 'Sangat Lancar' || item.kelancaranText === 'Mumtaz'
-                              ? { color: '#047857' }
-                              : item.kelancaranText === 'Lancar' || item.kelancaranText === 'Jayyid Jiddan'
-                              ? { color: '#0284C7' }
-                              : { color: '#D97706' },
-                          ]}
-                        >
-                          {item.kelancaranText}
-                        </Text>
-                      </View>
-                    </View>
-
-                    {/* Hafalan Terakhir */}
-                    <View style={[styles.lastHafalanRow, { backgroundColor: '#F0FDF4', borderColor: '#DCFCE7' }]}>
-                      <MaterialCommunityIcons name="book-open-outline" size={16} color="#059669" />
-                      <View style={{ flex: 1, marginLeft: 6 }}>
-                        <Text style={styles.lastHafalanLabel}>Hafalan Terakhir:</Text>
-                        <Text style={[styles.lastHafalanValue, { color: '#065F46' }]}>{item.lastSurahDisplay}</Text>
-                      </View>
-                      <Text style={styles.lastHafalanDate}>{item.lastDateDisplay}</Text>
-                    </View>
-
-                    {/* Stats Mini Chips & Action */}
-                    <View style={styles.studentCardFooter}>
-                      <View style={styles.statChipsRow}>
-                        <View style={[styles.statChip, { backgroundColor: '#ECFDF5' }]}>
-                          <Text style={[styles.statChipVal, { color: '#047857' }]}>{item.setoranCount}</Text>
-                          <Text style={[styles.statChipLabel, { color: '#059669' }]}>Setoran</Text>
-                        </View>
-                        <View style={[styles.statChip, { backgroundColor: '#F0F9FF' }]}>
-                          <Text style={[styles.statChipVal, { color: '#0284C7' }]}>{item.totalBaris}</Text>
-                          <Text style={[styles.statChipLabel, { color: '#0284C7' }]}>Baris</Text>
-                        </View>
-                        <View style={[styles.statChip, { backgroundColor: '#FFFBEB' }]}>
-                          <Text style={[styles.statChipVal, { color: '#D97706' }]}>{item.totalLembar}</Text>
-                          <Text style={[styles.statChipLabel, { color: '#D97706' }]}>Lembar</Text>
-                        </View>
-                      </View>
-
-                      {/* Tombol Cetak Rapor Santri */}
-                      <TouchableOpacity
-                        onPress={() => {
-                          setPrintReportStudent(s);
-                          setPrintReportVisible(true);
-                        }}
-                        style={[styles.printCardBtn, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}
-                        activeOpacity={0.8}
-                      >
-                        <MaterialCommunityIcons name="printer" size={15} color="#059669" />
-                        <Text style={[styles.printCardBtnText, { color: '#047857' }]}>Cetak Rapor</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                );
-              })
-            )}
           </View>
         )}
+      </View>
+
+      {/* MODAL KONFIRMASI PRATINJAU SEBELUM SIMPAN SETORAN (SELARAS WEB) */}
+      <Modal
+        visible={confirmSaveVisible}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setConfirmSaveVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalContent, { paddingBottom: 20 }]}>
+            <View style={styles.modalHeader}>
+              <View>
+                <Text style={styles.modalTitle}>Konfirmasi Simpan Setoran</Text>
+                <Text style={styles.modalSubHeader}>Pastikan data hafalan santri sudah benar</Text>
+              </View>
+              <TouchableOpacity onPress={() => setConfirmSaveVisible(false)}>
+                <MaterialCommunityIcons name="close" size={22} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+            <View style={{ backgroundColor: '#F8FAFC', borderRadius: 14, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 8, marginBottom: 16 }}>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A' }}>
+                {selectedStudent?.nama_lengkap || selectedStudent?.full_name || 'Santri'}
+              </Text>
+              <Text style={{ fontSize: 13, color: '#334155' }}>
+                {setoranType} · Surah {selectedSurah?.nama_latin || surahNumber} (Ayat {ayatStart}–{ayatEnd})
+              </Text>
+              <Text style={{ fontSize: 12, color: '#475569' }}>
+                Juz {surahNumber > 0 ? getQuranJuz(surahNumber, ayatStart) : juz} · {Math.max(1, Number(barisCount) || calculatedLines || 1)} Baris Mushaf
+              </Text>
+              <Text style={{ fontSize: 12, color: '#475569' }}>
+                Kelancaran: {kelancaran} · Tajwid: {tajwid} · Makhraj: {makhraj}
+              </Text>
+              {murajaahRequired && (
+                <Text style={{ fontSize: 12, fontWeight: '700', color: '#B45309' }}>
+                  Wajib Diulang (Murajaah) bersama Orang Tua: Aktif
+                </Text>
+              )}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setConfirmSaveVisible(false)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 12,
+                  backgroundColor: '#F1F5F9',
+                  borderWidth: 1,
+                  borderColor: '#CBD5E1',
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#334155' }}>Periksa Kembali</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={submitting}
+                onPress={() => {
+                  setConfirmSaveVisible(false);
+                  void handleSubmit();
+                }}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 12,
+                  backgroundColor: '#059669',
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>Ya, Simpan</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
-      </ScrollView>
-    </View>
+      </Modal>
 
       {/* POPUP MODAL PILIH ROMBEL / KELAS */}
       <Modal
@@ -3821,9 +4133,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 9,
     borderRadius: 11,
-    gap: 6,
+    gap: 4,
   },
   tahfizhTabPillActive: {
     backgroundColor: '#059669',

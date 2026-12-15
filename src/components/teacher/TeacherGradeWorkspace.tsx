@@ -702,63 +702,63 @@ export default function TeacherGradeWorkspace({
             )}
           </View>
 
-          {/* 3 KPI Cards Row Terpadu */}
+          {/* 3 Kartu Ringkasan Solid Bersih (60-30-10) */}
           <View style={styles.kpiCardsRow}>
             {/* Card 1: Rata-Rata Kelas */}
-            <View style={[styles.kpiBox, { borderColor: '#A7F3D0' }]}>
-              <LinearGradient colors={['#FFFFFF', '#F0FDF4']} style={styles.kpiBoxGradient}>
+            <View style={[styles.kpiBox, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+              <View style={[styles.kpiBoxGradient, { backgroundColor: '#FFFFFF' }]}>
                 <View style={styles.kpiHeaderRow}>
-                  <View style={[styles.kpiIconSquare, { backgroundColor: '#047857' }]}>
+                  <View style={[styles.kpiIconSquare, { backgroundColor: '#059669' }]}>
                     <MaterialCommunityIcons name="chart-line" size={14} color="#FFFFFF" />
                   </View>
-                  <Text style={[styles.kpiVal, { color: '#047857' }]}>{stats.avg}</Text>
+                  <Text style={[styles.kpiVal, { color: '#0F172A' }]}>{stats.avg}</Text>
                 </View>
-                <Text style={[styles.kpiLbl, { color: '#047857' }]} numberOfLines={1}>Rata-Rata</Text>
+                <Text style={[styles.kpiLbl, { color: '#0F172A' }]} numberOfLines={1}>Rata-Rata</Text>
                 <Text style={styles.kpiSub} numberOfLines={1}>Nilai Kelas</Text>
-              </LinearGradient>
+              </View>
             </View>
 
             {/* Card 2: Tuntas KKM */}
-            <View style={[styles.kpiBox, { borderColor: '#BFDBFE' }]}>
-              <LinearGradient colors={['#FFFFFF', '#EFF6FF']} style={styles.kpiBoxGradient}>
+            <View style={[styles.kpiBox, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+              <View style={[styles.kpiBoxGradient, { backgroundColor: '#FFFFFF' }]}>
                 <View style={styles.kpiHeaderRow}>
-                  <View style={[styles.kpiIconSquare, { backgroundColor: '#2563EB' }]}>
+                  <View style={[styles.kpiIconSquare, { backgroundColor: '#059669' }]}>
                     <MaterialCommunityIcons name="check-decagram" size={14} color="#FFFFFF" />
                   </View>
-                  <Text style={[styles.kpiVal, { color: '#2563EB' }]}>
+                  <Text style={[styles.kpiVal, { color: '#0F172A' }]}>
                     {activeKKM !== null ? stats.passed : '-'}
                     {activeKKM !== null && (
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#60A5FA' }}>/{stats.total}</Text>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#64748B' }}>/{stats.total}</Text>
                     )}
                   </Text>
                 </View>
-                <Text style={[styles.kpiLbl, { color: '#2563EB' }]} numberOfLines={1}>
+                <Text style={[styles.kpiLbl, { color: '#0F172A' }]} numberOfLines={1}>
                   {activeKKM !== null ? `Tuntas (${activeKKM})` : 'KKM: -'}
                 </Text>
                 <Text style={styles.kpiSub} numberOfLines={1}>
                   {activeKKM !== null ? `${stats.passPercentage}% Tuntas` : 'Belum Ada KKM'}
                 </Text>
-              </LinearGradient>
+              </View>
             </View>
 
             {/* Card 3: Total Santri / Tertinggi */}
-            <View style={[styles.kpiBox, { borderColor: '#FDE68A' }]}>
-              <LinearGradient colors={['#FFFFFF', '#FFFBEB']} style={styles.kpiBoxGradient}>
+            <View style={[styles.kpiBox, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+              <View style={[styles.kpiBoxGradient, { backgroundColor: '#FFFFFF' }]}>
                 <View style={styles.kpiHeaderRow}>
-                  <View style={[styles.kpiIconSquare, { backgroundColor: '#D97706' }]}>
+                  <View style={[styles.kpiIconSquare, { backgroundColor: '#059669' }]}>
                     <MaterialCommunityIcons name="trophy-outline" size={14} color="#FFFFFF" />
                   </View>
-                  <Text style={[styles.kpiVal, { color: '#D97706' }]}>
+                  <Text style={[styles.kpiVal, { color: '#0F172A' }]}>
                     {stats.highest !== '-' ? stats.highest : stats.total}
                   </Text>
                 </View>
-                <Text style={[styles.kpiLbl, { color: '#D97706' }]} numberOfLines={1}>
+                <Text style={[styles.kpiLbl, { color: '#0F172A' }]} numberOfLines={1}>
                   {stats.highest !== '-' ? 'Tertinggi' : 'Total Santri'}
                 </Text>
                 <Text style={styles.kpiSub} numberOfLines={1}>
                   {stats.highestStudent !== '-' ? stats.highestStudent : 'Rombel Aktif'}
                 </Text>
-              </LinearGradient>
+              </View>
             </View>
           </View>
         </View>

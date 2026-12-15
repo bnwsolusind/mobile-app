@@ -1257,10 +1257,10 @@ export default function TeacherChatWorkspace({ navigation, route }: any) {
               <View style={styles.pulseDot} />
               <Text style={styles.headerBadgeText} numberOfLines={1} ellipsizeMode="tail">
                 {isPrincipal
-                  ? 'KEPALA SEKOLAH • KOMUNIKASI TENDIK'
+                  ? 'Kepala Sekolah • Komunikasi'
                   : isTu
-                  ? 'TATA USAHA • LAYANAN ADMINISTRASI'
-                  : 'GURU PENGAMPU • RUANG KONSULTASI'}
+                  ? 'Tata Usaha • Administrasi'
+                  : 'Guru • Ruang Komunikasi'}
               </Text>
             </View>
             <Text style={styles.headerMainTitle} numberOfLines={1}>
@@ -1478,7 +1478,7 @@ export default function TeacherChatWorkspace({ navigation, route }: any) {
               colors={['#059669']}
             />
           }
-          contentContainerStyle={[styles.convListContent, { paddingBottom: bottomInset + 80 }]}
+          contentContainerStyle={[styles.convListContent, { paddingBottom: Math.max(bottomInset + 120, 130) }]}
           renderItem={({ item }) => {
             const hasUnread = (item.unread_count || 0) > 0;
             return (
@@ -1523,9 +1523,9 @@ export default function TeacherChatWorkspace({ navigation, route }: any) {
                       </View>
                     )}
                     {item.unit_name && item.unit_name !== '-' && (
-                      <View style={styles.miniUnitPill}>
-                        <MaterialCommunityIcons name="office-building" size={10} color="#0284C7" style={{ marginRight: 3 }} />
-                        <Text numberOfLines={1} style={styles.miniUnitText}>
+                      <View style={[styles.miniUnitPill, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }]}>
+                        <MaterialCommunityIcons name="office-building" size={10} color="#475569" style={{ marginRight: 3 }} />
+                        <Text numberOfLines={1} style={[styles.miniUnitText, { color: '#475569' }]}>
                           {item.unit_name}
                         </Text>
                       </View>

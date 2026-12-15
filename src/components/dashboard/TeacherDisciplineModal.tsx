@@ -79,11 +79,13 @@ export default function TeacherDisciplineModal({
   const [loadingCategories, setLoadingCategories] = useState<boolean>(false);
 
   // Form States
+  const [recordType, setRecordType] = useState<'violation' | 'achievement'>('violation');
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
   const [points, setPoints] = useState<string>('-10');
   const [status, setStatus] = useState<string>('tercatat');
   const [description, setDescription] = useState<string>('');
+  const [incidentLocation, setIncidentLocation] = useState<string>('');
   const [followUp, setFollowUp] = useState<string>('');
   const [transactionDate, setTransactionDate] = useState<string>(
     new Date().toISOString().slice(0, 10)
@@ -122,17 +124,17 @@ export default function TeacherDisciplineModal({
     }
   }, [initialStudentId, selectedStudentId]);
 
-  // Fetch 122 Pasal Tata Tertib Resmi TU
+  // Fetch Semua Kategori Tata Tertib Resmi (Pelanggaran + Prestasi / Kebaikan)
   const fetchCategories = useCallback(async () => {
     try {
       setLoadingCategories(true);
-      const res = await mobileApiService.getDisciplineCategories({ type: 'violation' });
+      const res = await mobileApiService.getDisciplineCategories();
       const list = unwrapCollection<CategoryItem>(res);
       if (Array.isArray(list) && list.length > 0) {
         setCategories(list);
       }
     } catch (e) {
-      console.warn('Gagal memuat kategori tata tertib TU:', e);
+      console.warn('Gagal memuat kategori tata tertib:', e);
     } finally {
       setLoadingCategories(false);
     }
@@ -186,25 +188,30 @@ export default function TeacherDisciplineModal({
   }, [students, studentSearch]);
 
   const filteredCategories = useMemo(() => {
-    if (!categorySearch.trim()) return categories;
+    const byType = categories.filter((c) => {
+      const t = String(c.type || 'violation').toLowerCase();
+      return t === recordType;
+    });
+    if (!categorySearch.trim()) return byType;
     const q = categorySearch.toLowerCase();
-    return categories.filter(
+    return byType.filter(
       (c) =>
         (c.name && c.name.toLowerCase().includes(q)) ||
         (c.code && c.code.toLowerCase().includes(q)) ||
         (c.cluster && c.cluster.toLowerCase().includes(q)) ||
         (c.direct_consequence && c.direct_consequence.toLowerCase().includes(q))
     );
-  }, [categories, categorySearch]);
+  }, [categories, categorySearch, recordType]);
 
   const handleSelectCategory = (cat: CategoryItem | null) => {
     if (cat) {
       setSelectedCategoryId(String(cat.id));
+      const isPositive = String(cat.type || recordType).toLowerCase() === 'achievement';
       const w = Number(cat.point_weight || 10);
-      setPoints(String(-Math.abs(w)));
-      const baseDesc = `[${cat.code || 'Pasal'}] ${cat.name || ''}.${cat.direct_consequence ? ` Konsekuensi: ${cat.direct_consequence}` : ''}`;
+      setPoints(String(isPositive ? Math.abs(w) : -Math.abs(w)));
+      const baseDesc = `[${cat.code || (isPositive ? 'Prestasi' : 'Pasal')}] ${cat.name || ''}.${cat.direct_consequence ? ` Konsekuensi: ${cat.direct_consequence}` : ''}`;
       setDescription((prev) => (prev ? prev : baseDesc.trim()));
-      if (cat.level === 'berat') {
+      if (!isPositive && cat.level === 'berat') {
         setStatus('dirujuk_bk');
         setFollowUp('Rujukan penanganan ke Guru BK dan Wali Kelas.');
       }
@@ -238,12 +245,14 @@ export default function TeacherDisciplineModal({
 
     try {
       setSubmitting(true);
-      const finalPoints = -Math.abs(numPoints);
+      const isPositive = recordType === 'achievement';
+      const finalPoints = isPositive ? Math.abs(numPoints) : -Math.abs(numPoints);
       const payload = {
         student_id: String(selectedStudent.id),
         category_id: String(selectedCategoryId),
         points: finalPoints,
         transaction_date: transactionDate,
+        incident_location: incidentLocation.trim() || undefined,
         description: description.trim(),
         status,
         follow_up: followUp.trim() || undefined,
@@ -251,13 +260,16 @@ export default function TeacherDisciplineModal({
 
       await mobileApiService.storeDisciplineViolation(payload);
       const sName = selectedStudent.full_name || selectedStudent.nama_lengkap || selectedStudent.name || 'Siswa';
-      onSuccess?.(`Pencatatan pelanggaran (${finalPoints} Poin) untuk ${sName} berhasil disimpan.`);
+      onSuccess?.(
+        `Pencatatan ${isPositive ? 'prestasi / kebaikan' : 'pelanggaran'} (${finalPoints > 0 ? `+${finalPoints}` : finalPoints} Poin) untuk ${sName} berhasil disimpan.`
+      );
 
       // Reset form
       setSelectedCategoryId('');
       setDescription('');
+      setIncidentLocation('');
       setFollowUp('');
-      setPoints('-10');
+      setPoints(isPositive ? '10' : '-10');
       setStatus('tercatat');
       fetchHistory();
       setActiveTab('history');
@@ -295,7 +307,7 @@ export default function TeacherDisciplineModal({
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={styles.headerTitle}>Tata Tertib & Poin</Text>
-            <Text style={styles.headerSubtitle}>Pencatatan pelanggaran sesuai 122 Buku Saku TU</Text>
+            <Text style={styles.headerSubtitle}>Pencatatan pelanggaran &amp; prestasi/kebaikan santri</Text>
           </View>
           <TouchableOpacity activeOpacity={0.7} onPress={onClose} style={styles.closeBtn}>
             <MaterialCommunityIcons name="close" size={20} color="#475569" />
@@ -315,7 +327,7 @@ export default function TeacherDisciplineModal({
               color={activeTab === 'input' ? '#B45309' : '#64748B'}
             />
             <Text style={[styles.tabText, activeTab === 'input' && styles.tabTextActive]}>
-              Catat Pelanggaran
+              Catat Poin
             </Text>
           </TouchableOpacity>
 
@@ -342,6 +354,68 @@ export default function TeacherDisciplineModal({
             contentContainerStyle={styles.scrollInner}
             showsVerticalScrollIndicator={false}
           >
+            {/* 0. Jenis Poin: Pelanggaran (-) vs Prestasi / Kebaikan (+) */}
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  setRecordType('violation');
+                  setSelectedCategoryId('');
+                  setPoints('-10');
+                }}
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  paddingVertical: 10,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  backgroundColor: recordType === 'violation' ? '#DC2626' : '#F8FAFC',
+                  borderColor: recordType === 'violation' ? '#DC2626' : '#E2E8F0',
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="alert-circle-outline"
+                  size={16}
+                  color={recordType === 'violation' ? '#FFFFFF' : '#64748B'}
+                />
+                <Text style={{ fontSize: 12, fontWeight: '800', color: recordType === 'violation' ? '#FFFFFF' : '#334155' }}>
+                  Pelanggaran (-)
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  setRecordType('achievement');
+                  setSelectedCategoryId('');
+                  setPoints('10');
+                }}
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  paddingVertical: 10,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  backgroundColor: recordType === 'achievement' ? '#059669' : '#F8FAFC',
+                  borderColor: recordType === 'achievement' ? '#059669' : '#E2E8F0',
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="trophy-outline"
+                  size={16}
+                  color={recordType === 'achievement' ? '#FFFFFF' : '#64748B'}
+                />
+                <Text style={{ fontSize: 12, fontWeight: '800', color: recordType === 'achievement' ? '#FFFFFF' : '#334155' }}>
+                  Prestasi / Positif (+)
+                </Text>
+              </TouchableOpacity>
+            </View>
+
             {/* 1. Pemilihan Siswa / Santri */}
             <View style={styles.formGroup}>
               <View style={styles.labelRow}>
@@ -397,10 +471,12 @@ export default function TeacherDisciplineModal({
                     numberOfLines={1}
                   >
                     {selectedCategory
-                      ? `[${selectedCategory.code || 'Pasal'}] ${selectedCategory.name} (-${selectedCategory.point_weight} Poin)`
+                      ? `[${selectedCategory.code || (recordType === 'achievement' ? 'Prestasi' : 'Pasal')}] ${selectedCategory.name} (${recordType === 'achievement' ? '+' : '-'}${selectedCategory.point_weight} Poin)`
                       : loadingCategories
-                      ? 'Memuat 122 pasal tata tertib...'
-                      : 'Cari & Pilih Pasal Regulasi TU...'}
+                      ? 'Memuat daftar kategori...'
+                      : recordType === 'achievement'
+                      ? 'Cari & Pilih Kategori Prestasi / Kebaikan...'
+                      : 'Cari & Pilih Pasal Tata Tertib...'}
                   </Text>
                 </View>
                 <MaterialCommunityIcons name="chevron-down" size={20} color="#94A3B8" />
@@ -410,20 +486,29 @@ export default function TeacherDisciplineModal({
             {/* 3. Bobot Poin & Status Kasus Grid */}
             <View style={styles.twoColRow}>
               <View style={[styles.formGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.label}>Bobot Poin Minus</Text>
+                <Text style={styles.label}>
+                  {recordType === 'achievement' ? 'Bobot Poin Positif (+)' : 'Bobot Poin Negatif (-)'}
+                </Text>
                 <TextInput
-                  style={[styles.textInput, { color: '#BE123C', fontWeight: '900', fontSize: 14 }]}
+                  style={[
+                    styles.textInput,
+                    { color: recordType === 'achievement' ? '#059669' : '#BE123C', fontWeight: '900', fontSize: 14 },
+                  ]}
                   value={points}
                   onChangeText={(val) => {
                     if (val === '' || val === '-') {
                       setPoints(val);
                     } else {
                       const num = parseInt(val.replace(/[^-0-9]/g, ''), 10);
-                      setPoints(isNaN(num) ? '-10' : String(-Math.abs(num)));
+                      if (isNaN(num)) {
+                        setPoints(recordType === 'achievement' ? '10' : '-10');
+                      } else {
+                        setPoints(String(recordType === 'achievement' ? Math.abs(num) : -Math.abs(num)));
+                      }
                     }
                   }}
                   keyboardType="numeric"
-                  placeholder="-10"
+                  placeholder={recordType === 'achievement' ? '10' : '-10'}
                   placeholderTextColor="#94A3B8"
                 />
               </View>
@@ -471,9 +556,23 @@ export default function TeacherDisciplineModal({
               />
             </View>
 
+            {/* 4b. Lokasi Kejadian (Selaras Web) */}
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Lokasi Kejadian (Opsional)</Text>
+              <TextInput
+                style={styles.textInput}
+                value={incidentLocation}
+                onChangeText={setIncidentLocation}
+                placeholder="Contoh: Ruang Kelas, Masjid, Asrama, Lapangan..."
+                placeholderTextColor="#94A3B8"
+              />
+            </View>
+
             {/* 5. Kronologi / Catatan Kejadian */}
             <View style={styles.formGroup}>
-              <Text style={styles.label}>Kronologi Kejadian / Keterangan Pelanggaran *</Text>
+              <Text style={styles.label}>
+                {recordType === 'achievement' ? 'Keterangan Prestasi / Kebaikan *' : 'Kronologi Kejadian / Keterangan Pelanggaran *'}
+              </Text>
               <TextInput
                 style={[styles.textInput, styles.textArea]}
                 value={description}
@@ -716,7 +815,7 @@ export default function TeacherDisciplineModal({
                 <MaterialCommunityIcons name="magnify" size={20} color="#94A3B8" />
                 <TextInput
                   style={styles.searchBarInput}
-                  placeholder="Cari kode pasal, nama pelanggaran..."
+                  placeholder={recordType === 'achievement' ? 'Cari kategori prestasi / kebaikan...' : 'Cari kode pasal, nama pelanggaran...'}
                   placeholderTextColor="#94A3B8"
                   value={categorySearch}
                   onChangeText={setCategorySearch}
@@ -738,11 +837,11 @@ export default function TeacherDisciplineModal({
                         onPress={() => handleSelectCategory(cat)}
                         style={[styles.pickerItem, isSelected && styles.pickerItemActive]}
                       >
-                        <View style={[styles.pickerItemIconWrap, { backgroundColor: '#FEF3C7' }]}>
+                        <View style={[styles.pickerItemIconWrap, { backgroundColor: recordType === 'achievement' ? '#ECFDF5' : '#FEF3C7' }]}>
                           <MaterialCommunityIcons
-                            name="alert-circle-outline"
+                            name={recordType === 'achievement' ? 'trophy-outline' : 'alert-circle-outline'}
                             size={18}
-                            color="#D97706"
+                            color={recordType === 'achievement' ? '#059669' : '#D97706'}
                           />
                         </View>
                         <View style={{ flex: 1, marginLeft: 10 }}>

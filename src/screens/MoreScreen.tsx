@@ -27,10 +27,13 @@ import {
   isParentRole,
   isStudentRole,
   isSuperAdminRole,
+  isAdminUnitRole,
   isFoundationRole,
   isPrincipalRole,
   isDivisiRole,
   isTuRole,
+  isMusyrifRole,
+  canAccessModuleByPermission,
 } from '../utils/roles';
 import { canAccessScreen, canAccessBilling } from '../utils/accessControl';
 
@@ -67,52 +70,52 @@ const CATEGORY_CONFIGS: Record<string, CategoryConfig> = {
   kbm: {
     key: 'kbm',
     title: 'Pembelajaran & KBM',
-    subtitle: 'Modul ajar, jadwal kelas, tugas LMS, dan input nilai santri',
+    subtitle: 'Bahan ajar, jadwal kelas, tugas, dan input nilai santri',
     icon: 'school-outline',
     primaryColor: '#059669',
-    accentBg: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    accentBg: '#F8FAFC',
+    borderColor: '#E2E8F0',
     gradientColors: ['#059669', '#10B981'],
   },
   ujian: {
     key: 'ujian',
-    title: 'Asesmen & Ujian CBT',
+    title: 'Ujian & Bank Soal',
     subtitle: 'Pelaksanaan ujian online, penyusunan bank soal, dan kisi-kisi',
     icon: 'laptop',
-    primaryColor: '#2563EB',
-    accentBg: '#EFF6FF',
-    borderColor: '#BFDBFE',
-    gradientColors: ['#2563EB', '#3B82F6'],
+    primaryColor: '#059669',
+    accentBg: '#F8FAFC',
+    borderColor: '#E2E8F0',
+    gradientColors: ['#059669', '#10B981'],
   },
   keagamaan: {
     key: 'keagamaan',
     title: 'Keagamaan & Absensi',
     subtitle: 'Presensi KBM, setoran tahfizh, mutaba’ah ibadah, Al-Qur’an & doa',
     icon: 'book-open-page-variant',
-    primaryColor: '#D97706',
-    accentBg: '#FFFBEB',
-    borderColor: '#FDE68A',
-    gradientColors: ['#D97706', '#F59E0B'],
+    primaryColor: '#059669',
+    accentBg: '#F8FAFC',
+    borderColor: '#E2E8F0',
+    gradientColors: ['#059669', '#10B981'],
   },
   info: {
     key: 'info',
     title: 'Komunikasi & Warta',
     subtitle: 'Buku penghubung wali murid, kalender tahun ajaran, dan warta sekolah',
     icon: 'bullhorn-outline',
-    primaryColor: '#E11D48',
-    accentBg: '#FFF1F2',
-    borderColor: '#FECDD3',
-    gradientColors: ['#E11D48', '#F43F5E'],
+    primaryColor: '#059669',
+    accentBg: '#F8FAFC',
+    borderColor: '#E2E8F0',
+    gradientColors: ['#059669', '#10B981'],
   },
   akun: {
     key: 'akun',
-    title: 'Akun & Administrasi',
-    subtitle: 'Profil pendidik, ubah data, ganti password, sesi dan data master',
+    title: 'Akun & Pengaturan',
+    subtitle: 'Profil pendidik, ubah data, ganti kata sandi, dan pengelolaan sesi',
     icon: 'shield-account-outline',
-    primaryColor: '#7C3AED',
-    accentBg: '#FAF5FF',
-    borderColor: '#DDD6FE',
-    gradientColors: ['#7C3AED', '#8B5CF6'],
+    primaryColor: '#059669',
+    accentBg: '#F8FAFC',
+    borderColor: '#E2E8F0',
+    gradientColors: ['#059669', '#10B981'],
   },
 };
 
@@ -122,6 +125,7 @@ export default function MoreScreen({ navigation }: any) {
 
   const user = useAuthStore((s) => s.user);
   const roles = useAuthStore((s) => s.roles);
+  const permissions = useAuthStore((s) => s.permissions);
   const mobileConfig = useMobileConfigStore((s) => s.config);
   const clearSession = useAuthStore((s) => s.clearSession);
 
@@ -179,10 +183,14 @@ export default function MoreScreen({ navigation }: any) {
   const isParent = isParentRole(roles);
   const isStudent = isStudentRole(roles);
   const isSuperAdmin = isSuperAdminRole(roles);
+  const isAdminUnit = isAdminUnitRole(roles);
   const isPrincipal = isPrincipalRole(roles);
   const isDivisi = isDivisiRole(roles);
-  const isLeader = isFoundationRole(roles) || isPrincipal || isSuperAdmin || isDivisi;
+  const isFoundation = isFoundationRole(roles);
+  const isPureFoundation = isFoundation && !isSuperAdmin && !isAdminUnit && !isPrincipal && !isDivisi && !isTeacher;
+  const isLeader = isFoundation || isPrincipal || isSuperAdmin || isAdminUnit || isDivisi;
   const isTu = isTuRole(roles);
+  const isMusyrif = isMusyrifRole(roles);
 
   const canData = canAccessScreen('data', user, mobileConfig).allowed;
   const canTeacher = canAccessScreen('teacher', user, mobileConfig).allowed;
@@ -191,12 +199,20 @@ export default function MoreScreen({ navigation }: any) {
   const canStudent = canAccessScreen('student', user, mobileConfig).allowed;
   const canBilling = canAccessBilling(user, mobileConfig);
 
+  // Permission-driven gating selaras Master Hak Akses Web (Guru & Musyrif)
+  const allowLmsByPerm = canAccessModuleByPermission('lms', roles, permissions, canTeacher || isTeacher || isLeader || isTu);
+  const allowCbtByPerm = canAccessModuleByPermission('cbt', roles, permissions, canTeacher || isTeacher || isTu || isPrincipal || isDivisi);
+  const allowTahfizhByPerm = canAccessModuleByPermission('tahfizh', roles, permissions, isTeacher || isMusyrif || isLeader || isParent || isStudent || canTeacher);
+  const allowMutabaahByPerm = canAccessModuleByPermission('mutabaah', roles, permissions, true);
+  const allowDataMasterByPerm = canAccessModuleByPermission('data', roles, permissions, (canData && !isTeacher && !isMusyrif) || isLeader || isTu);
+  const allowBillingByPerm = canAccessModuleByPermission('billing', roles, permissions, (canBilling && !isTeacher && !isMusyrif) || (canParent && isParent && !isTeacher && !isMusyrif));
+
   // Master definition of all mobile system services
   const allServices: ServiceItem[] = useMemo(() => {
     const list: ServiceItem[] = [];
 
-    // --- KBM & PEMBELAJARAN (Akses Guru, Pimpinan, dan TU) ---
-    if (canTeacher || isTeacher || isLeader || isTu) {
+    // --- KBM & PEMBELAJARAN (Akses mengikuti permissions LMS/KBM Web, hindari bocor ke Musyrif murni & Yayasan murni) ---
+    if ((canTeacher || isTeacher || isLeader || isTu) && allowLmsByPerm && !isPureFoundation) {
       if ((canTeacher || isTeacher) && !isPrincipal) {
         list.push({
           id: 'guru_workspace',
@@ -215,7 +231,7 @@ export default function MoreScreen({ navigation }: any) {
         list.push({
           id: 'presensi_kbm',
           label: 'Presensi KBM & Kelas',
-          desc: 'Presensi tatap muka jadwal KBM, checklist siswa, dan scanner kelas',
+          desc: 'Presensi tatap muka jadwal KBM, daftar hadir siswa, dan pindai QR kelas',
           tag: 'Presensi KBM',
           icon: 'calendar-check-outline',
           color: '#059669',
@@ -239,9 +255,9 @@ export default function MoreScreen({ navigation }: any) {
       });
       list.push({
         id: 'bahan_ajar',
-        label: (isPrincipal || isDivisi) ? 'Supervisi Bahan & Modul Ajar' : 'Bahan & Modul Ajar',
-        desc: (isPrincipal || isDivisi) ? 'Tinjau, evaluasi, dan validasi modul ajar guru' : 'Modul ajar, silabus, dan bahan referensi kurikulum',
-        tag: (isPrincipal || isDivisi) ? 'Supervisi' : 'Modul',
+        label: (isPrincipal || isDivisi) ? 'Supervisi Bahan Ajar' : 'Bahan Ajar',
+        desc: (isPrincipal || isDivisi) ? 'Tinjau, evaluasi, dan validasi bahan ajar guru' : 'Materi belajar, silabus, dan bahan referensi kurikulum',
+        tag: (isPrincipal || isDivisi) ? 'Supervisi' : 'Materi',
         icon: 'book-multiple',
         color: '#0D9488',
         bg: '#E6FFFA',
@@ -251,7 +267,7 @@ export default function MoreScreen({ navigation }: any) {
       });
       list.push({
         id: 'tugas_lms',
-        label: (isPrincipal || isDivisi) ? 'Monitoring Tugas Siswa' : 'Tugas & LMS',
+        label: (isPrincipal || isDivisi) ? 'Monitoring Tugas Siswa' : 'Tugas & PR',
         desc: (isPrincipal || isDivisi) ? 'Pantau distribusi dan pengumpulan tugas belajar santri' : 'Distribusi tugas, pemantauan pengumpulan, dan penilaian PR',
         tag: (isPrincipal || isDivisi) ? 'Monitoring' : 'Tugas',
         icon: 'clipboard-text',
@@ -264,30 +280,7 @@ export default function MoreScreen({ navigation }: any) {
       list.push({
         id: 'forum_diskusi',
         label: 'Forum Diskusi Kelas',
-        desc: 'Ruang tanya jawab materi, tugas, dan diskusi kelas LMS',
-        tag: 'Diskusi',
-        icon: 'forum-outline',
-        color: '#0D9488',
-        bg: '#ECFDF5',
-        route: 'ForumDiskusi',
-        category: 'kbm',
-        allowedRoles: ['teacher', 'student', 'tu', 'admin', 'principal', 'divisi'],
-      });
-      list.push({
-        id: 'cp_tp_management',
-        label: 'Capaian & Tujuan (CP/TP)',
-        desc: 'Kelola Capaian Pembelajaran (CP) dan Tujuan Pembelajaran (TP)',
-        tag: 'Kurikulum',
-        icon: 'target',
-        color: '#059669',
-        bg: '#ECFDF5',
-        route: 'CpTpManagement',
-        category: 'kbm',
-      });
-      list.push({
-        id: 'forum_diskusi',
-        label: 'Forum Diskusi Kelas',
-        desc: 'Ruang tanya jawab materi, tugas, dan diskusi kelas LMS',
+        desc: 'Ruang tanya jawab materi, tugas, dan diskusi kelas',
         tag: 'Diskusi',
         icon: 'forum-outline',
         color: '#0D9488',
@@ -311,7 +304,7 @@ export default function MoreScreen({ navigation }: any) {
         list.push({
           id: 'input_nilai',
           label: 'Input Nilai Siswa',
-          desc: 'Entri nilai harian, PTS, PAS, dan rekap capaian rapor',
+          desc: 'Input nilai harian, PTS, PAS, dan rekap capaian rapor',
           tag: 'Penilaian',
           icon: 'chart-box',
           color: '#10B981',
@@ -365,13 +358,13 @@ export default function MoreScreen({ navigation }: any) {
       });
     }
 
-    // --- UJIAN & ASESMEN (Akses Guru, Tim Kurikulum, Kepala Sekolah & Divisi Pendidikan) ---
-    if (canTeacher || isTeacher || isTu || isPrincipal || isDivisi) {
+    // --- UJIAN & ASESMEN (Mengikuti permissions CBT/Ujian Web) ---
+    if ((canTeacher || isTeacher || isTu || isPrincipal || isDivisi) && allowCbtByPerm) {
       list.push({
         id: 'ujian_cbt',
-        label: 'Ujian CBT Online',
-        desc: 'Pelaksanaan ujian online berbasis komputer & timer otomatis',
-        tag: 'CBT Online',
+        label: 'Ujian Online',
+        desc: 'Pelaksanaan ujian online & timer otomatis',
+        tag: 'Ujian',
         icon: 'laptop',
         color: '#2563EB',
         bg: '#EFF6FF',
@@ -406,7 +399,7 @@ export default function MoreScreen({ navigation }: any) {
     }
 
     // --- KEAGAMAAN & ABSENSI ---
-    if (canAttendance || isTeacher || isLeader || isStudent || isParent) {
+    if ((canAttendance && !isTeacher) || isLeader || isStudent || isParent) {
       list.push({
         id: 'absensi_kbm',
         label: 'Presensi & Kehadiran',
@@ -421,21 +414,23 @@ export default function MoreScreen({ navigation }: any) {
       });
     }
 
-    // Mutaba'ah Yaumiyyah
-    list.push({
-      id: 'mutabaah_ibadah',
-      label: 'Mutaba’ah Yaumiyyah',
-      desc: 'Pemantauan ibadah harian santri, sholat, dan amalan yaumiyyah',
-      tag: 'Ibadah',
-      icon: 'checkbox-marked-circle-outline',
-      color: '#059669',
-      bg: '#DCFCE7',
-      route: 'Mutabaah',
-      category: 'keagamaan',
-    });
+    // Mutaba'ah Yaumiyyah (Guru, Musyrif, Pimpinan, Orang Tua, Siswa sesuai permissions)
+    if (allowMutabaahByPerm || isParent || isStudent || isMusyrif) {
+      list.push({
+        id: 'mutabaah_ibadah',
+        label: 'Mutaba’ah Yaumiyyah',
+        desc: 'Pemantauan ibadah harian santri, sholat, dan amalan yaumiyyah',
+        tag: 'Ibadah',
+        icon: 'checkbox-marked-circle-outline',
+        color: '#059669',
+        bg: '#DCFCE7',
+        route: 'Mutabaah',
+        category: 'keagamaan',
+      });
+    }
 
-    // Tahfizh Al-Qur'an (Khusus Guru Pengampu, Musyrif, Pimpinan, Wali Santri, dan Santri)
-    if (isTeacher || isLeader || isParent || isStudent || canTeacher) {
+    // Tahfizh Al-Qur'an (Mengikuti permissions Tahfizh/Musyrif Web + Wali/Santri)
+    if (allowTahfizhByPerm || isMusyrif || isParent || isStudent) {
       list.push({
         id: 'tahfizh_quran',
         label: 'Setoran Tahfizh Qur’an',
@@ -504,7 +499,7 @@ export default function MoreScreen({ navigation }: any) {
     // Pusat Bantuan & FAQ
     list.push({
       id: 'pusat_bantuan_faq',
-      label: 'Pusat Bantuan & Panduan FAQ',
+      label: 'Pusat Bantuan & Panduan',
       desc: 'Pertanyaan umum, solusi kendala akun, panduan aplikasi & kontak admin',
       tag: 'Panduan FAQ',
       icon: 'frequently-asked-questions',
@@ -514,8 +509,8 @@ export default function MoreScreen({ navigation }: any) {
       category: 'info',
     });
 
-    // Data Master Terpadu (Akses Pimpinan, TU, Admin)
-    if (canData || isLeader || isTu) {
+    // Data Master Terpadu (Khusus Pimpinan, TU, Admin sesuai permissions — bukan Guru/Musyrif murni)
+    if (allowDataMasterByPerm && !isTeacher && !isMusyrif) {
       list.push({
         id: 'data_master',
         label: 'Data Master Pendidikan',
@@ -546,8 +541,8 @@ export default function MoreScreen({ navigation }: any) {
       });
     }
 
-    // Tagihan & Keuangan (Orang Tua & TU / Bendahara)
-    if (canBilling || (canParent && isParent && !isTeacher)) {
+    // Tagihan & Keuangan (Khusus Orang Tua, TU, Bendahara sesuai permissions — bukan Guru/Musyrif murni)
+    if (allowBillingByPerm || (canParent && isParent && !isTeacher && !isMusyrif)) {
       list.push({
         id: 'tagihan_spp',
         label: 'Tagihan & SPP Santri',
@@ -582,25 +577,12 @@ export default function MoreScreen({ navigation }: any) {
     list.push({
       id: 'profil_akun',
       label: 'Profil & Pengaturan Akun',
-      desc: 'Biodata diri, ubah data kontak, ganti password & sesi perangkat',
+      desc: 'Biodata diri, ubah data kontak, ganti kata sandi & sesi perangkat',
       tag: 'Akun',
       icon: 'account-circle-outline',
       color: '#059669',
-      bg: '#DCFCE7',
+      bg: '#ECFDF5',
       route: 'Profil',
-      category: 'akun',
-    });
-
-    // Keluar Akun
-    list.push({
-      id: 'keluar_akun',
-      label: 'Keluar dari Akun (Logout)',
-      desc: 'Hapus sesi login perangkat ini dan kembali ke halaman masuk',
-      tag: 'Logout',
-      icon: 'logout-variant',
-      color: '#DC2626',
-      bg: '#FEE2E2',
-      route: 'LOGOUT_ACTION',
       category: 'akun',
     });
 
@@ -608,6 +590,7 @@ export default function MoreScreen({ navigation }: any) {
   }, [
     canTeacher,
     isTeacher,
+    isMusyrif,
     isLeader,
     isTu,
     canAttendance,
@@ -617,6 +600,13 @@ export default function MoreScreen({ navigation }: any) {
     canStudent,
     isStudent,
     canBilling,
+    permissions,
+    allowLmsByPerm,
+    allowCbtByPerm,
+    allowTahfizhByPerm,
+    allowMutabaahByPerm,
+    allowDataMasterByPerm,
+    allowBillingByPerm,
   ]);
 
   // STRICT FILTERING: Sembunyikan menu yang bukan role akses pengguna saat login
@@ -767,9 +757,9 @@ export default function MoreScreen({ navigation }: any) {
   };
 
   const filterTabs: { id: CategoryKey; label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }[] = [
-    { id: 'all', label: 'Semua Modul', icon: 'view-grid-outline' },
+    { id: 'all', label: 'Semua Menu', icon: 'view-grid-outline' },
     { id: 'kbm', label: 'KBM & Ajar', icon: 'school-outline' },
-    { id: 'ujian', label: 'Asesmen CBT', icon: 'laptop' },
+    { id: 'ujian', label: 'Ujian & Bank Soal', icon: 'laptop' },
     { id: 'keagamaan', label: 'Keagamaan', icon: 'book-open-page-variant' },
     { id: 'info', label: 'Warta & Chat', icon: 'bullhorn-outline' },
     { id: 'akun', label: 'Akun & Profil', icon: 'shield-account-outline' },
@@ -806,7 +796,7 @@ export default function MoreScreen({ navigation }: any) {
         </TouchableOpacity>
 
         <Text numberOfLines={1} style={styles.cleanHeaderTitle}>
-          Layanan & Modul Lainnya
+          Layanan & Menu Lainnya
         </Text>
 
         <TouchableOpacity
@@ -837,7 +827,7 @@ export default function MoreScreen({ navigation }: any) {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={[styles.tahfizhGroupCardTitle, { color: '#064E3B' }]}>
-                    Pusat Layanan & Modul Terpadu
+                    Pusat Layanan Sekolah
                   </Text>
                   <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#059669' }]}>
                     Sistem Manajemen Sekolah Terpadu
@@ -857,8 +847,8 @@ export default function MoreScreen({ navigation }: any) {
             <View style={styles.heroCardBody}>
               <Text style={styles.heroCardSubtitle}>
                 {isTeacher
-                  ? 'Pusat navigasi modul KBM, asesmen CBT, setoran tahfizh, dan administrasi resmi pendidik.'
-                  : 'Daftar modul operasional terpadu yang dapat diakses langsung sesuai dengan peran akun Anda.'}
+                  ? 'Akses cepat jadwal mengajar, ujian, setoran tahfizh, dan administrasi pendidik.'
+                  : 'Daftar layanan sekolah yang dapat diakses langsung sesuai dengan peran akun Anda.'}
               </Text>
 
               {/* KPI STATS ROW 3 KOLOM */}
@@ -870,7 +860,7 @@ export default function MoreScreen({ navigation }: any) {
                 <View style={styles.kpiDivider} />
                 <View style={styles.kpiItem}>
                   <Text style={styles.kpiValue}>{filteredServices.length}</Text>
-                  <Text style={styles.kpiLabel}>Modul Aktif</Text>
+                  <Text style={styles.kpiLabel}>Layanan Aktif</Text>
                 </View>
                 <View style={styles.kpiDivider} />
                 <View style={styles.kpiItem}>
@@ -887,7 +877,7 @@ export default function MoreScreen({ navigation }: any) {
                 <MaterialCommunityIcons name="magnify" size={20} color="#059669" />
                 <TextInput
                   style={styles.searchInput}
-                  placeholder="Cari modul KBM, ujian, tahfizh, jadwal, FAQ..."
+                  placeholder="Cari layanan, jadwal, tahfizh, atau panduan..."
                   placeholderTextColor="#94A3B8"
                   value={searchQuery}
                   onChangeText={setSearchQuery}
@@ -982,9 +972,9 @@ export default function MoreScreen({ navigation }: any) {
                     style={[styles.serviceRowItem, isLast && styles.serviceRowItemLast]}
                     onPress={() => handleNavigate(item)}
                   >
-                    {/* Squircle 3D Icon Badge */}
-                    <View style={[styles.iconSquircle, { backgroundColor: itemLocked ? '#F1F5F9' : item.bg }]}>
-                      <MaterialCommunityIcons name={item.icon} size={22} color={itemLocked ? '#94A3B8' : item.color} />
+                    {/* Squircle Icon Badge (60-30-10 Emerald Seragam) */}
+                    <View style={[styles.iconSquircle, { backgroundColor: itemLocked ? '#F1F5F9' : '#ECFDF5' }]}>
+                      <MaterialCommunityIcons name={item.icon} size={22} color={itemLocked ? '#94A3B8' : '#059669'} />
                       {itemLocked && (
                         <View
                           style={{
@@ -1012,8 +1002,8 @@ export default function MoreScreen({ navigation }: any) {
                         <Text style={[styles.serviceTitle, itemLocked && { color: '#64748B' }]} numberOfLines={1}>
                           {item.label}
                         </Text>
-                        <View style={[styles.tagPill, { backgroundColor: itemLocked ? '#F1F5F9' : item.bg }]}>
-                          <Text style={[styles.tagPillText, { color: itemLocked ? '#64748B' : item.color }]}>{item.tag}</Text>
+                        <View style={[styles.tagPill, { backgroundColor: itemLocked ? '#F1F5F9' : '#F1F5F9' }]}>
+                          <Text style={[styles.tagPillText, { color: itemLocked ? '#64748B' : '#475569' }]}>{item.tag}</Text>
                         </View>
                       </View>
                       <Text style={[styles.serviceDesc, itemLocked && { color: '#94A3B8' }]} numberOfLines={2}>
@@ -1076,7 +1066,7 @@ export default function MoreScreen({ navigation }: any) {
             <MaterialCommunityIcons name="logout-variant" size={20} color="#DC2626" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.moreLogoutTitle}>Keluar dari Akun (Logout)</Text>
+            <Text style={styles.moreLogoutTitle}>Keluar dari Akun</Text>
             <Text style={styles.moreLogoutSub}>Akhiri sesi login perangkat ini secara aman</Text>
           </View>
           <View style={styles.moreLogoutArrowSquare}>
@@ -1090,7 +1080,7 @@ export default function MoreScreen({ navigation }: any) {
             <MaterialCommunityIcons name="shield-check-outline" size={16} color="#059669" />
           </View>
           <Text style={styles.footerNote}>
-            Sistem Manajemen Sekolah Terpadu • SIMSIT v2.6.4 Modern
+            Sistem Manajemen Sekolah Terpadu • DARELIMANEDU v2.6.4 Modern
           </Text>
         </View>
       </ScrollView>

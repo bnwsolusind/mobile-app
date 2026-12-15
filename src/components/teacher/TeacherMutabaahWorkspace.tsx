@@ -507,7 +507,7 @@ export default function TeacherMutabaahWorkspace({
       setFeedback({
         visible: true,
         type: 'error',
-        title: 'Gagal Checklist Semua',
+        title: 'Gagal Menandai Semua',
         message: getApiErrorMessage(err, 'Gagal menyimpan semua amalan.'),
       });
     } finally {
@@ -1112,7 +1112,7 @@ export default function TeacherMutabaahWorkspace({
               >
                 <MaterialCommunityIcons name="check-all" size={16} color="#FFFFFF" />
                 <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
-                  {bulkSavingClass ? 'Menyimpan...' : 'Checklist Semua Baik'}
+                  {bulkSavingClass ? 'Menyimpan...' : 'Tandai Semua Baik'}
                 </Text>
               </TouchableOpacity>
             )}

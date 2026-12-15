@@ -629,7 +629,7 @@ export default function TeacherDashboardView({
       },
       {
         id: 'tugas',
-        title: 'Tugas\nLMS',
+        title: 'Tugas\n& PR',
         icon: 'clipboard-text',
         color: '#D97706',
         route: 'Tugas',
@@ -1867,7 +1867,7 @@ export default function TeacherDashboardView({
                 onPress={handleClearSelectedClass}
                 style={styles.clearSelectionBtn}
               >
-                <Text style={styles.clearSelectionBtnText}>Kosongkan Pilihan (Mode Belum Memilih)</Text>
+                <Text style={styles.clearSelectionBtnText}>Reset Pilihan Rombel</Text>
               </TouchableOpacity>
             </View>
           </View>

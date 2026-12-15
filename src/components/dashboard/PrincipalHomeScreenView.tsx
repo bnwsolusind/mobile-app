@@ -386,7 +386,7 @@ export default function PrincipalHomeScreenView({
 
       {/* ── Top Header Bar (Selaras Guru & Tata Usaha) ── */}
       <View style={[styles.topBar, { paddingTop: topInset + 6 }]}>
-        {/* Sisi Kiri: Logo SIMSIT + "Kepala Sekolah" + Subtitle Unit */}
+        {/* Sisi Kiri: Logo DARELIMANEDU + "Kepala Sekolah" + Subtitle Unit */}
         <View style={styles.topBarLeft}>
           <View style={styles.logoBadgeOuter}>
             <Image

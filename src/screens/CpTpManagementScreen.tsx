@@ -425,7 +425,7 @@ export default function CpTpManagementScreen() {
           </TouchableOpacity>
           <View style={styles.headerTitleBox}>
             <Text style={styles.headerTitle}>Capaian & Tujuan (CP / TP)</Text>
-            <Text style={styles.headerSubtitle}>Fondasi kurikulum untuk Modul Ajar & Kisi-kisi Ujian</Text>
+            <Text style={styles.headerSubtitle}>Fondasi kurikulum untuk Bahan Ajar & Kisi-kisi Ujian</Text>
           </View>
           {canManage && (
             <TouchableOpacity style={styles.headerAddBtn} onPress={openCreateModal} activeOpacity={0.85}>
@@ -505,7 +505,7 @@ export default function CpTpManagementScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: Math.max(insets.bottom + 120, 130) }]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -522,7 +522,7 @@ export default function CpTpManagementScreen() {
               <View style={styles.emptyCard}>
                 <MaterialCommunityIcons name="book-open-outline" size={42} color="#10B981" />
                 <Text style={styles.emptyTitle}>Belum Ada Capaian Pembelajaran</Text>
-                <Text style={styles.emptyDesc}>Tambahkan CP agar TP, Modul Ajar, dan Kisi-kisi dapat disusun.</Text>
+                <Text style={styles.emptyDesc}>Tambahkan CP agar TP, Bahan Ajar, dan Kisi-kisi dapat disusun.</Text>
               </View>
             ) : (
               cpList.map((cp) => (
@@ -869,7 +869,9 @@ const styles = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
   statPill: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: '#065F46',
+    borderWidth: 1,
+    borderColor: '#10B981',
     borderRadius: 14,
     paddingVertical: 8,
     paddingHorizontal: 10,

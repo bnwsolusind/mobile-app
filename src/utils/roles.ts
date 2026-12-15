@@ -1,5 +1,5 @@
 /**
- * roles.ts - Canonical Role & Normalization Matrix for SIMSIT Mobile
+ * roles.ts - Canonical Role & Normalization Matrix for DARELIMANEDU Mobile
  * Mirroring backend (PortalResolver.php) and web-dashboard (portalResolver.js).
  * Source of truth: PostgreSQL roles and permissions -> Laravel Sanctum -> GET /api/auth/me
  */
@@ -7,6 +7,7 @@
 export const ROLES = {
   SUPER_ADMIN: ['Super Admin', 'Superadmin', 'super_admin'],
   ADMIN: ['Admin', 'admin'],
+  ADMIN_UNIT: ['Admin Unit', 'admin_unit'],
   YAYASAN: [
     'Yayasan',
     'Ketua Yayasan',
@@ -102,6 +103,9 @@ export const isSuperAdminRole = (roles: unknown[]): boolean =>
 export const isAdminRole = (roles: unknown[]): boolean =>
   hasAnyRole(roles, ROLES.ADMIN);
 
+export const isAdminUnitRole = (roles: unknown[]): boolean =>
+  hasAnyRole(roles, ROLES.ADMIN_UNIT);
+
 export const isFoundationRole = (roles: unknown[]): boolean =>
   hasAnyRole(roles, ROLES.YAYASAN);
 
@@ -156,6 +160,7 @@ export const isAlumniRole = (roles: unknown[]): boolean =>
 export const isAboveTuRole = (roles: unknown[]): boolean =>
   isSuperAdminRole(roles) ||
   isAdminRole(roles) ||
+  isAdminUnitRole(roles) ||
   isFoundationRole(roles) ||
   isDivisiRole(roles) ||
   isPrincipalRole(roles) ||
@@ -165,6 +170,7 @@ export const isAboveTuRole = (roles: unknown[]): boolean =>
 export const isStaffRole = (roles: unknown[]): boolean =>
   isSuperAdminRole(roles) ||
   isAdminRole(roles) ||
+  isAdminUnitRole(roles) ||
   isFoundationRole(roles) ||
   isDivisiRole(roles) ||
   isPrincipalRole(roles) ||
@@ -177,6 +183,7 @@ export const isStaffRole = (roles: unknown[]): boolean =>
 
 export const roleLabel = (roles: unknown[], fallback = 'Pengguna'): string => {
   if (isSuperAdminRole(roles)) return 'Super Admin';
+  if (isAdminUnitRole(roles)) return 'Admin Unit';
   if (isFoundationRole(roles)) return 'Pengurus Yayasan';
   if (isPrincipalRole(roles)) return 'Kepala Sekolah';
   if (isDivisiRole(roles)) return 'Divisi Pendidikan';
@@ -199,6 +206,7 @@ export const roleLabel = (roles: unknown[], fallback = 'Pengguna'): string => {
 
 export const homeLayoutKeyForRoles = (roles: unknown[]): string => {
   if (isSuperAdminRole(roles)) return 'super_admin';
+  if (isAdminUnitRole(roles)) return 'principal';
   if (isFoundationRole(roles)) return 'foundation';
   if (isPrincipalRole(roles)) return 'principal';
   if (isDivisiRole(roles)) return 'divisi';
@@ -212,6 +220,7 @@ export const homeLayoutKeyForRoles = (roles: unknown[]): string => {
 
 export const dashboardEndpointForRoles = (roles: unknown[]): string => {
   if (isSuperAdminRole(roles)) return '/dashboard/super-admin';
+  if (isAdminUnitRole(roles)) return '/dashboard/kepala-sekolah';
   if (isFoundationRole(roles)) return '/foundation/dashboard';
   if (isPrincipalRole(roles)) return '/dashboard/kepala-sekolah';
   if (isDivisiRole(roles)) return '/dashboard/divisi-pendidikan';
@@ -223,4 +232,72 @@ export const dashboardEndpointForRoles = (roles: unknown[]): string => {
   if (hasAnyRole(roles, ROLES.WAKA_KESISWAAN)) return '/dashboard/waka-kesiswaan';
   if (isParentRole(roles) || isStudentRole(roles)) return '/portal/dashboard';
   return '/employees/dashboard';
+};
+
+/**
+ * Permission-driven access helper (100% selaras dengan Master Hak Akses Web Dashboard).
+ * Mendukung pencocokan persis ('tahfizh.input_setoran_harian') maupun prefix ('tahfizh.*').
+ */
+export const hasAnyPermission = (
+  permissions: unknown[] | undefined | null,
+  patterns: readonly string[]
+): boolean => {
+  if (!Array.isArray(permissions) || permissions.length === 0) return false;
+  const normalized = permissions
+    .map((p) => String(p ?? '').trim().toLowerCase())
+    .filter(Boolean);
+  if (normalized.length === 0) return false;
+
+  return patterns.some((raw) => {
+    const pattern = String(raw).trim().toLowerCase();
+    if (pattern.endsWith('.*')) {
+      const prefix = pattern.slice(0, -1); // keep trailing dot
+      return normalized.some((perm) => perm.startsWith(prefix));
+    }
+    return normalized.includes(pattern);
+  });
+};
+
+export type MobileModulePermissionKey =
+  | 'lms'
+  | 'cbt'
+  | 'grades'
+  | 'tahfizh'
+  | 'mutabaah'
+  | 'discipline'
+  | 'attendance'
+  | 'musyrif'
+  | 'data'
+  | 'billing';
+
+const MODULE_PERMISSION_MAP: Record<MobileModulePermissionKey, readonly string[]> = {
+  lms: ['lms.*', 'pembelajaran.*', 'teacher.material.*', 'teacher.assignment.*', 'kesiswaan.penugasan_siswa', 'kesiswaan.catatan_siswa'],
+  cbt: ['cbt.*', 'exam.*', 'lms.*', 'pembelajaran.materi', 'pembelajaran.jadwal_pelajaran'],
+  grades: ['grade.*', 'grades.*', 'academic.grade.*', 'teacher.grade.*', 'report_card.*', 'rapor.*', 'lms.*', 'pembelajaran.*'],
+  tahfizh: ['tahfizh.*', 'teacher.tahfizh.*', 'musyrif.*'],
+  mutabaah: ['mutabaah.*', 'teacher.mutabaah.*', 'tahfizh.mutabaah_yaumiyah', 'musyrif.*'],
+  discipline: ['discipline.*', 'tatib.*', 'kesiswaan.*', 'musyrif.*'],
+  attendance: ['lesson_attendance.*', 'teaching_attendance.*', 'homeroom_attendance.*', 'teacher.attendance.*', 'kehadiran.*', 'attendance.*'],
+  musyrif: ['musyrif.*', 'boarding.*', 'asrama.*', 'dormitory.*'],
+  data: ['master.*', 'student.view_all', 'employee.view_all', 'data_master.*'],
+  billing: ['billing.*', 'finance.*', 'payment.*', 'spp.*'],
+};
+
+/**
+ * Menentukan akses modul berdasarkan `permissions` dari Backend (identik dengan Web Dashboard).
+ * Jika `permissions` kosong (misal cache offline lama), jatuh ke `roleFallback` agar fungsi tetap aman.
+ */
+export const canAccessModuleByPermission = (
+  moduleKey: MobileModulePermissionKey,
+  roles: unknown[],
+  permissions: unknown[] | undefined | null,
+  roleFallback: boolean
+): boolean => {
+  if (isSuperAdminRole(roles) || isAdminRole(roles) || isAdminUnitRole(roles)) return true;
+  if (!Array.isArray(permissions) || permissions.length === 0) {
+    return roleFallback;
+  }
+  const required = MODULE_PERMISSION_MAP[moduleKey];
+  if (!required || required.length === 0) return roleFallback;
+  return hasAnyPermission(permissions, required);
 };

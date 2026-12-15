@@ -38,7 +38,7 @@ export const INITIAL_FAQS: FaqItem[] = [
   {
     id: 'faq-1',
     category: 'Keamanan & Akun',
-    question: 'Bagaimana cara mengganti kata sandi (password) akun SIMSIT saya?',
+    question: 'Bagaimana cara mengganti kata sandi (password) akun DARELIMANEDU saya?',
     answer: `Anda dapat mengubah kata sandi kapan saja demi keamanan akun:
 1. Buka menu Profil & Pengaturan Akun di halaman Layanan Lainnya.
 2. Pilih tab Keamanan & Kata Sandi.
@@ -228,14 +228,14 @@ export default function BantuanScreen({ navigation }: any) {
   const handleOpenWhatsApp = () => {
     const cleanPhone = contactPhone.replace(/[^0-9]/g, '');
     const phoneWithCountry = cleanPhone.startsWith('0') ? `62${cleanPhone.slice(1)}` : cleanPhone;
-    const message = encodeURIComponent('Assalamu’alaikum Admin Bantuan SIMSIT, saya memerlukan panduan/bantuan terkait aplikasi.');
+    const message = encodeURIComponent('Assalamu’alaikum Admin Bantuan DARELIMANEDU, saya memerlukan panduan/bantuan terkait aplikasi.');
     Linking.openURL(`https://wa.me/${phoneWithCountry}?text=${message}`).catch(() => {
       Linking.openURL(`tel:${cleanPhone}`);
     });
   };
 
   const handleOpenEmail = () => {
-    const subject = encodeURIComponent('Bantuan Aplikasi SIMSIT Terpadu');
+    const subject = encodeURIComponent('Bantuan Aplikasi DARELIMANEDU Terpadu');
     Linking.openURL(`mailto:${contactEmail}?subject=${subject}`).catch(() => {});
   };
 
@@ -332,7 +332,7 @@ export default function BantuanScreen({ navigation }: any) {
 
               <Text style={styles.heroTitle}>Pusat Bantuan & Solusi Kendala</Text>
               <Text style={styles.heroSubtitle}>
-                Temukan solusi cepat pertanyaan umum seputar fitur SIMSIT Yayasan atau hubungi admin teknis kami.
+                Temukan solusi cepat pertanyaan umum seputar fitur DARELIMANEDU Yayasan atau hubungi admin teknis kami.
               </Text>
 
               {/* Search Bar Input */}

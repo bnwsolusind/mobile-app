@@ -119,6 +119,7 @@ function StudentBankSoalScreenContent({ route }: any) {
   const roles = useAuthStore((state) => state.roles);
   const userRoles = useMemo(() => (roles?.length ? roles : user?.roles || []), [roles, user?.roles]);
   const isParent = isParentRole(userRoles);
+  const isTeacher = isTeacherRole(userRoles);
 
   const globalActiveChildId = useActiveChildStore((state) => state.activeChildId);
   const studentScrollRef = useRef<ScrollView>(null);

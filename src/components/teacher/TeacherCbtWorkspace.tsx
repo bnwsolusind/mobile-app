@@ -609,7 +609,7 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
         visible: true,
         type: 'warning',
         title: 'Judul Ujian Kosong',
-        message: 'Mohon isi judul paket ujian CBT.',
+        message: 'Mohon isi judul paket ujian.',
       });
       return;
     }
@@ -663,15 +663,15 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
         type: 'success',
         title: createModal.isEdit ? 'Ujian Diperbarui' : 'Ujian Berhasil Diterbitkan',
         message: createModal.isEdit
-          ? 'Perubahan paket ujian CBT berhasil disimpan.'
-          : 'Sesi CBT ujian baru telah berhasil diterbitkan dan siap dikerjakan siswa.',
+          ? 'Perubahan paket ujian berhasil disimpan.'
+          : 'Sesi ujian baru telah berhasil diterbitkan dan siap dikerjakan siswa.',
       });
     } catch (err) {
       setFeedbackModal({
         visible: true,
         type: 'error',
         title: 'Gagal Menyimpan Ujian',
-        message: getApiErrorMessage(err, 'Terjadi kendala saat menerbitkan ujian CBT. Periksa data kembali.'),
+        message: getApiErrorMessage(err, 'Terjadi kendala saat menerbitkan ujian. Periksa data kembali.'),
       });
     } finally {
       setCreateModal((prev) => ({ ...prev, submitting: false }));
@@ -696,7 +696,7 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
             visible: true,
             type: 'success',
             title: 'Berhasil Dihapus',
-            message: 'Paket ujian CBT telah dihapus.',
+            message: 'Paket ujian telah dihapus.',
           });
         } catch (err) {
           setFeedbackModal({
@@ -935,7 +935,7 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
           style={styles.screen}
           contentContainerStyle={[
             styles.cleanMainScrollContent,
-            { paddingBottom: Math.max(bottomInset + 76, 96) },
+            { paddingBottom: Math.max(bottomInset + 120, 130) },
           ]}
           onScroll={handleMainScroll}
           scrollEventThrottle={16}
@@ -953,33 +953,33 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
               4 KPI STATS CARDS (HEROUI 2x2 EQUAL GRID STANDAR EMAS)
              ══════════════════════════════════════════════════════════════ */}
           <View style={styles.kpiGridContainer}>
-            {/* Baris 1: Total Paket & Ujian Aktif */}
+            {/* Baris 1: Total Paket & Ujian Aktif (60-30-10 Netral Bersih) */}
             <View style={styles.kpiGridRow}>
               {/* Card 1: Total Paket */}
-              <View style={[styles.kpiGridCard, styles.kpiCardEmerald]}>
-                <View style={[styles.kpiIconBox, { backgroundColor: '#DEF7EC' }]}>
+              <View style={[styles.kpiGridCard, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+                <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
                   <MaterialCommunityIcons name="file-document-multiple-outline" size={20} color="#059669" />
                 </View>
                 <View style={styles.kpiTextCol}>
-                  <Text style={[styles.kpiValueLarge, { color: '#064E3B' }]} numberOfLines={1}>
+                  <Text style={[styles.kpiValueLarge, { color: '#0F172A' }]} numberOfLines={1}>
                     {stats.total_ujian}
                   </Text>
-                  <Text style={[styles.kpiLabelModern, { color: '#047857' }]} numberOfLines={1}>
-                    Total Paket CBT
+                  <Text style={[styles.kpiLabelModern, { color: '#64748B' }]} numberOfLines={1}>
+                    Total Paket Ujian
                   </Text>
                 </View>
               </View>
 
               {/* Card 2: Ujian Aktif */}
-              <View style={[styles.kpiGridCard, styles.kpiCardSky]}>
-                <View style={[styles.kpiIconBox, { backgroundColor: '#E0F2FE' }]}>
-                  <MaterialCommunityIcons name="play-network-outline" size={20} color="#0284C7" />
+              <View style={[styles.kpiGridCard, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+                <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
+                  <MaterialCommunityIcons name="play-network-outline" size={20} color="#059669" />
                 </View>
                 <View style={styles.kpiTextCol}>
-                  <Text style={[styles.kpiValueLarge, { color: '#075985' }]} numberOfLines={1}>
+                  <Text style={[styles.kpiValueLarge, { color: '#0F172A' }]} numberOfLines={1}>
                     {stats.ujian_berlangsung}
                   </Text>
-                  <Text style={[styles.kpiLabelModern, { color: '#0284C7' }]} numberOfLines={1}>
+                  <Text style={[styles.kpiLabelModern, { color: '#64748B' }]} numberOfLines={1}>
                     Ujian Berlangsung
                   </Text>
                 </View>
@@ -989,30 +989,30 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
             {/* Baris 2: Siswa Ujian & Rata-Rata */}
             <View style={styles.kpiGridRow}>
               {/* Card 3: Siswa Ujian */}
-              <View style={[styles.kpiGridCard, styles.kpiCardPurple]}>
-                <View style={[styles.kpiIconBox, { backgroundColor: '#F3E8FF' }]}>
-                  <MaterialCommunityIcons name="account-group-outline" size={20} color="#7C3AED" />
+              <View style={[styles.kpiGridCard, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+                <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
+                  <MaterialCommunityIcons name="account-group-outline" size={20} color="#059669" />
                 </View>
                 <View style={styles.kpiTextCol}>
-                  <Text style={[styles.kpiValueLarge, { color: '#581C87' }]} numberOfLines={1}>
+                  <Text style={[styles.kpiValueLarge, { color: '#0F172A' }]} numberOfLines={1}>
                     {stats.total_peserta}
                   </Text>
-                  <Text style={[styles.kpiLabelModern, { color: '#7C3AED' }]} numberOfLines={1}>
+                  <Text style={[styles.kpiLabelModern, { color: '#64748B' }]} numberOfLines={1}>
                     Siswa Mengikuti
                   </Text>
                 </View>
               </View>
 
               {/* Card 4: Rata-Rata Nilai */}
-              <View style={[styles.kpiGridCard, styles.kpiCardAmber]}>
-                <View style={[styles.kpiIconBox, { backgroundColor: '#FEF3C7' }]}>
-                  <MaterialCommunityIcons name="chart-bell-curve-cumulative" size={20} color="#D97706" />
+              <View style={[styles.kpiGridCard, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+                <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
+                  <MaterialCommunityIcons name="chart-bell-curve-cumulative" size={20} color="#059669" />
                 </View>
                 <View style={styles.kpiTextCol}>
-                  <Text style={[styles.kpiValueLarge, { color: '#78350F' }]} numberOfLines={1}>
+                  <Text style={[styles.kpiValueLarge, { color: '#0F172A' }]} numberOfLines={1}>
                     {Number(stats.rata_rata_nilai).toFixed(1)}
                   </Text>
-                  <Text style={[styles.kpiLabelModern, { color: '#B45309' }]} numberOfLines={1}>
+                  <Text style={[styles.kpiLabelModern, { color: '#64748B' }]} numberOfLines={1}>
                     Rata-Rata Nilai
                   </Text>
                 </View>
@@ -1146,7 +1146,7 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
              ══════════════════════════════════════════════════════════════ */}
           <View style={styles.sectionHeaderRow}>
             <MaterialCommunityIcons name="laptop" size={18} color="#059669" />
-            <Text style={styles.sectionTitle}>Daftar Paket Ujian CBT</Text>
+            <Text style={styles.sectionTitle}>Daftar Paket Ujian</Text>
             <View style={styles.countBadge}>
               <Text style={styles.countBadgeText}>{filteredExams.length}</Text>
             </View>
@@ -1155,7 +1155,7 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
           {loading && !refreshing ? (
             <View style={styles.centerLoading}>
               <ActivityIndicator size="large" color="#059669" />
-              <Text style={styles.loadingText}>Memuat paket ujian CBT guru...</Text>
+              <Text style={styles.loadingText}>Memuat paket ujian guru...</Text>
             </View>
           ) : filteredExams.length === 0 ? (
             <EmptyStateCard
@@ -1163,8 +1163,8 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
               title="Tidak Ditemukan Paket Ujian"
               description={
                 search || selectedStatus !== 'semua' || selectedClassId !== 'semua'
-                  ? 'Tidak ada paket CBT yang sesuai dengan kriteria filter Anda.'
-                  : 'Belum ada paket CBT yang dibuat. Tekan tombol "Terbitkan Ujian CBT Baru" di atas.'
+                  ? 'Tidak ada paket ujian yang sesuai dengan pencarian Anda.'
+                  : 'Belum ada paket ujian yang dibuat. Ketuk tombol "Terbitkan Ujian Baru" di atas.'
               }
             />
           ) : (
@@ -1276,7 +1276,7 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
                           style={[styles.btnActionTeacher, styles.btnSimulation]}
                         >
                           <MaterialCommunityIcons name="play-circle-outline" size={16} color="#0E5C44" />
-                          <Text style={[styles.btnActionTeacherText, { color: '#0E5C44' }]}>Simulasi CBT</Text>
+                          <Text style={[styles.btnActionTeacherText, { color: '#0E5C44' }]}>Pratinjau Soal</Text>
                         </TouchableOpacity>
                       </View>
 
@@ -1359,10 +1359,10 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
               </TouchableOpacity>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text numberOfLines={1} style={styles.coloredModalTitle}>
-                  {createModal.isEdit ? 'Ubah Paket Ujian CBT' : 'Terbitkan Paket Ujian CBT'}
+                  {createModal.isEdit ? 'Ubah Paket Ujian' : 'Terbitkan Paket Ujian'}
                 </Text>
                 <Text numberOfLines={1} style={styles.coloredModalSub}>
-                  {createModal.isEdit ? 'Perbarui parameter sesi ujian' : 'LMS Ujian Online Terpadu Terintegrasi'}
+                  {createModal.isEdit ? 'Perbarui jadwal & aturan ujian' : 'Pengaturan jadwal & soal ujian online'}
                 </Text>
               </View>
               <View style={styles.coloredModalIconBadge}>
@@ -1774,7 +1774,7 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
                 <EmptyStateCard
                   icon="account-clock-outline"
                   title="Belum Ada Peserta"
-                  description="Belum ada santri/siswa yang menyelesaikan sesi ujian CBT ini."
+                  description="Belum ada santri/siswa yang menyelesaikan sesi ujian ini."
                 />
               ) : (
                 monitoringModal.peserta.map((p, idx) => (

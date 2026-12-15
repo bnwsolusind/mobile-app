@@ -165,8 +165,8 @@ export default function ForumDiskusiScreen() {
       const rows = Array.isArray(rawList)
         ? rawList
         : Array.isArray(rawList?.data)
-        ? rawList.data
-        : [];
+          ? rawList.data
+          : [];
       setItems(rows);
 
       if (optRes) {
@@ -176,7 +176,7 @@ export default function ForumDiskusiScreen() {
           setModulOptions(
             moduls.map((m: any) => ({
               id: String(m.id),
-              label: m.judul_modul || m.judul || m.kode_modul || 'Modul Ajar',
+              label: m.judul_modul || m.judul || m.kode_modul || 'Bahan Ajar',
             }))
           );
         }
@@ -419,7 +419,7 @@ export default function ForumDiskusiScreen() {
           <View style={styles.headerTitleBox}>
             <Text style={styles.headerTitle}>Forum Diskusi Kelas</Text>
             <Text style={styles.headerSubtitle}>
-              {isStudent ? 'Tanya jawab & diskusi materi bersama guru' : 'Kelola topik diskusi & tanya jawab LMS'}
+              {isStudent ? 'Tanya jawab & diskusi materi bersama guru' : 'Kelola topik diskusi & tanya jawab kelas'}
             </Text>
           </View>
           {canManage && (
@@ -783,7 +783,7 @@ export default function ForumDiskusiScreen() {
 
               {modulOptions.length > 0 && (
                 <>
-                  <Text style={styles.inputLabel}>Modul Ajar Terkait (Opsional)</Text>
+                  <Text style={styles.inputLabel}>Bahan Ajar Terkait (Opsional)</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
                     <TouchableOpacity
                       onPress={() => setFormData((p) => ({ ...p, modul_ajar_id: '' }))}
@@ -893,7 +893,9 @@ const styles = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
   statPill: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: '#065F46',
+    borderWidth: 1,
+    borderColor: '#10B981',
     borderRadius: 14,
     paddingVertical: 8,
     paddingHorizontal: 10,

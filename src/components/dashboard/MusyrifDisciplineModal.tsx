@@ -37,6 +37,7 @@ interface CategoryItem {
   point_weight: number;
   cluster?: string;
   level?: string;
+  type?: 'violation' | 'achievement' | string;
   direct_consequence?: string;
 }
 
@@ -111,17 +112,17 @@ export default function MusyrifDisciplineModal({
     }
   }, [selectedStudentId]);
 
-  // Fetch 122 Pasal Tata Tertib TU
+  // Fetch Semua Kategori Tata Tertib Resmi (Pelanggaran + Prestasi / Kebaikan)
   const fetchCategories = useCallback(async () => {
     try {
       setLoadingCategories(true);
-      const res = await mobileApiService.getMusyrifDisciplineCategories({ type: 'violation' });
+      const res = await mobileApiService.getMusyrifDisciplineCategories();
       const list = res?.data || res || [];
       if (Array.isArray(list) && list.length > 0) {
         setCategories(list);
       }
     } catch (e) {
-      console.warn('Gagal memuat kategori tata tertib TU:', e);
+      console.warn('Gagal memuat kategori tata tertib:', e);
     } finally {
       setLoadingCategories(false);
     }
@@ -171,23 +172,28 @@ export default function MusyrifDisciplineModal({
   }, [students, studentSearch]);
 
   const filteredCategories = useMemo(() => {
-    if (!categorySearch.trim()) return categories;
+    const byType = categories.filter((c) => {
+      const t = String(c.type || 'violation').toLowerCase();
+      return t === transactionType;
+    });
+    if (!categorySearch.trim()) return byType;
     const q = categorySearch.toLowerCase();
-    return categories.filter(
+    return byType.filter(
       (c) =>
         (c.name && c.name.toLowerCase().includes(q)) ||
         (c.code && c.code.toLowerCase().includes(q)) ||
         (c.cluster && c.cluster.toLowerCase().includes(q)) ||
         (c.direct_consequence && c.direct_consequence.toLowerCase().includes(q))
     );
-  }, [categories, categorySearch]);
+  }, [categories, categorySearch, transactionType]);
 
   const handleSelectCategory = (cat: CategoryItem | null) => {
     if (cat) {
       setSelectedCategoryId(String(cat.id));
+      const isPositive = String(cat.type || transactionType).toLowerCase() === 'achievement';
       const w = Number(cat.point_weight || 10);
-      setPoints(String(-Math.abs(w)));
-      const baseNote = `[${cat.code || 'Pasal'}] ${cat.name || ''}.${cat.direct_consequence ? ` Konsekuensi: ${cat.direct_consequence}` : ''}`;
+      setPoints(String(isPositive ? Math.abs(w) : -Math.abs(w)));
+      const baseNote = `[${cat.code || (isPositive ? 'Prestasi' : 'Pasal')}] ${cat.name || ''}.${cat.direct_consequence ? ` Konsekuensi: ${cat.direct_consequence}` : ''}`;
       setNotes((prev) => (prev ? prev : baseNote.trim()));
     } else {
       setSelectedCategoryId('');

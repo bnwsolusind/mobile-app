@@ -41,6 +41,7 @@ import TeacherDisciplineModal from '../components/dashboard/TeacherDisciplineMod
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const HEADER_MOSQUE_BG = require('../../assets/header_mosque_bg.png');
+const PARENT_HOME_BG = require('../../assets/parent_home_bg.jpg');
 
 type TeacherTab = 'overview' | 'schedules' | 'students' | 'materials' | 'notes';
 type FormType = 'note' | 'material';
@@ -974,6 +975,22 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
   const totalClasses = kpi?.total_classes ?? uniqueClassesFromStudents.length;
   const totalStudents = kpi?.total_students ?? students.length ?? 0;
 
+  // Action-First: Pilih 1 sesi KBM prioritas untuk kartu fokus utama Beranda Guru
+  const focusSchedule = useMemo(() => {
+    if (!Array.isArray(schedules) || schedules.length === 0) return null;
+    const jsDay = new Date().getDay();
+    const isoDay = jsDay === 0 ? 7 : jsDay;
+    const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+    const todayList = schedules.filter((s) => Number(s.day_of_week || 0) === isoDay);
+    const pool = todayList.length > 0 ? todayList : schedules;
+    const upcoming = pool.find((s) => {
+      const endStr = String(s.time_end || s.end_time || '23:59').slice(0, 5);
+      const [eh, em] = endStr.split(':').map((v) => Number(v) || 0);
+      return eh * 60 + em >= nowMinutes;
+    });
+    return upcoming || pool[0] || null;
+  }, [schedules]);
+
   // Target santri untuk modal catatan evaluasi (Nama siswa, avatar, dan kelas)
   const noteTarget = useMemo(() => {
     if (selectedNoteStudent) return selectedNoteStudent;
@@ -1055,20 +1072,20 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
     {
       id: 'overview',
       title: 'Ringkasan',
-      subtitle: 'Statistik & Dasbor',
+      subtitle: 'Aktivitas Hari Ini',
       icon: 'view-dashboard-outline',
       color: '#059669',
       bg: '#ECFDF5',
-      borderColor: '#A7F3D0',
+      borderColor: '#E2E8F0',
     },
     {
       id: 'schedules',
       title: 'Jadwal KBM',
       subtitle: `${schedulesToday} Sesi Hari Ini`,
       icon: 'calendar-clock-outline',
-      color: '#7C3AED',
-      bg: '#F5F3FF',
-      borderColor: '#DDD6FE',
+      color: '#059669',
+      bg: '#ECFDF5',
+      borderColor: '#E2E8F0',
       count: schedules.length,
     },
     {
@@ -1076,19 +1093,19 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
       title: 'Data Siswa',
       subtitle: `${students.length} Santri Diampu`,
       icon: 'account-group-outline',
-      color: '#2563EB',
-      bg: '#EFF6FF',
-      borderColor: '#BFDBFE',
+      color: '#059669',
+      bg: '#ECFDF5',
+      borderColor: '#E2E8F0',
       count: students.length,
     },
     {
       id: 'materials',
-      title: 'Materi LMS',
-      subtitle: `${materials.length} Modul & RPP`,
+      title: 'Bahan Ajar',
+      subtitle: `${materials.length} Materi & RPP`,
       icon: 'book-open-page-variant-outline',
-      color: '#D97706',
-      bg: '#FFFBEB',
-      borderColor: '#FDE68A',
+      color: '#059669',
+      bg: '#ECFDF5',
+      borderColor: '#E2E8F0',
       count: materials.length,
     },
     {
@@ -1096,9 +1113,9 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
       title: 'Jurnal Siswa',
       subtitle: `${notes.length} Catatan Guru`,
       icon: 'notebook-edit-outline',
-      color: '#E11D48',
-      bg: '#FFF1F2',
-      borderColor: '#FECDD3',
+      color: '#059669',
+      bg: '#ECFDF5',
+      borderColor: '#E2E8F0',
       count: notes.length,
     },
   ];
@@ -1119,235 +1136,322 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
             colors={['#059669']}
           />
         }
-        contentContainerStyle={[styles.mainScrollContent, { paddingBottom: insets.bottom + 90 }]}
+        contentContainerStyle={[styles.mainScrollContent, { paddingBottom: insets.bottom + 110 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── 1. FULL-BLEED HERO CONTAINER GURU (SEAMLESS EDGE-TO-EDGE) ── */}
-        <View style={[styles.heroFullBleedWrapper, { paddingTop: insets.top + 8 }]}>
-          <LinearGradient
-            colors={['#022C22', '#064E3B', '#047857', '#059669', '#10B981']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
+        {/* ── 1. HEADER SOFT-MINT + MOTIF DAUN ISLAMI SERAGAM DENGAN HALAMAN GURU LAINNYA ── */}
+        <View
+          style={{
+            paddingTop: insets.top + 8,
+            paddingBottom: 12,
+            paddingHorizontal: 16,
+            backgroundColor: '#ECFDF5',
+            overflow: 'hidden',
+          }}
+        >
+          <Image
+            source={PARENT_HOME_BG}
+            style={[StyleSheet.absoluteFill, { opacity: 0.45 }]}
+            resizeMode="cover"
           />
-          <View style={styles.heroDecorCircle1} />
-          <View style={styles.heroDecorCircle2} />
-          <View style={styles.heroDecorCircle3} />
-
-          {/* Top Bar Row: Back + Title "Portal Guru" + Notification */}
-          <View style={styles.staticTopBarRow}>
+          <LinearGradient
+            colors={['rgba(236, 253, 245, 0.25)', 'rgba(236, 253, 245, 0.82)', '#ECFDF5']}
+            locations={[0, 0.6, 1]}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={handleBack}
-              style={styles.heroSquircleBtn}
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                backgroundColor: '#FFFFFF',
+                borderWidth: 1,
+                borderColor: '#D1FAE5',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
               accessibilityRole="button"
               accessibilityLabel="Kembali"
             >
-              <MaterialCommunityIcons name="arrow-left" size={20} color="#059669" />
+              <MaterialCommunityIcons name="arrow-left" size={20} color="#065F46" />
             </TouchableOpacity>
 
-            <View style={styles.heroTitleCenterCol}>
-              <Text numberOfLines={1} style={styles.heroModuleTitle}>
+            <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }}>
+              <Text numberOfLines={1} style={{ fontSize: 18, fontWeight: '800', color: '#064E3B' }}>
                 Portal Guru
               </Text>
-              <Text numberOfLines={1} style={styles.heroModuleSubtitle}>
-                {dashboard?.academic_context?.school_name || 'Manajemen Kelas & Akademik Terpadu'}
+              <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '600', color: '#059669', marginTop: 1 }}>
+                {dashboard?.academic_context?.school_name || 'Manajemen Kelas & Akademik'}
               </Text>
             </View>
 
-            <View style={styles.heroTopActionsRow}>
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => nav?.navigate('Notifikasi')}
-                style={styles.heroSquircleBtn}
-                accessibilityRole="button"
-                accessibilityLabel="Notifikasi"
-              >
-                <MaterialCommunityIcons name="bell-outline" size={20} color="#059669" />
-                {unreadNotificationCount > 0 && <View style={styles.heroBellDot} />}
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={handleLogout}
-                style={[styles.heroSquircleBtn, styles.heroLogoutBtn]}
-                accessibilityRole="button"
-                accessibilityLabel="Keluar Akun"
-              >
-                <MaterialCommunityIcons name="logout-variant" size={18} color="#EF4444" />
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => nav?.navigate('Notifikasi')}
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                backgroundColor: '#FFFFFF',
+                borderWidth: 1,
+                borderColor: '#D1FAE5',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Notifikasi"
+            >
+              <MaterialCommunityIcons name="bell-outline" size={20} color="#065F46" />
+              {unreadNotificationCount > 0 && <View style={styles.heroBellDot} />}
+            </TouchableOpacity>
           </View>
 
-          {/* Teacher Profile Card Section */}
-          <View style={styles.heroTeacherCardInner}>
-            <View style={styles.cardTopRow}>
+          {/* Kartu Identitas Guru Putih Bersih (60-30-10 Seragam Profil & Lainnya) */}
+          <View
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 18,
+              borderWidth: 1,
+              borderColor: '#E2E8F0',
+              padding: 14,
+              shadowColor: '#0F172A',
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.04,
+              shadowRadius: 8,
+              elevation: 2,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
               <TouchableOpacity
                 activeOpacity={0.8}
                 onPress={() => nav?.navigate('Profil')}
-                style={styles.avatarBox}
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: 26,
+                  borderWidth: 2,
+                  borderColor: '#A7F3D0',
+                  overflow: 'hidden',
+                  backgroundColor: '#ECFDF5',
+                }}
                 accessibilityLabel="Profil Guru"
               >
-                {teacherPhoto ? (
-                  <Image
-                    source={{ uri: teacherPhoto }}
-                    style={styles.avatarImg}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <Image
-                    source={DEFAULT_PARENT_AVATAR}
-                    style={styles.avatarImg}
-                    resizeMode="cover"
-                  />
-                )}
-                <View style={styles.avatarOnlineDot} />
+                <Image
+                  source={teacherPhoto ? { uri: teacherPhoto } : DEFAULT_PARENT_AVATAR}
+                  style={{ width: '100%', height: '100%' }}
+                  resizeMode="cover"
+                />
               </TouchableOpacity>
 
-              <View style={styles.infoCol}>
-                <View style={styles.roleBadgeRow}>
-                  <View style={styles.rolePill}>
-                    <MaterialCommunityIcons
-                      name="shield-check"
-                      size={11}
-                      color="#059669"
-                      style={{ marginRight: 3 }}
-                    />
-                    <Text numberOfLines={1} style={styles.rolePillText}>
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      backgroundColor: '#ECFDF5',
+                      borderWidth: 1,
+                      borderColor: '#A7F3D0',
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                      borderRadius: 999,
+                    }}
+                  >
+                    <MaterialCommunityIcons name="shield-check" size={11} color="#059669" style={{ marginRight: 3 }} />
+                    <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '700', color: '#065F46' }}>
                       {teacherRoleTitle}
                     </Text>
                   </View>
                 </View>
 
-                {/* Nama Guru Lengkap */}
-                <Text numberOfLines={1} style={styles.fullNameText}>
+                <Text numberOfLines={2} style={{ fontSize: 15, fontWeight: '800', color: '#0F172A' }}>
                   {teacherName}
                 </Text>
-
-                <Text numberOfLines={1} style={styles.nipText}>
-                  {dashboard?.teacher?.jabatan || 'Tenaga Pendidik'} • NIP: {teacherNip}
-                </Text>
-
-                <View style={styles.unitBadge}>
-                  <MaterialCommunityIcons
-                    name="school"
-                    size={11}
-                    color="#A7F3D0"
-                    style={{ marginRight: 4 }}
-                  />
-                  <Text numberOfLines={1} style={styles.unitText}>
-                    {teacherUnit}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Action buttons: Presensi / QR */}
-              <View style={styles.cardHeaderActions}>
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  onPress={() => nav?.navigate('Absensi')}
-                  style={styles.iconBtn}
-                  accessibilityLabel="Buka Presensi"
-                >
-                  <MaterialCommunityIcons name="clipboard-check-outline" size={19} color="#059669" />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  onPress={() => nav?.navigate('QR Code')}
-                  style={styles.iconBtn}
-                  accessibilityLabel="Scan / Tampilkan QR"
-                >
-                  <MaterialCommunityIcons name="qrcode-scan" size={19} color="#059669" />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Middle: 3 Quick Metric / Attribute Chips */}
-            <View style={styles.attributesGrid}>
-              <View style={styles.attrBox}>
-                <View style={styles.attrLabelRow}>
-                  <MaterialCommunityIcons
-                    name="clock-outline"
-                    size={12}
-                    color="#A7F3D0"
-                    style={{ marginRight: 4 }}
-                  />
-                  <Text numberOfLines={1} style={styles.attrLabelText}>
-                    Jadwal Hari Ini
-                  </Text>
-                </View>
-                <Text numberOfLines={1} style={styles.attrValueText}>
-                  {schedulesToday} KBM
-                </Text>
-              </View>
-
-              <View style={styles.attrBox}>
-                <View style={styles.attrLabelRow}>
-                  <MaterialCommunityIcons
-                    name="google-classroom"
-                    size={12}
-                    color="#A7F3D0"
-                    style={{ marginRight: 4 }}
-                  />
-                  <Text numberOfLines={1} style={styles.attrLabelText}>
-                    Kelas Diampu
-                  </Text>
-                </View>
-                <Text numberOfLines={1} style={styles.attrValueText}>
-                  {totalClasses} Kelas
-                </Text>
-              </View>
-
-              <View style={styles.attrBox}>
-                <View style={styles.attrLabelRow}>
-                  <MaterialCommunityIcons
-                    name="account-group"
-                    size={12}
-                    color="#A7F3D0"
-                    style={{ marginRight: 4 }}
-                  />
-                  <Text numberOfLines={1} style={styles.attrLabelText}>
-                    Total Santri
-                  </Text>
-                </View>
-                <Text numberOfLines={1} style={styles.attrValueText}>
-                  {totalStudents} Santri
+                <Text numberOfLines={2} style={{ fontSize: 12, color: '#64748B', marginTop: 2, lineHeight: 16 }}>
+                  {teacherUnit} • NIP: {teacherNip}
                 </Text>
               </View>
             </View>
 
-            {/* Bottom Quick Row: Jadwal, Presensi, Ringkasan */}
-            <View style={styles.cardBottomRow}>
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => setTab('schedules')}
-                style={styles.bottomActionBtn}
-              >
-                <MaterialCommunityIcons name="calendar-clock-outline" size={15} color="#064E3B" />
-                <Text numberOfLines={1} style={styles.bottomActionText}>Jadwal</Text>
+            {/* Strip 3 Angka Ringkas */}
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: '#F8FAFC',
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: '#E2E8F0',
+                paddingVertical: 10,
+              }}
+            >
+              <TouchableOpacity activeOpacity={0.75} onPress={() => setTab('schedules')} style={{ flex: 1, alignItems: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A' }}>{schedulesToday} KBM</Text>
+                <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>Jadwal Hari Ini</Text>
               </TouchableOpacity>
-
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => nav?.navigate('Absensi')}
-                style={styles.bottomActionBtn}
-              >
-                <MaterialCommunityIcons name="clipboard-check-outline" size={15} color="#064E3B" />
-                <Text numberOfLines={1} style={styles.bottomActionText}>Presensi</Text>
+              <View style={{ width: 1, height: 24, backgroundColor: '#E2E8F0' }} />
+              <TouchableOpacity activeOpacity={0.75} onPress={() => setTab('students')} style={{ flex: 1, alignItems: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A' }}>{totalClasses} Kelas</Text>
+                <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>Kelas Diampu</Text>
               </TouchableOpacity>
-
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => setTab('overview')}
-                style={[styles.bottomActionBtn, tab === 'overview' && styles.bottomActionBtnPrimary]}
-              >
-                <MaterialCommunityIcons name="view-grid-outline" size={14} color={tab === 'overview' ? '#FFFFFF' : '#064E3B'} />
-                <Text numberOfLines={1} style={[styles.bottomActionText, tab === 'overview' && styles.bottomActionTextPrimary]}>Ringkasan</Text>
+              <View style={{ width: 1, height: 24, backgroundColor: '#E2E8F0' }} />
+              <TouchableOpacity activeOpacity={0.75} onPress={() => setTab('students')} style={{ flex: 1, alignItems: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A' }}>{totalStudents} Santri</Text>
+                <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>Total Santri</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
+
+        {/* Action-First Focus Card: Langsung Terlihat di Atas Menu Utama saat tab Ringkasan */}
+        {tab === 'overview' && !loading && (
+          <View style={{ paddingHorizontal: 16, marginBottom: 4 }}>
+            <View
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderRadius: 18,
+                borderWidth: 1,
+                borderColor: '#E2E8F0',
+                padding: 16,
+                shadowColor: '#0F172A',
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.04,
+                shadowRadius: 8,
+                elevation: 2,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#059669' }} />
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#059669' }}>
+                    {focusSchedule ? 'Fokus Mengajar Berikutnya' : 'Agenda Hari Ini'}
+                  </Text>
+                </View>
+                {focusSchedule && (
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#475569' }}>
+                    {String(focusSchedule.time_start || focusSchedule.start_time || '07:30').slice(0, 5)} – {String(focusSchedule.time_end || focusSchedule.end_time || '09:00').slice(0, 5)} WIB
+                  </Text>
+                )}
+              </View>
+
+              {focusSchedule ? (
+                <>
+                  <Text numberOfLines={2} style={{ fontSize: 16, fontWeight: '800', color: '#0F172A', marginBottom: 4 }}>
+                    {focusSchedule.subject?.name || focusSchedule.subject_name || focusSchedule.activity_name || 'Sesi Pembelajaran'}
+                  </Text>
+                  <Text numberOfLines={1} style={{ fontSize: 13, color: '#64748B', marginBottom: 12 }}>
+                    {focusSchedule.kelas?.nama_kelas || focusSchedule.kelas?.name || focusSchedule.class_name || 'Rombel Kelas'}
+                    {focusSchedule.room || focusSchedule.ruangan ? ` • ${focusSchedule.room || focusSchedule.ruangan}` : ''}
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() =>
+                        nav?.navigate('QR Code', {
+                          schedule_id: focusSchedule.id,
+                          kelas_id: focusSchedule.kelas_id || focusSchedule.class_id || focusSchedule.kelas?.id,
+                          class_name: focusSchedule.kelas?.nama_kelas || focusSchedule.class_name || '',
+                          subject_name: focusSchedule.subject?.name || focusSchedule.subject_name || '',
+                        })
+                      }
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        backgroundColor: '#059669',
+                        paddingVertical: 11,
+                        borderRadius: 12,
+                      }}
+                    >
+                      <MaterialCommunityIcons name="qrcode-scan" size={16} color="#FFFFFF" />
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>Presensi Kelas</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        if (pendingJournals.length > 0) {
+                          openJournalModal(pendingJournals[0]);
+                        } else {
+                          setTab('schedules');
+                        }
+                      }}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        backgroundColor: '#F8FAFC',
+                        borderWidth: 1,
+                        borderColor: '#CBD5E1',
+                        paddingVertical: 11,
+                        borderRadius: 12,
+                      }}
+                    >
+                      <MaterialCommunityIcons name="notebook-edit-outline" size={16} color="#0F172A" />
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                        {pendingJournals.length > 0 ? 'Isi Jurnal' : 'Lihat Jadwal'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <Text style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginBottom: 4 }}>
+                    Tidak ada jadwal KBM aktif saat ini
+                  </Text>
+                  <Text style={{ fontSize: 13, color: '#64748B', marginBottom: 12 }}>
+                    Anda bisa langsung mencatat setoran tahfizh atau melakukan presensi mandiri.
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => nav?.navigate('Tahfizh')}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        backgroundColor: '#059669',
+                        paddingVertical: 11,
+                        borderRadius: 12,
+                      }}
+                    >
+                      <MaterialCommunityIcons name="book-open-variant" size={16} color="#FFFFFF" />
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>Setoran Tahfizh</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => nav?.navigate('QR Code')}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        backgroundColor: '#F8FAFC',
+                        borderWidth: 1,
+                        borderColor: '#CBD5E1',
+                        paddingVertical: 11,
+                        borderRadius: 12,
+                      }}
+                    >
+                      <MaterialCommunityIcons name="account-check-outline" size={16} color="#0F172A" />
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>Presensi</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              )}
+            </View>
+          </View>
+        )}
 
         {/* ── 2. BADAN HALAMAN KONTEN ── */}
         <View style={styles.bodyContentWrapper}>
@@ -1358,12 +1462,12 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                 <MaterialCommunityIcons name="view-grid" size={16} color="#059669" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.menuGridHeaderTitle}>Pilih Modul Guru</Text>
-                <Text style={styles.menuGridHeaderSub}>Kelola KBM, jadwal, data santri, materi LMS & catatan</Text>
+                <Text style={styles.menuGridHeaderTitle}>Menu Utama Guru</Text>
+                <Text style={styles.menuGridHeaderSub}>Kelola jadwal mengajar, data santri, bahan ajar & catatan</Text>
               </View>
               <View style={styles.menuActiveTagPill}>
                 <Text style={styles.menuActiveTagText}>
-                  {(menuButtonsConfig.find((m) => m.id === tab)?.title || 'MODUL').toUpperCase()}
+                  {(menuButtonsConfig.find((m) => m.id === tab)?.title || 'MENU').toUpperCase()}
                 </Text>
               </View>
             </View>
@@ -1494,50 +1598,17 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
         {/* ══════════════════════════════════════════════════════════════ */}
         {tab === 'overview' && !loading && (
           <View style={styles.tabContentBlock}>
-            {/* KPI Summary Buttons (6 Card Interaktif Bergaya Warna) */}
+            {/* Ringkasan Tugas & Materi (60-30-10 Netral Bersih + Aksen Semantik) */}
             <View style={styles.kpiGrid}>
               {[
-                {
-                  label: 'Jadwal Hari Ini',
-                  value: kpi.schedules_today_count ?? schedules.length,
-                  icon: 'calendar-clock-outline',
-                  color: '#047857',
-                  bg: '#ECFDF5',
-                  borderColor: '#A7F3D0',
-                  iconBg: '#D1FAE5',
-                  sub: 'Sesi KBM aktif',
-                  onPress: () => setTab('schedules'),
-                },
-                {
-                  label: 'Total Siswa',
-                  value: kpi.total_students ?? students.length,
-                  icon: 'account-group-outline',
-                  color: '#1D4ED8',
-                  bg: '#EFF6FF',
-                  borderColor: '#BFDBFE',
-                  iconBg: '#DBEAFE',
-                  sub: 'Santri bimbingan',
-                  onPress: () => setTab('students'),
-                },
-                {
-                  label: 'Kelas Diampu',
-                  value: kpi.total_classes ?? uniqueClassesFromStudents.length,
-                  icon: 'google-classroom',
-                  color: '#6D28D9',
-                  bg: '#F5F3FF',
-                  borderColor: '#DDD6FE',
-                  iconBg: '#EDE9FE',
-                  sub: 'Rombel belajar',
-                  onPress: () => setTab('students'),
-                },
                 {
                   label: 'Perlu Dinilai',
                   value: kpi.pending_grading_count ?? 0,
                   icon: 'file-document-edit-outline',
-                  color: '#B45309',
-                  bg: '#FFFBEB',
-                  borderColor: '#FDE68A',
-                  iconBg: '#FEF3C7',
+                  color: (kpi.pending_grading_count ?? 0) > 0 ? '#B45309' : '#059669',
+                  bg: '#FFFFFF',
+                  borderColor: (kpi.pending_grading_count ?? 0) > 0 ? '#FDE68A' : '#E2E8F0',
+                  iconBg: (kpi.pending_grading_count ?? 0) > 0 ? '#FEF3C7' : '#ECFDF5',
                   sub: 'Tugas & Ujian',
                   onPress: () => nav?.navigate('Nilai'),
                 },
@@ -1545,23 +1616,34 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                   label: 'Bahan Ajar',
                   value: materials.length,
                   icon: 'book-open-page-variant-outline',
-                  color: '#0F766E',
-                  bg: '#F0FDFA',
-                  borderColor: '#99F6E4',
-                  iconBg: '#CCFBF1',
-                  sub: 'Modul materi',
+                  color: '#059669',
+                  bg: '#FFFFFF',
+                  borderColor: '#E2E8F0',
+                  iconBg: '#ECFDF5',
+                  sub: 'Materi & RPP',
                   onPress: () => setTab('materials'),
                 },
                 {
                   label: 'Catatan Siswa',
                   value: notes.length,
                   icon: 'notebook-edit-outline',
-                  color: '#BE123C',
-                  bg: '#FFF1F2',
-                  borderColor: '#FECDD3',
-                  iconBg: '#FFE4E6',
+                  color: '#059669',
+                  bg: '#FFFFFF',
+                  borderColor: '#E2E8F0',
+                  iconBg: '#ECFDF5',
                   sub: 'Jurnal evaluasi',
                   onPress: () => setTab('notes'),
+                },
+                {
+                  label: 'Jurnal Tertunda',
+                  value: pendingJournals.length,
+                  icon: 'clipboard-text-clock-outline',
+                  color: pendingJournals.length > 0 ? '#B45309' : '#059669',
+                  bg: '#FFFFFF',
+                  borderColor: pendingJournals.length > 0 ? '#FDE68A' : '#E2E8F0',
+                  iconBg: pendingJournals.length > 0 ? '#FEF3C7' : '#ECFDF5',
+                  sub: 'Menunggu diisi',
+                  onPress: () => setTab('schedules'),
                 },
               ].map((item, idx) => (
                 <TouchableOpacity
@@ -1578,26 +1660,26 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                 >
                   <View style={styles.kpiCardTopRow}>
                     <View style={[styles.kpiIconSquare, { backgroundColor: item.iconBg }]}>
-                      <MaterialCommunityIcons name={item.icon as any} size={21} color={item.color} />
+                      <MaterialCommunityIcons name={item.icon as any} size={20} color={item.color} />
                     </View>
-                    <View style={[styles.kpiMiniActionPill, { backgroundColor: item.iconBg }]}>
-                      <MaterialCommunityIcons name="arrow-top-right" size={13} color={item.color} />
+                    <View style={[styles.kpiMiniActionPill, { backgroundColor: '#F8FAFC' }]}>
+                      <MaterialCommunityIcons name="arrow-top-right" size={13} color="#64748B" />
                     </View>
                   </View>
-                  <Text style={[styles.kpiCardValue, { color: item.color }]}>{item.value}</Text>
+                  <Text style={[styles.kpiCardValue, { color: '#0F172A' }]}>{item.value}</Text>
                   <Text numberOfLines={1} style={styles.kpiCardLabel}>{item.label}</Text>
-                  <Text numberOfLines={1} style={[styles.kpiCardSub, { color: item.color }]}>
+                  <Text numberOfLines={1} style={[styles.kpiCardSub, { color: '#64748B' }]}>
                     {item.sub}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
 
-            {/* Ruang Kerja Cepat (Shortcut Grid dengan Style Warna) */}
+            {/* Ruang Kerja Cepat (60-30-10 Netral Bersih + Aksen Emerald) */}
             <View style={styles.sectionHeaderRow}>
               <View style={styles.sectionTitleWithIcon}>
                 <MaterialCommunityIcons name="lightning-bolt" size={18} color="#059669" />
-                <Text style={styles.sectionTitleText}>Ruang Kerja Cepat</Text>
+                <Text style={styles.sectionTitleText}>Akses Cepat</Text>
               </View>
             </View>
 
@@ -1607,40 +1689,40 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                   title: 'Buku Nilai',
                   sub: 'Input Formatif, UTS, & UAS',
                   icon: 'chart-box-outline',
-                  color: '#047857',
-                  bg: '#F0FDF4',
-                  borderColor: '#86EFAC',
-                  iconBg: '#DCFCE7',
+                  color: '#059669',
+                  bg: '#FFFFFF',
+                  borderColor: '#E2E8F0',
+                  iconBg: '#ECFDF5',
                   route: 'Nilai',
                 },
                 {
                   title: 'Presensi KBM',
                   sub: 'Scan QR & Absensi Kelas',
                   icon: 'qrcode-scan',
-                  color: '#0F766E',
-                  bg: '#F0FDFA',
-                  borderColor: '#5EEAD4',
-                  iconBg: '#CCFBF1',
+                  color: '#059669',
+                  bg: '#FFFFFF',
+                  borderColor: '#E2E8F0',
+                  iconBg: '#ECFDF5',
                   route: 'QR Code',
                 },
                 {
                   title: 'Tahfizh Quran',
                   sub: 'Setoran Mushaf & Ziyadah',
                   icon: 'book-open-variant',
-                  color: '#1D4ED8',
-                  bg: '#EFF6FF',
-                  borderColor: '#93C5FD',
-                  iconBg: '#DBEAFE',
+                  color: '#059669',
+                  bg: '#FFFFFF',
+                  borderColor: '#E2E8F0',
+                  iconBg: '#ECFDF5',
                   route: 'Tahfizh',
                 },
                 {
                   title: 'Mutaba\'ah',
                   sub: 'Validasi Ibadah Santri',
                   icon: 'clipboard-check-outline',
-                  color: '#B45309',
-                  bg: '#FFFBEB',
-                  borderColor: '#FCD34D',
-                  iconBg: '#FEF3C7',
+                  color: '#059669',
+                  bg: '#FFFFFF',
+                  borderColor: '#E2E8F0',
+                  iconBg: '#ECFDF5',
                   route: 'Mutabaah',
                 },
               ].map((q, idx) => (
@@ -1656,16 +1738,16 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                   ]}
                   onPress={() => nav?.navigate(q.route)}
                 >
-                  <View style={[styles.quickCardIconBox, { backgroundColor: q.iconBg }]}>
-                    <MaterialCommunityIcons name={q.icon as any} size={22} color={q.color} />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: 8 }}>
+                    <View style={[styles.quickCardIconBox, { backgroundColor: q.iconBg }]}>
+                      <MaterialCommunityIcons name={q.icon as any} size={20} color={q.color} />
+                    </View>
+                    <MaterialCommunityIcons name="chevron-right" size={18} color="#94A3B8" />
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={[styles.quickCardTitle, { color: q.color }]}>
-                      {q.title}
-                    </Text>
-                    <Text numberOfLines={1} style={styles.quickCardSub}>{q.sub}</Text>
-                  </View>
-                  <MaterialCommunityIcons name="chevron-right" size={17} color={q.color} />
+                  <Text numberOfLines={1} style={[styles.quickCardTitle, { color: '#0F172A' }]}>
+                    {q.title}
+                  </Text>
+                  <Text numberOfLines={2} style={styles.quickCardSub}>{q.sub}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -1798,7 +1880,16 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                 description="Server belum mengalokasikan jadwal mengajar untuk akun Anda. Silakan hubungi bagian kurikulum atau tata usaha."
               />
             ) : (
-              schedules.map((sc, idx) => {
+              [...schedules]
+                .sort((a, b) => {
+                  const dayA = Number(a.day_of_week || a.hari_ke || 99);
+                  const dayB = Number(b.day_of_week || b.hari_ke || 99);
+                  if (dayA !== dayB) return dayA - dayB;
+                  const timeA = String(a.time_start || a.start_time || '00:00');
+                  const timeB = String(b.time_start || b.start_time || '00:00');
+                  return timeA.localeCompare(timeB);
+                })
+                .map((sc, idx) => {
                 const stStatus = getScheduleStatus(sc);
                 return (
                   <ModernScheduleCard
@@ -2078,7 +2169,7 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                     materialSubTab === 'modul_ajar' && styles.materialSubTabBtnTextActive,
                   ]}
                 >
-                  Modul Ajar (RPP) ({modulAjars.length})
+                  RPP & Perangkat Ajar ({modulAjars.length})
                 </Text>
               </TouchableOpacity>
             </View>
@@ -2418,7 +2509,7 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                   <View style={styles.sectionTitleWithIcon}>
                     <MaterialCommunityIcons name="file-certificate-outline" size={20} color="#059669" />
                     <View>
-                      <Text style={styles.sectionTitleText}>Modul Ajar & RPP Digital</Text>
+                      <Text style={styles.sectionTitleText}>RPP & Perangkat Ajar</Text>
                       <Text style={styles.sectionSubtitleText}>
                         Struktur Kurikulum Merdeka, Capaian (CP) & Tujuan Pembelajaran (TP)
                       </Text>
@@ -2753,53 +2844,51 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
         </View>
       </Animated.ScrollView>
 
-      {/* ── 0. STICKY COMPACT HEADER ON SCROLL (IDENTIK DENGAN HEADER DI BERANDA) ── */}
+      {/* ── 0. STICKY COMPACT HEADER ON SCROLL (SOLID SOFT-MINT BERSIH, BEBAS TABRAKAN) ── */}
       <Animated.View
         pointerEvents="box-none"
         style={[
           styles.stickyHeaderBar,
           {
-            paddingTop: insets.top + 4,
+            paddingTop: insets.top + 6,
+            paddingBottom: 10,
+            backgroundColor: '#ECFDF5',
+            borderBottomWidth: 1,
+            borderBottomColor: '#D1FAE5',
+            shadowColor: '#0F172A',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.06,
+            shadowRadius: 6,
+            elevation: 4,
             opacity: stickyOpacity,
             transform: [{ translateY: stickyTranslateY }],
           },
         ]}
       >
-        {/* Background: foto masjid + overlay + dekorasi, bawahnya dipotong 40px
-            (sejajar batas atas deretan tombol / tengah card) sehingga card
-            tampak melayang: background berakhir setinggi tombol. */}
-        <View style={[StyleSheet.absoluteFill, { bottom: 40, overflow: 'hidden', pointerEvents: 'none' }]}>
-          <Image
-            source={HEADER_MOSQUE_BG}
-            style={[StyleSheet.absoluteFill, styles.stickyMosqueBgImage]}
-            resizeMode="cover"
-          />
-          <LinearGradient
-            colors={['rgba(8, 90, 56, 0.35)', 'rgba(10, 100, 65, 0.08)', 'rgba(52, 211, 153, 0.12)']}
-            locations={[0, 0.45, 1]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={styles.stickyDecorCircle1} />
-          <View style={styles.stickyDecorCircle2} />
-        </View>
-
         {/* Baris Atas: Back + Title "Portal Guru" + Notifikasi + Avatar */}
         <View style={styles.stickyTopRow}>
           <View style={styles.stickyBrandGroup}>
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={handleBack}
-              style={styles.stickySquircleBackBtn}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: '#FFFFFF',
+                borderWidth: 1,
+                borderColor: '#D1FAE5',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
               accessibilityRole="button"
               accessibilityLabel="Kembali"
             >
-              <MaterialCommunityIcons name="arrow-left" size={18} color="#059669" />
+              <MaterialCommunityIcons name="arrow-left" size={18} color="#065F46" />
             </TouchableOpacity>
             <View style={styles.stickyBrandTextCol}>
-              <Text style={styles.stickyBrandLabel}>Portal Guru</Text>
-              <Text numberOfLines={1} style={styles.stickyBrandSub}>
+              <Text style={[styles.stickyBrandLabel, { color: '#064E3B' }]}>Portal Guru</Text>
+              <Text numberOfLines={1} style={[styles.stickyBrandSub, { color: '#059669' }]}>
                 {teacherUnit}
               </Text>
             </View>
@@ -2809,10 +2898,19 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={() => nav?.navigate('Notifikasi')}
-              style={styles.stickySquircleActionBtn}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: '#FFFFFF',
+                borderWidth: 1,
+                borderColor: '#D1FAE5',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
               accessibilityLabel="Notifikasi"
             >
-              <MaterialCommunityIcons name="bell-outline" size={18} color="#FFFFFF" />
+              <MaterialCommunityIcons name="bell-outline" size={18} color="#065F46" />
               {unreadNotificationCount > 0 && <View style={styles.stickyBellBadgeDot} />}
             </TouchableOpacity>
 
@@ -2829,126 +2927,6 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
               )}
             </TouchableOpacity>
           </View>
-        </View>
-
-        {/* ── RICH CARD: ukuran kompak persis ala sticky halaman utama ── */}
-        <View style={{ marginHorizontal: 12, marginBottom: 0 }}>
-          <LinearGradient
-            colors={['#0D6B42', '#18A165', '#2BD988']}
-            locations={[0, 0.55, 1]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.teacherMainCard, { padding: 12, borderRadius: 18 }]}
-          >
-            <View style={styles.cardDecorCircle} />
-
-            <View style={styles.stickyRichCardTopRow}>
-              <TouchableOpacity
-                activeOpacity={0.82}
-                onPress={() => nav?.navigate('Profil')}
-                style={styles.stickyRichAvatarWrap}
-              >
-                {teacherPhoto ? (
-                  <Image
-                    source={{ uri: teacherPhoto }}
-                    style={styles.stickyRichAvatarImg}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <Image
-                    source={DEFAULT_PARENT_AVATAR}
-                    style={styles.stickyRichAvatarImg}
-                    resizeMode="cover"
-                  />
-                )}
-              </TouchableOpacity>
-
-              <View style={styles.stickyRichInfoCol}>
-                <Text numberOfLines={1} style={styles.stickyRichStudentName}>
-                  {dashboard?.teacher?.jabatan || dashboard?.data?.teacher?.jabatan || teacherRoleTitle}
-                </Text>
-
-                <Text numberOfLines={1} style={styles.stickyRichNisText}>
-                  ID/NIP: {teacherNip}
-                </Text>
-
-                <View style={styles.stickyRichUnitBadge}>
-                  <MaterialCommunityIcons name="school" size={10} color="#FFFFFF" style={{ marginRight: 3 }} />
-                  <Text numberOfLines={1} style={styles.stickyRichUnitText}>
-                    {teacherUnit}
-                  </Text>
-                </View>
-
-                <View style={styles.stickyRichMetaRow}>
-                  <Text numberOfLines={1} style={styles.stickyRichMetaText}>
-                    {teacherUnit}
-                  </Text>
-                  <Text style={styles.stickyRichMetaSep}> • </Text>
-                  <View style={[styles.stickyRichPresensiDot, { backgroundColor: '#10B981', marginRight: 3 }]} />
-                  <Text numberOfLines={1} style={[styles.stickyRichMetaText, { color: '#A7F3D0', fontSize: 9 }]}>
-                    Aktif
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.stickyRichMiniActions}>
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  onPress={() => nav?.navigate('Notifikasi')}
-                  style={styles.stickyMiniBtn}
-                  accessibilityLabel="Notifikasi"
-                >
-                  <MaterialCommunityIcons name="bell-ring-outline" size={16} color="#059669" />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  onPress={() => setTab('schedules')}
-                  style={styles.stickyMiniBtn}
-                  accessibilityLabel="Jadwal Mengajar"
-                >
-                  <MaterialCommunityIcons name="calendar-clock" size={16} color="#059669" />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  onPress={() => nav?.navigate('QR Code')}
-                  style={styles.stickyMiniBtn}
-                  accessibilityLabel="Scan / Tampilkan QR"
-                >
-                  <MaterialCommunityIcons name="qrcode-scan" size={16} color="#059669" />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Quick Action Chips Sticky (persis ala halaman utama: Jadwal, Presensi, Menu) */}
-            <View style={styles.stickyQuickChipRow}>
-              <TouchableOpacity
-                activeOpacity={0.78}
-                onPress={() => setTab('schedules')}
-                style={styles.stickyQuickChip}
-              >
-                <MaterialCommunityIcons name="calendar-month" size={11} color="#059669" />
-                <Text style={styles.stickyQuickChipText}>Jadwal</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.78}
-                onPress={() => nav?.navigate('Absensi')}
-                style={styles.stickyQuickChipSecondary}
-              >
-                <MaterialCommunityIcons name="clipboard-check-outline" size={11} color="#2563EB" />
-                <Text style={styles.stickyQuickChipSecondaryText}>Presensi</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.78}
-                onPress={() => setTab('overview')}
-                style={styles.stickyQuickChipPrimary}
-              >
-                <MaterialCommunityIcons name="view-grid-outline" size={11} color="#7C3AED" />
-                <Text style={styles.stickyQuickChipPrimaryText}>Menu</Text>
-              </TouchableOpacity>
-            </View>
-          </LinearGradient>
         </View>
       </Animated.View>
 
@@ -4143,6 +4121,23 @@ function ModernScheduleCard({
   const roomName = item.metadata?.room || item.kelas?.ruangan || 'Ruang KBM';
   const startTime = item.time_start || item.start_time ? String(item.time_start || item.start_time).substring(0, 5) : '08:00';
   const endTime = item.time_end || item.end_time ? String(item.time_end || item.end_time).substring(0, 5) : '09:30';
+  const dayNames: Record<number, string> = {
+    1: 'Senin',
+    2: 'Selasa',
+    3: 'Rabu',
+    4: 'Kamis',
+    5: 'Jumat',
+    6: 'Sabtu',
+    7: 'Ahad',
+  };
+  const resolvedDay =
+    item.hari ||
+    dayNames[Number(item.day_of_week || item.hari_ke || 0)] ||
+    '';
+  const compactStatusLabel =
+    statusLabel === 'Bukan Hari Ini'
+      ? 'Hari Lain'
+      : statusLabel || 'Tutup';
 
   return (
     <View style={[styles.scheduleCardOuter, isActive && styles.scheduleCardOuterActive]}>
@@ -4154,7 +4149,7 @@ function ModernScheduleCard({
             color={isActive ? '#FFFFFF' : '#059669'}
           />
           <Text style={[styles.scheduleTimeText, isActive && styles.scheduleTimeTextActive]}>
-            {startTime} - {endTime} WIB
+            {resolvedDay ? `${resolvedDay} • ` : ''}{startTime} - {endTime} WIB
           </Text>
         </View>
 
@@ -4178,7 +4173,7 @@ function ModernScheduleCard({
         <Text style={styles.scheduleClassName}>{className}</Text>
         <Text style={styles.scheduleClassDot}>·</Text>
         <Text style={styles.scheduleTeacherNip}>
-          {item.hari || 'KBM Reguler'}
+          {resolvedDay ? `Hari ${resolvedDay}` : 'KBM Reguler'}
         </Text>
       </View>
 
@@ -4189,18 +4184,19 @@ function ModernScheduleCard({
           onPress={onOpenPresensi}
           style={[
             styles.scheduleActionBtn,
+            { paddingHorizontal: 8, overflow: 'hidden' },
             isActive
               ? styles.scheduleActionBtnPrimary
-              : { backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0', opacity: 0.7 },
+              : { backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0' },
           ]}
         >
           <MaterialCommunityIcons
-            name={isActive ? 'clipboard-check' : 'lock-clock'}
-            size={15}
+            name={isActive ? 'clipboard-check' : 'clock-outline'}
+            size={14}
             color={isActive ? '#FFFFFF' : '#64748B'}
           />
-          <Text style={[styles.scheduleActionBtnPrimaryText, !isActive && { color: '#64748B' }]}>
-            {isActive ? 'Presensi KBM' : `Presensi (${statusLabel || 'Tutup'})`}
+          <Text numberOfLines={1} style={[styles.scheduleActionBtnPrimaryText, !isActive && { color: '#64748B', fontSize: 12 }]}>
+            {isActive ? 'Presensi' : compactStatusLabel}
           </Text>
         </TouchableOpacity>
 
@@ -5167,13 +5163,12 @@ const styles = StyleSheet.create({
   },
   quickCardItem: {
     width: (SCREEN_WIDTH - 42) / 2,
-    borderRadius: 18,
-    padding: 12,
-    borderWidth: 1.5,
-    minHeight: 76,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    minHeight: 112,
+    flexDirection: 'column',
+    alignItems: 'flex-start',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,

@@ -2153,69 +2153,69 @@ export default function MaterialScreen({ route, navigation }: any) {
                       <TouchableOpacity
                         activeOpacity={0.88}
                         onPress={() => handleOpenKpiDrilldown('modul_total')}
-                        style={[styles.kpiBukuBox, { borderColor: '#A7F3D0' }]}
+                        style={[styles.kpiBukuBox, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}
                       >
-                        <LinearGradient colors={['#FFFFFF', '#F0FDF4']} style={styles.kpiBukuGradient}>
+                        <View style={[styles.kpiBukuGradient, { backgroundColor: '#FFFFFF' }]}>
                           <View style={styles.kpiBukuHeaderRow}>
-                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#047857' }]}>
+                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#059669' }]}>
                               <MaterialCommunityIcons name="book-open-variant" size={14} color="#FFFFFF" />
                             </View>
-                            <Text style={[styles.kpiBukuVal, { color: '#047857' }]}>{computedModulStats.total_modul}</Text>
+                            <Text style={[styles.kpiBukuVal, { color: '#0F172A' }]}>{computedModulStats.total_modul}</Text>
                           </View>
-                          <Text style={[styles.kpiBukuLbl, { color: '#047857' }]} numberOfLines={1}>Total Modul</Text>
+                          <Text style={[styles.kpiBukuLbl, { color: '#0F172A' }]} numberOfLines={1}>Total RPP</Text>
                           <Text style={styles.kpiBukuSub} numberOfLines={1}>Terdaftar</Text>
-                        </LinearGradient>
+                        </View>
                       </TouchableOpacity>
 
                       <TouchableOpacity
                         activeOpacity={0.88}
                         onPress={() => handleOpenKpiDrilldown('modul_draft')}
-                        style={[styles.kpiBukuBox, { borderColor: '#BFDBFE' }]}
+                        style={[styles.kpiBukuBox, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}
                       >
-                        <LinearGradient colors={['#FFFFFF', '#EFF6FF']} style={styles.kpiBukuGradient}>
+                        <View style={[styles.kpiBukuGradient, { backgroundColor: '#FFFFFF' }]}>
                           <View style={styles.kpiBukuHeaderRow}>
-                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#2563EB' }]}>
+                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#059669' }]}>
                               <MaterialCommunityIcons name="file-document-edit-outline" size={14} color="#FFFFFF" />
                             </View>
-                            <Text style={[styles.kpiBukuVal, { color: '#2563EB' }]}>{computedModulStats.draft_review}</Text>
+                            <Text style={[styles.kpiBukuVal, { color: '#0F172A' }]}>{computedModulStats.draft_review}</Text>
                           </View>
-                          <Text style={[styles.kpiBukuLbl, { color: '#2563EB' }]} numberOfLines={1}>Draft</Text>
+                          <Text style={[styles.kpiBukuLbl, { color: '#0F172A' }]} numberOfLines={1}>Draf</Text>
                           <Text style={styles.kpiBukuSub} numberOfLines={1}>Reviu Guru</Text>
-                        </LinearGradient>
+                        </View>
                       </TouchableOpacity>
 
                       <TouchableOpacity
                         activeOpacity={0.88}
                         onPress={() => handleOpenKpiDrilldown('modul_published')}
-                        style={[styles.kpiBukuBox, { borderColor: '#DDD6FE' }]}
+                        style={[styles.kpiBukuBox, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}
                       >
-                        <LinearGradient colors={['#FFFFFF', '#F5F3FF']} style={styles.kpiBukuGradient}>
+                        <View style={[styles.kpiBukuGradient, { backgroundColor: '#FFFFFF' }]}>
                           <View style={styles.kpiBukuHeaderRow}>
-                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#7C3AED' }]}>
+                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#059669' }]}>
                               <MaterialCommunityIcons name="check-circle-outline" size={14} color="#FFFFFF" />
                             </View>
-                            <Text style={[styles.kpiBukuVal, { color: '#7C3AED' }]}>{computedModulStats.total_published}</Text>
+                            <Text style={[styles.kpiBukuVal, { color: '#0F172A' }]}>{computedModulStats.total_published}</Text>
                           </View>
-                          <Text style={[styles.kpiBukuLbl, { color: '#7C3AED' }]} numberOfLines={1}>Publik</Text>
+                          <Text style={[styles.kpiBukuLbl, { color: '#0F172A' }]} numberOfLines={1}>Terbit</Text>
                           <Text style={styles.kpiBukuSub} numberOfLines={1}>Aktif KBM</Text>
-                        </LinearGradient>
+                        </View>
                       </TouchableOpacity>
 
                       <TouchableOpacity
                         activeOpacity={0.88}
                         onPress={() => handleOpenKpiDrilldown('modul_tp')}
-                        style={[styles.kpiBukuBox, { borderColor: '#FDE68A' }]}
+                        style={[styles.kpiBukuBox, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}
                       >
-                        <LinearGradient colors={['#FFFFFF', '#FFFBEB']} style={styles.kpiBukuGradient}>
+                        <View style={[styles.kpiBukuGradient, { backgroundColor: '#FFFFFF' }]}>
                           <View style={styles.kpiBukuHeaderRow}>
-                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#D97706' }]}>
+                            <View style={[styles.kpiBukuIconSquare, { backgroundColor: '#059669' }]}>
                               <MaterialCommunityIcons name="layers-outline" size={14} color="#FFFFFF" />
                             </View>
-                            <Text style={[styles.kpiBukuVal, { color: '#D97706' }]}>{computedModulStats.total_tp_tercover}</Text>
+                            <Text style={[styles.kpiBukuVal, { color: '#0F172A' }]}>{computedModulStats.total_tp_tercover}</Text>
                           </View>
-                          <Text style={[styles.kpiBukuLbl, { color: '#D97706' }]} numberOfLines={1}>Silabus TP</Text>
+                          <Text style={[styles.kpiBukuLbl, { color: '#0F172A' }]} numberOfLines={1}>Silabus TP</Text>
                           <Text style={styles.kpiBukuSub} numberOfLines={1}>Terhubung</Text>
-                        </LinearGradient>
+                        </View>
                       </TouchableOpacity>
                     </>
                   ) : (

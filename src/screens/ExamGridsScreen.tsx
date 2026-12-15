@@ -1482,62 +1482,62 @@ export default function ExamGridsScreen({ route }: any) {
                 </View>
               ) : null}
 
-              {/* ── 4 KPI Stats Cards: 2x2 Equal Grid Standar Emas ── */}
+              {/* ── 4 Kartu Ringkasan Solid Bersih (60-30-10) ── */}
               <View style={styles.kpiGridContainer}>
-                {/* Row 1: Dokumen Kisi-Kisi (Emerald) & Target Soal (Sky) */}
+                {/* Row 1: Dokumen Kisi-Kisi & Target Soal */}
                 <View style={styles.kpiGridRow}>
-                  <View style={[styles.kpiGridCard, styles.kpiCardEmerald]}>
+                  <View style={[styles.kpiGridCard, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
                     <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
                       <MaterialCommunityIcons name="clipboard-text-outline" size={22} color="#059669" />
                     </View>
                     <View style={styles.kpiTextCol}>
-                      <Text style={[styles.kpiValueLarge, { color: '#064E3B' }]}>{grids.length}</Text>
-                      <Text style={[styles.kpiLabelModern, { color: '#047857' }]} numberOfLines={1}>
+                      <Text style={[styles.kpiValueLarge, { color: '#0F172A' }]}>{grids.length}</Text>
+                      <Text style={[styles.kpiLabelModern, { color: '#64748B' }]} numberOfLines={1}>
                         Total Kisi-Kisi
                       </Text>
                     </View>
                   </View>
 
-                  <View style={[styles.kpiGridCard, styles.kpiCardSky]}>
-                    <View style={[styles.kpiIconBox, { backgroundColor: '#F0F9FF' }]}>
-                      <MaterialCommunityIcons name="target" size={22} color="#0284C7" />
+                  <View style={[styles.kpiGridCard, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+                    <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
+                      <MaterialCommunityIcons name="target" size={22} color="#059669" />
                     </View>
                     <View style={styles.kpiTextCol}>
-                      <Text style={[styles.kpiValueLarge, { color: '#075985' }]}>
+                      <Text style={[styles.kpiValueLarge, { color: '#0F172A' }]}>
                         {totalTargetSoal}
                       </Text>
-                      <Text style={[styles.kpiLabelModern, { color: '#0284C7' }]} numberOfLines={1}>
+                      <Text style={[styles.kpiLabelModern, { color: '#64748B' }]} numberOfLines={1}>
                         Target Butir Soal
                       </Text>
                     </View>
                   </View>
                 </View>
 
-                {/* Row 2: Mata Pelajaran (Amber) & Rombel / Dokumen Aktif (Purple) */}
+                {/* Row 2: Mata Pelajaran & Rombel */}
                 <View style={styles.kpiGridRow}>
-                  <View style={[styles.kpiGridCard, styles.kpiCardAmber]}>
-                    <View style={[styles.kpiIconBox, { backgroundColor: '#FFFBEB' }]}>
-                      <MaterialCommunityIcons name="book-open-page-variant" size={22} color="#D97706" />
+                  <View style={[styles.kpiGridCard, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+                    <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
+                      <MaterialCommunityIcons name="book-open-page-variant" size={22} color="#059669" />
                     </View>
                     <View style={styles.kpiTextCol}>
-                      <Text style={[styles.kpiValueLarge, { color: '#78350F' }]}>
+                      <Text style={[styles.kpiValueLarge, { color: '#0F172A' }]}>
                         {Math.max(subjectOptions.length - 1, 0)}
                       </Text>
-                      <Text style={[styles.kpiLabelModern, { color: '#B45309' }]} numberOfLines={1}>
+                      <Text style={[styles.kpiLabelModern, { color: '#64748B' }]} numberOfLines={1}>
                         Mata Pelajaran
                       </Text>
                     </View>
                   </View>
 
-                  <View style={[styles.kpiGridCard, styles.kpiCardPurple]}>
-                    <View style={[styles.kpiIconBox, { backgroundColor: '#F5F3FF' }]}>
-                      <MaterialCommunityIcons name={isTeacherOnly ? "google-classroom" : "school-outline"} size={22} color="#7C3AED" />
+                  <View style={[styles.kpiGridCard, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+                    <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
+                      <MaterialCommunityIcons name={isTeacherOnly ? "google-classroom" : "school-outline"} size={22} color="#059669" />
                     </View>
                     <View style={styles.kpiTextCol}>
-                      <Text style={[styles.kpiValueLarge, { color: '#4C1D95' }]}>
+                      <Text style={[styles.kpiValueLarge, { color: '#0F172A' }]}>
                         {isTeacherOnly ? Math.max(classOptions.length - 1, 0) : filteredGrids.length}
                       </Text>
-                      <Text style={[styles.kpiLabelModern, { color: '#7C3AED' }]} numberOfLines={1}>
+                      <Text style={[styles.kpiLabelModern, { color: '#64748B' }]} numberOfLines={1}>
                         {isTeacherOnly ? 'Rombel Kelas' : 'Kisi Siap Ujian'}
                       </Text>
                     </View>

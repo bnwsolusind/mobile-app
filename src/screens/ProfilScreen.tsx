@@ -437,7 +437,7 @@ export default function ProfilScreen({ navigation }: any) {
       ];
     }
 
-    // Role Guru / Tenaga Pendidik
+    // Role Guru / Tenaga Pendidik (60-30-10 Emerald Seragam)
     return [
       {
         id: 'biodata',
@@ -445,31 +445,31 @@ export default function ProfilScreen({ navigation }: any) {
         subtitle: 'Data profil & tugas',
         icon: 'card-account-details-outline',
         iconColor: '#059669',
-        iconBg: '#DCFCE7',
+        iconBg: '#ECFDF5',
       },
       {
         id: 'edit_profil',
         title: 'Ubah Data',
         subtitle: 'Edit biodata & kontak',
         icon: 'account-edit-outline',
-        iconColor: '#D97706',
-        iconBg: '#FEF3C7',
+        iconColor: '#059669',
+        iconBg: '#ECFDF5',
       },
       {
         id: 'keamanan',
         title: 'Password & Email',
         subtitle: 'Keamanan kata sandi',
         icon: 'shield-key-outline',
-        iconColor: '#2563EB',
-        iconBg: '#EFF6FF',
+        iconColor: '#059669',
+        iconBg: '#ECFDF5',
       },
       {
         id: 'sesi',
         title: 'Sesi & Akun',
         subtitle: 'Info akun & keluar',
         icon: 'cellphone-lock',
-        iconColor: '#7C3AED',
-        iconBg: '#F5F3FF',
+        iconColor: '#059669',
+        iconBg: '#ECFDF5',
       },
     ];
   }, [isParent, isStudent, isAlumni, isFoundation, isPrincipal, isTu]);
@@ -1003,7 +1003,7 @@ export default function ProfilScreen({ navigation }: any) {
                 {/* KPI STATS ROW */}
                 <View style={styles.heroStatsRow}>
                   <View style={styles.heroStatItem}>
-                    <Text style={styles.heroStatValue} numberOfLines={1}>
+                    <Text style={[styles.heroStatValue, { textAlign: 'center' }]} numberOfLines={2}>
                       {isParent && currentChild
                         ? String(
                             currentChild?.education_unit?.name ||

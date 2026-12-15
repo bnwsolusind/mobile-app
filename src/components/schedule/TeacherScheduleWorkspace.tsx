@@ -714,7 +714,7 @@ export default function TeacherScheduleWorkspace({ navigation, user, route }: Te
             <View style={styles.headerBadge}>
               <MaterialCommunityIcons name="calendar-check" size={12} color="#059669" />
               <Text style={styles.headerBadgeText} numberOfLines={1}>
-                GURU & AKADEMIK • JADWAL MENGAJAR
+                Guru • Jadwal Mengajar
               </Text>
             </View>
             <Text style={styles.headerMainTitle} numberOfLines={1}>
@@ -771,12 +771,12 @@ export default function TeacherScheduleWorkspace({ navigation, user, route }: Te
         }
         showsVerticalScrollIndicator={false}
       >
-        {/* ── 1. RINGKASAN KPI SESI HARI INI (UNIFIED SOFT-MINT CARD) ── */}
+        {/* ── 1. RINGKASAN SESI HARI INI (UNIFIED SOFT-MINT CARD) ── */}
         <View style={styles.kpiSummaryCard}>
           <View style={styles.kpiSummaryHeader}>
             <View style={styles.kpiSummaryTitleRow}>
               <MaterialCommunityIcons name="chart-bar" size={18} color="#059669" />
-              <Text style={styles.kpiSummaryTitle}>KPI Sesi Hari Ini</Text>
+              <Text style={styles.kpiSummaryTitle}>Ringkasan Sesi Hari Ini</Text>
             </View>
             <View style={styles.kpiDatePill}>
               <MaterialCommunityIcons name="calendar-month-outline" size={13} color="#059669" />
@@ -793,7 +793,7 @@ export default function TeacherScheduleWorkspace({ navigation, user, route }: Te
               </View>
               <View style={styles.kpiColText}>
                 <Text style={styles.kpiColValue}>{kpiStats.todayCount}</Text>
-                <Text numberOfLines={1} style={styles.kpiColLabel}>Total Pertemuan</Text>
+                <Text numberOfLines={1} style={styles.kpiColLabel}>Hari Ini</Text>
               </View>
             </View>
 
@@ -805,7 +805,7 @@ export default function TeacherScheduleWorkspace({ navigation, user, route }: Te
               </View>
               <View style={styles.kpiColText}>
                 <Text style={styles.kpiColValue}>{kpiStats.totalClasses}</Text>
-                <Text numberOfLines={1} style={styles.kpiColLabel}>Rombel Diampu</Text>
+                <Text numberOfLines={1} style={styles.kpiColLabel}>Kelas</Text>
               </View>
             </View>
 
@@ -817,10 +817,10 @@ export default function TeacherScheduleWorkspace({ navigation, user, route }: Te
               </View>
               <View style={styles.kpiColText}>
                 <Text numberOfLines={1} style={styles.kpiColValue}>
-                  {kpiStats.isSessionRunning ? 'LIVE' : kpiStats.weeklyCount}
+                  {kpiStats.isSessionRunning ? 'Aktif' : kpiStats.weeklyCount}
                 </Text>
                 <Text numberOfLines={1} style={styles.kpiColLabel}>
-                  {kpiStats.isSessionRunning ? 'Status KBM' : 'Total Pekanan'}
+                  {kpiStats.isSessionRunning ? 'Mengajar' : 'Per Pekan'}
                 </Text>
               </View>
             </View>
@@ -1143,12 +1143,12 @@ export default function TeacherScheduleWorkspace({ navigation, user, route }: Te
                         </View>
 
                         <View style={styles.subjectInfoCol}>
-                          <Text numberOfLines={1} style={styles.subjectTitleText}>
+                          <Text numberOfLines={2} style={styles.subjectTitleText}>
                             {item.subject?.name || 'Mata Pelajaran'}
                           </Text>
                           <View style={styles.cardMetaLine}>
                             <MaterialCommunityIcons name="account-outline" size={12} color="#64748B" />
-                            <Text numberOfLines={1} style={styles.cardMetaText}>
+                            <Text numberOfLines={2} style={styles.cardMetaText}>
                               {item.class_name}{selectedDay === 'all' ? ` • ${dayName}` : ''}
                             </Text>
                           </View>
@@ -2427,8 +2427,8 @@ const styles = StyleSheet.create({
     padding: 4,
     marginBottom: 14,
     gap: 6,
-    borderWidth: 1.2,
-    borderColor: '#CCFBF1',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     shadowColor: '#064E3B',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
@@ -2518,8 +2518,8 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 14,
     marginBottom: 14,
-    borderWidth: 1.2,
-    borderColor: '#CCFBF1',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     shadowColor: '#064E3B',
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -2614,8 +2614,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 12,
     marginBottom: 14,
-    borderWidth: 1.2,
-    borderColor: '#CCFBF1',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     shadowColor: '#064E3B',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.03,
@@ -2729,8 +2729,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 15,
-    borderWidth: 1.2,
-    borderColor: '#CCFBF1',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     shadowColor: '#064E3B',
     shadowOpacity: 0.04,
     shadowRadius: 8,

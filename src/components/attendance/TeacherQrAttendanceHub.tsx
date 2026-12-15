@@ -1922,14 +1922,14 @@ export default function TeacherQrAttendanceHub({
             {activeMode === 'mandiri' && !scanDetailStudent && !showRekapView && (
               <View style={s.mandiriRoleTag}>
                 <View style={s.mandiriPulseDot} />
-                <Text style={s.mandiriRoleTagText}>PENDIDIK & GURU • PRESENSI TERPADU</Text>
+                <Text style={s.mandiriRoleTagText}>Guru • Presensi Terpadu</Text>
               </View>
             )}
             <Text style={s.headerTitle}>
               {scanDetailStudent ? 'Detail Kehadiran' : showRekapView ? 'Rekap Presensi KBM' : activeMode === 'mandiri' ? 'Presensi Mandiri' : activeMode === 'scan' ? (isTeacher && !isTu ? 'Scan QR Presensi KBM' : 'Presensi Scan Gerbang') : activeMode === 'manual' ? 'Presensi Kelas (KBM)' : 'Kartu & QR Pegawai'}
             </Text>
             <Text style={s.headerSubtitle}>
-              {scanDetailStudent ? 'Informasi Riwayat Siswa' : showRekapView ? 'Ringkasan Kehadiran Rombel' : activeMode === 'mandiri' ? (currentDateText || 'Presensi Mandiri Pendidik & Tenaga Kependidikan') : activeMode === 'scan' ? (isTeacher && !isTu ? 'Pindai Kartu QR Siswa Rombel KBM' : 'Pemindai Kartu & QR Siswa Terpadu') : activeMode === 'manual' ? 'Checklist Roster & Jam Mengajar Siswa' : 'Identitas QR Resmi Pendidik / Staf'}
+              {scanDetailStudent ? 'Informasi Riwayat Siswa' : showRekapView ? 'Ringkasan Kehadiran Rombel' : activeMode === 'mandiri' ? (currentDateText || 'Presensi Mandiri Pendidik & Tenaga Kependidikan') : activeMode === 'scan' ? (isTeacher && !isTu ? 'Pindai Kartu QR Siswa Rombel KBM' : 'Pemindai Kartu & QR Siswa Terpadu') : activeMode === 'manual' ? 'Daftar Hadir & Jam Mengajar Siswa' : 'Identitas QR Resmi Pendidik / Staf'}
             </Text>
           </View>
 
@@ -2168,20 +2168,20 @@ export default function TeacherQrAttendanceHub({
                         ) : (
                           <>
                             <MaterialCommunityIcons name="crosshairs-gps" size={15} color="#FFFFFF" />
-                            <Text style={s.refreshGpsBtnText}>GPS</Text>
+                            <Text style={s.refreshGpsBtnText}>Cek Lokasi</Text>
                           </>
                         )}
                       </TouchableOpacity>
                     </View>
 
-                    {/* Bottom: Coords Strip */}
+                    {/* Bottom: Location Status Strip */}
                     <View style={s.coordsStripRow}>
                       <Text style={s.coordsStripText} numberOfLines={1}>
-                        GPS: {userLocation ? `${userLocation.latitude.toFixed(5)}, ${userLocation.longitude.toFixed(5)}` : 'Mencari...'}
+                        Lokasi Anda: {userLocation ? 'Terdeteksi' : 'Sedang mencari...'}
                       </Text>
                       <Text style={s.coordsStripDivider}>•</Text>
                       <Text style={s.coordsStripText} numberOfLines={1}>
-                        Unit: {unitLocation.latitude.toFixed(5)}, {unitLocation.longitude.toFixed(5)}
+                        Area Sekolah Aktif
                       </Text>
                     </View>
                   </View>
@@ -2283,36 +2283,36 @@ export default function TeacherQrAttendanceHub({
                   )}
                 </TouchableOpacity>
 
-                {/* 3 Quick Action buttons: Ajukan Izin / Lapor Sakit / Dinas Luar */}
-                <View style={s.mandiriQuickBtnRow}>
+                {/* 3 Quick Action buttons: Ajukan Izin / Lapor Sakit / Dinas Luar (60-30-10 Netral Bersih) */}
+                <View style={[s.mandiriQuickBtnRow, { marginBottom: 12 }]}>
                   <TouchableOpacity
                     activeOpacity={0.8}
                     disabled={savingEmpAttendance}
                     onPress={() => openLeaveModal('IZIN')}
-                    style={[s.mandiriQuickBtn, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}
+                    style={[s.mandiriQuickBtn, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}
                   >
-                    <MaterialCommunityIcons name="file-document-edit-outline" size={15} color="#2563EB" />
-                    <Text style={[s.mandiriQuickBtnText, { color: '#2563EB' }]}>Ajukan Izin</Text>
+                    <MaterialCommunityIcons name="file-document-edit-outline" size={15} color="#059669" />
+                    <Text style={[s.mandiriQuickBtnText, { color: '#0F172A' }]}>Ajukan Izin</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     activeOpacity={0.8}
                     disabled={savingEmpAttendance}
                     onPress={() => openLeaveModal('SAKIT')}
-                    style={[s.mandiriQuickBtn, { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' }]}
+                    style={[s.mandiriQuickBtn, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}
                   >
-                    <MaterialCommunityIcons name="medical-bag" size={15} color="#7C3AED" />
-                    <Text style={[s.mandiriQuickBtnText, { color: '#7C3AED' }]}>Lapor Sakit</Text>
+                    <MaterialCommunityIcons name="medical-bag" size={15} color="#059669" />
+                    <Text style={[s.mandiriQuickBtnText, { color: '#0F172A' }]}>Lapor Sakit</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     activeOpacity={0.8}
                     disabled={savingEmpAttendance}
                     onPress={() => openLeaveModal('DINAS_LUAR')}
-                    style={[s.mandiriQuickBtn, { backgroundColor: '#F0FDFA', borderColor: '#99F6E4' }]}
+                    style={[s.mandiriQuickBtn, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}
                   >
-                    <MaterialCommunityIcons name="briefcase-check-outline" size={15} color="#0D9488" />
-                    <Text style={[s.mandiriQuickBtnText, { color: '#0D9488' }]}>Dinas Luar</Text>
+                    <MaterialCommunityIcons name="briefcase-check-outline" size={15} color="#059669" />
+                    <Text style={[s.mandiriQuickBtnText, { color: '#0F172A' }]}>Dinas Luar</Text>
                   </TouchableOpacity>
                 </View>
               </LinearGradient>
@@ -2327,25 +2327,25 @@ export default function TeacherQrAttendanceHub({
                 <Text style={s.mandiriSectionTitle}>Ringkasan Kehadiran Saya</Text>
               </View>
               <View style={s.mandiriKpiGrid}>
-                <View style={[s.mandiriKpiCard, { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' }]}>
+                <View style={[s.mandiriKpiCard, { borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' }]}>
                   <Text style={[s.mandiriKpiVal, { color: '#059669' }]}>{computedEmpStats.hadir}</Text>
                   <Text style={s.mandiriKpiLabel}>Hadir</Text>
                 </View>
-                <View style={[s.mandiriKpiCard, { borderColor: '#FDE68A', backgroundColor: '#FFFBEB' }]}>
+                <View style={[s.mandiriKpiCard, { borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' }]}>
                   <Text style={[s.mandiriKpiVal, { color: '#D97706' }]}>{computedEmpStats.terlambat}</Text>
                   <Text style={s.mandiriKpiLabel}>Terlambat</Text>
                 </View>
-                <View style={[s.mandiriKpiCard, { borderColor: '#BFDBFE', backgroundColor: '#EFF6FF' }]}>
-                  <Text style={[s.mandiriKpiVal, { color: '#2563EB' }]}>{computedEmpStats.izin + computedEmpStats.sakit}</Text>
+                <View style={[s.mandiriKpiCard, { borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' }]}>
+                  <Text style={[s.mandiriKpiVal, { color: '#0F172A' }]}>{computedEmpStats.izin + computedEmpStats.sakit}</Text>
                   <Text style={s.mandiriKpiLabel}>Izin/Sakit</Text>
                 </View>
-                <View style={[s.mandiriKpiCard, { borderColor: '#99F6E4', backgroundColor: '#F0FDFA' }]}>
-                  <Text style={[s.mandiriKpiVal, { color: '#0D9488' }]}>{computedEmpStats.dinas_luar}</Text>
+                <View style={[s.mandiriKpiCard, { borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' }]}>
+                  <Text style={[s.mandiriKpiVal, { color: '#0F172A' }]}>{computedEmpStats.dinas_luar}</Text>
                   <Text style={s.mandiriKpiLabel}>Dinas Luar</Text>
                 </View>
-                <View style={[s.mandiriKpiCard, { borderColor: '#FECDD3', backgroundColor: '#FFF1F2' }]}>
-                  <Text style={[s.mandiriKpiVal, { color: '#E11D48' }]}>{computedEmpStats.alpa}</Text>
-                  <Text style={s.mandiriKpiLabel}>Alpha</Text>
+                <View style={[s.mandiriKpiCard, { borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' }]}>
+                  <Text style={[s.mandiriKpiVal, { color: '#DC2626' }]}>{computedEmpStats.alpa}</Text>
+                  <Text style={s.mandiriKpiLabel}>Alpa</Text>
                 </View>
               </View>
             </View>
@@ -2357,7 +2357,7 @@ export default function TeacherQrAttendanceHub({
                   <MaterialCommunityIcons name="qrcode-scan" size={16} color="#059669" />
                   <Text style={s.mandiriQrBoxTitle}>Kartu QR Pegawai</Text>
                 </View>
-                <Text style={s.mandiriQrBoxSub}>Tunjukkan barcode ID ini ke scanner gerbang</Text>
+                <Text style={s.mandiriQrBoxSub}>Tunjukkan kartu QR ini saat presensi gerbang</Text>
               </View>
               <TouchableOpacity
                 activeOpacity={0.8}
@@ -2814,7 +2814,7 @@ export default function TeacherQrAttendanceHub({
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.kbmCleanLabel}>Mapel</Text>
-                      <Text style={s.kbmCleanValue} numberOfLines={1}>
+                      <Text style={s.kbmCleanValue} numberOfLines={2}>
                         {selectedSchedule?.subject?.name || selectedSchedule?.nama_mapel || '-'}
                       </Text>
                     </View>
@@ -2830,7 +2830,7 @@ export default function TeacherQrAttendanceHub({
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.kbmCleanLabel}>Hari / Tanggal</Text>
-                      <Text style={s.kbmCleanValue} numberOfLines={1}>{dynamicKbmDateText}</Text>
+                      <Text style={s.kbmCleanValue} numberOfLines={2}>{dynamicKbmDateText}</Text>
                     </View>
                   </View>
 
@@ -3138,7 +3138,7 @@ export default function TeacherQrAttendanceHub({
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.kbmCleanLabel}>Mapel</Text>
-                      <Text style={s.kbmCleanValue} numberOfLines={1}>
+                      <Text style={s.kbmCleanValue} numberOfLines={2}>
                         {selectedSchedule?.subject?.name || selectedSchedule?.nama_mapel || '-'}
                       </Text>
                     </View>
@@ -3154,7 +3154,7 @@ export default function TeacherQrAttendanceHub({
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.kbmCleanLabel}>Hari / Tanggal</Text>
-                      <Text style={s.kbmCleanValue} numberOfLines={1}>{dynamicKbmDateText}</Text>
+                      <Text style={s.kbmCleanValue} numberOfLines={2}>{dynamicKbmDateText}</Text>
                     </View>
                   </View>
 
@@ -3412,7 +3412,7 @@ export default function TeacherQrAttendanceHub({
             </ScrollView>
 
             {/* Clean Bottom Summary Bar + Simpan Button */}
-            <View style={[s.kbmBottomDock, { bottom: bottomTabBarHeight }]}>
+            <View style={[s.kbmBottomDock, { bottom: bottomTabBarHeight + 14 }]}>
               <View style={s.kbmSummaryStrip}>
                 <View style={s.kbmSummaryItem}>
                   <Text style={s.kbmSummaryLabel}>Total</Text>
@@ -6853,26 +6853,26 @@ const s = StyleSheet.create({
   mandiriRoleTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
     marginBottom: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: '#A7F3D0',
     alignSelf: 'center',
   },
   mandiriPulseDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#34D399',
+    backgroundColor: '#059669',
     marginRight: 5,
   },
   mandiriRoleTagText: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#065F46',
     letterSpacing: 0.6,
   },
   mandiriLiveCard: {

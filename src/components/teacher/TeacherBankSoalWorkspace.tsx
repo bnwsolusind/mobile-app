@@ -990,7 +990,7 @@ export default function TeacherBankSoalWorkspace({
       <View style={styles.sheetContainer}>
         <Animated.ScrollView
           style={styles.screen}
-          contentContainerStyle={[styles.mainScrollContent, { paddingBottom: Math.max(bottomInset + 72, 94) }]}
+          contentContainerStyle={[styles.mainScrollContent, { paddingBottom: Math.max(bottomInset + 120, 130) }]}
           showsVerticalScrollIndicator={false}
           onScroll={handleMainScroll}
           scrollEventThrottle={16}
@@ -1005,64 +1005,64 @@ export default function TeacherBankSoalWorkspace({
           }
         >
           <View style={styles.bodyContentWrapper}>
-            {/* ── 4 KPI Stats Cards: 2x2 Equal Grid Standar Emas ── */}
+            {/* ── 4 Kartu Ringkasan: 2x2 Netral Bersih (60-30-10) ── */}
             <View style={styles.kpiGridContainer}>
-              {/* Row 1: Butir Soal (Emerald) & Mapel (Sky) */}
+              {/* Row 1: Butir Soal & Mata Pelajaran */}
               <View style={styles.kpiGridRow}>
-                <View style={[styles.kpiGridCard, styles.kpiCardEmerald]}>
+                <View style={[styles.kpiGridCard, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
                   <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
                     <MaterialCommunityIcons name="database-outline" size={22} color="#059669" />
                   </View>
                   <View style={styles.kpiTextCol}>
-                    <Text style={[styles.kpiValueLarge, { color: '#064E3B' }]}>{questions.length}</Text>
-                    <Text style={[styles.kpiLabelModern, { color: '#047857' }]} numberOfLines={1}>
+                    <Text style={[styles.kpiValueLarge, { color: '#0F172A' }]}>{questions.length}</Text>
+                    <Text style={[styles.kpiLabelModern, { color: '#64748B' }]} numberOfLines={1}>
                       Butir Soal
                     </Text>
                   </View>
                 </View>
 
-                <View style={[styles.kpiGridCard, styles.kpiCardSky]}>
-                  <View style={[styles.kpiIconBox, { backgroundColor: '#F0F9FF' }]}>
-                    <MaterialCommunityIcons name="book-open-page-variant" size={22} color="#0284C7" />
+                <View style={[styles.kpiGridCard, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+                  <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
+                    <MaterialCommunityIcons name="book-open-page-variant" size={22} color="#059669" />
                   </View>
                   <View style={styles.kpiTextCol}>
-                    <Text style={[styles.kpiValueLarge, { color: '#075985' }]}>
+                    <Text style={[styles.kpiValueLarge, { color: '#0F172A' }]}>
                       {teacherOptions.subjects.length}
                     </Text>
-                    <Text style={[styles.kpiLabelModern, { color: '#0284C7' }]} numberOfLines={1}>
+                    <Text style={[styles.kpiLabelModern, { color: '#64748B' }]} numberOfLines={1}>
                       Mata Pelajaran
                     </Text>
                   </View>
                 </View>
               </View>
 
-              {/* Row 2: Kisi-kisi CBT (Amber) & Total Siswa (Purple) */}
+              {/* Row 2: Kisi-kisi Aktif & Siswa Terdaftar */}
               <View style={styles.kpiGridRow}>
                 <TouchableOpacity
                   activeOpacity={0.75}
                   onPress={() => navigation?.navigate('KisiKisi')}
-                  style={[styles.kpiGridCard, styles.kpiCardAmber]}
+                  style={[styles.kpiGridCard, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}
                 >
-                  <View style={[styles.kpiIconBox, { backgroundColor: '#FFFBEB' }]}>
-                    <MaterialCommunityIcons name="clipboard-text-outline" size={22} color="#D97706" />
+                  <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
+                    <MaterialCommunityIcons name="clipboard-text-outline" size={22} color="#059669" />
                   </View>
                   <View style={styles.kpiTextCol}>
-                    <Text style={[styles.kpiValueLarge, { color: '#78350F' }]}>
+                    <Text style={[styles.kpiValueLarge, { color: '#0F172A' }]}>
                       {teacherOptions.kisi_kisi.length}
                     </Text>
-                    <Text style={[styles.kpiLabelModern, { color: '#B45309' }]} numberOfLines={1}>
+                    <Text style={[styles.kpiLabelModern, { color: '#64748B' }]} numberOfLines={1}>
                       Kisi-kisi Aktif
                     </Text>
                   </View>
                 </TouchableOpacity>
 
-                <View style={[styles.kpiGridCard, styles.kpiCardPurple]}>
-                  <View style={[styles.kpiIconBox, { backgroundColor: '#F5F3FF' }]}>
-                    <MaterialCommunityIcons name="account-group-outline" size={22} color="#7C3AED" />
+                <View style={[styles.kpiGridCard, { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }]}>
+                  <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
+                    <MaterialCommunityIcons name="account-group-outline" size={22} color="#059669" />
                   </View>
                   <View style={styles.kpiTextCol}>
-                    <Text style={[styles.kpiValueLarge, { color: '#4C1D95' }]}>{totalSantriCount}</Text>
-                    <Text style={[styles.kpiLabelModern, { color: '#7C3AED' }]} numberOfLines={1}>
+                    <Text style={[styles.kpiValueLarge, { color: '#0F172A' }]}>{totalSantriCount}</Text>
+                    <Text style={[styles.kpiLabelModern, { color: '#64748B' }]} numberOfLines={1}>
                       Siswa Terdaftar
                     </Text>
                   </View>

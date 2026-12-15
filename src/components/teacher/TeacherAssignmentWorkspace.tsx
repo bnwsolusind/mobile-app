@@ -606,7 +606,7 @@ export default function TeacherAssignmentWorkspace({
   }, [isTu, isStaff, formSubjectId, formScheduleId, schedules, teacherMaterials]);
 
   const selectedMateriLabel = useMemo(() => {
-    if (!formMateriId) return 'Tugas Mandiri (Tanpa Tautan Modul Belajar)';
+    if (!formMateriId) return 'Tugas Mandiri (Tanpa Tautan Bahan Ajar)';
     const found = teacherMaterials.find((m) => String(m.id) === String(formMateriId));
     if (!found) return 'Materi Pembelajaran';
     return `${found.judul || found.title || 'Materi'} (${found.status === 'published' ? 'Published' : 'Draft'})`;
@@ -1869,7 +1869,7 @@ export default function TeacherAssignmentWorkspace({
             )}
             <View style={styles.staticTitleCol}>
               <Text numberOfLines={1} style={styles.staticTitle}>
-                Workspace Penugasan LMS
+                Tugas & PR
               </Text>
               {isTu || isStaff ? (
                 <View style={styles.tuHeaderBadgeRow}>
@@ -2301,26 +2301,26 @@ export default function TeacherAssignmentWorkspace({
                     key={item.id || idx}
                     style={[
                       styles.assignmentCard,
-                      { borderLeftWidth: 4, borderLeftColor: isDraft ? '#94A3B8' : subjStyle.color },
+                      { borderLeftWidth: 4, borderLeftColor: isDraft ? '#94A3B8' : '#059669' },
                     ]}
                   >
                     <View style={styles.assignmentCardHeader}>
-                      <View style={styles.assignmentBadgeRow}>
+                      <View style={[styles.assignmentBadgeRow, { flexWrap: 'wrap', rowGap: 6 }]}>
                         <View
                           style={[
                             styles.subjectBadge,
-                            { backgroundColor: subjStyle.bg, borderColor: subjStyle.color + '35' },
+                            { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
                           ]}
                         >
                           <MaterialCommunityIcons
                             name={subjStyle.icon as any}
                             size={12}
-                            color={subjStyle.color}
+                            color="#059669"
                             style={{ marginRight: 4 }}
                           />
                           <Text
                             numberOfLines={1}
-                            style={[styles.subjectBadgeText, { color: subjStyle.color }]}
+                            style={[styles.subjectBadgeText, { color: '#065F46' }]}
                           >
                             {subjectName}
                           </Text>
@@ -2441,29 +2441,32 @@ export default function TeacherAssignmentWorkspace({
                       style={[
                         styles.assignmentFooter,
                         {
-                          backgroundColor: subjStyle.bg,
-                          borderTopColor: subjStyle.color + '25',
-                          borderTopWidth: 1.2,
+                          backgroundColor: '#F8FAFC',
+                          borderTopColor: '#E2E8F0',
+                          borderTopWidth: 1,
                           marginHorizontal: -14,
                           marginBottom: -14,
                           paddingHorizontal: 14,
                           paddingVertical: 10,
                           borderBottomLeftRadius: 18,
                           borderBottomRightRadius: 18,
+                          flexDirection: 'column',
+                          alignItems: 'stretch',
+                          gap: 8,
                         },
                       ]}
                     >
                       <View style={styles.deadlineBox}>
-                        <MaterialCommunityIcons name="clock-outline" size={14} color={subjStyle.color} style={{ marginRight: 4 }} />
+                        <MaterialCommunityIcons name="clock-outline" size={14} color="#475569" style={{ marginRight: 4 }} />
                         <Text
                           numberOfLines={1}
-                          style={[styles.deadlineText, { color: subjStyle.color, fontWeight: '700' }]}
+                          style={[styles.deadlineText, { color: '#475569', fontWeight: '600' }]}
                         >
                           Tenggat: {deadlineStr}
                         </Text>
                       </View>
 
-                      <View style={styles.footerActionGroup}>
+                      <View style={[styles.footerActionGroup, { justifyContent: 'flex-end' }]}>
                         {(!isPrincipal || isTeacher) && (
                           <>
                             <TouchableOpacity
@@ -2472,7 +2475,7 @@ export default function TeacherAssignmentWorkspace({
                               style={styles.editIconButton}
                               accessibilityLabel="Ubah Tugas"
                             >
-                              <MaterialCommunityIcons name="pencil-outline" size={15} color="#0284C7" />
+                              <MaterialCommunityIcons name="pencil-outline" size={15} color="#475569" />
                             </TouchableOpacity>
 
                             <TouchableOpacity
@@ -2481,7 +2484,7 @@ export default function TeacherAssignmentWorkspace({
                               style={styles.deleteIconButton}
                               accessibilityLabel="Hapus Tugas"
                             >
-                              <MaterialCommunityIcons name="trash-can-outline" size={15} color="#E11D48" />
+                              <MaterialCommunityIcons name="trash-can-outline" size={15} color="#DC2626" />
                             </TouchableOpacity>
                           </>
                         )}
@@ -2492,7 +2495,7 @@ export default function TeacherAssignmentWorkspace({
                             setSelectedAssignmentFilter(String(item.id));
                             setActiveTab('submissions');
                           }}
-                          style={[styles.viewSubmissionsBtn, { backgroundColor: subjStyle.color }]}
+                          style={[styles.viewSubmissionsBtn, { backgroundColor: '#059669' }]}
                         >
                           <MaterialCommunityIcons name="file-check-outline" size={13} color="#FFFFFF" style={{ marginRight: 4 }} />
                           <Text numberOfLines={1} style={styles.viewSubmissionsBtnText}>
@@ -2710,7 +2713,7 @@ export default function TeacherAssignmentWorkspace({
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
                 {[
                   { key: 'tertulis', label: 'Tertulis', icon: 'lead-pencil', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
-                  { key: 'quiz', label: 'Kuis CBT', icon: 'lightning-bolt', color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE' },
+                  { key: 'quiz', label: 'Kuis Online', icon: 'lightning-bolt', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
                   { key: 'esai', label: 'Esai', icon: 'text-box-outline', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD' },
                   { key: 'dokumen', label: 'Dokumen', icon: 'file-pdf-box', color: '#DC2626', bg: '#FEF2F2', border: '#FECDD3' },
                   { key: 'praktik', label: 'Praktik', icon: 'video-outline', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3' },
@@ -2972,7 +2975,7 @@ export default function TeacherAssignmentWorkspace({
                     <MaterialCommunityIcons name="book-open-page-variant-outline" size={16} color="#059669" />
                   </View>
                   <View style={styles.dropdownLabelCol}>
-                    <Text style={styles.dropdownSubLabel}>Referensi Modul Santri</Text>
+                    <Text style={styles.dropdownSubLabel}>Referensi Bahan Ajar</Text>
                     <Text style={styles.dropdownMainLabel} numberOfLines={1}>
                       {selectedMateriLabel}
                     </Text>

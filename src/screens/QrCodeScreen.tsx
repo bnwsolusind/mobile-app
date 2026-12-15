@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Dimensions,
   Image,
   Modal,
@@ -30,7 +29,6 @@ import { useNavigationHistoryStore } from '../stores/navigationHistoryStore';
 import { useNotificationBadgeStore } from '../stores/notificationBadgeStore';
 import { useMobileConfigStore } from '../stores/mobileConfigStore';
 import { useActiveChildStore } from '../stores/activeChildStore';
-import { AppFeedbackModal, FeedbackType } from '../components/AppFeedbackModal';
 import { StudentIdCardModal } from '../components/StudentIdCardModal';
 import { getStudentAttendanceStatus } from '../utils/studentAttendanceHelper';
 
@@ -84,17 +82,10 @@ function StudentQrCodeScreenContent({ route, navigation }: any) {
   const [studentInfo, setStudentInfo] = useState<any>(null);
   const [qrToken, setQrToken] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
-  const [refreshingQr, setRefreshingQr] = useState<boolean>(false);
 
   // Modals
   const [selectedIdCardStudent, setSelectedIdCardStudent] = useState<any>(null);
   const [showChildSelectorModal, setShowChildSelectorModal] = useState<boolean>(false);
-  const [feedbackModal, setFeedbackModal] = useState<{
-    visible: boolean;
-    type?: FeedbackType;
-    title: string;
-    message?: string;
-  } | null>(null);
 
   // Synchronize with global active child store
   useEffect(() => {
@@ -245,7 +236,7 @@ function StudentQrCodeScreenContent({ route, navigation }: any) {
   // QR Code payload: Harus selalu sama dengan QR Code Kartu Siswa (tidak berubah-ubah)
   const qrCodeData =
     activeChild?.qr_token ||
-    (childNis !== '-' ? `STUDENT_CARD:${childNis}:${childFullName}` : String(activeChild?.id || 'SIMSIT-STUDENT'));
+    (childNis !== '-' ? `STUDENT_CARD:${childNis}:${childFullName}` : String(activeChild?.id || 'DARELIMANEDU-STUDENT'));
 
   // Refresh all data
   const handleRefreshAll = async () => {
@@ -263,34 +254,6 @@ function StudentQrCodeScreenContent({ route, navigation }: any) {
       }
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleManualRefreshQr = async () => {
-    setRefreshingQr(true);
-    try {
-      if (isParent) {
-        const res = await mobileApiService.getPortalChildren();
-        const list = unwrapApiData<any[]>(res) || [];
-        if (list.length > 0) {
-          setChildren(list);
-        }
-      }
-      setFeedbackModal({
-        visible: true,
-        type: 'info',
-        title: 'Kode QR Kartu Siswa',
-        message: 'Kode QR presensi tetap sinkron dan sama dengan QR Code pada Kartu Siswa.',
-      });
-    } catch {
-      setFeedbackModal({
-        visible: true,
-        type: 'info',
-        title: 'Kode QR Siap Digunakan',
-        message: 'Kode QR presensi aktif dan sama dengan Kartu Siswa.',
-      });
-    } finally {
-      setRefreshingQr(false);
     }
   };
 
@@ -492,25 +455,6 @@ function StudentQrCodeScreenContent({ route, navigation }: any) {
               <Text style={styles.qrInstructionText}>
                 Kode QR resmi untuk absensi gerbang sekolah (masuk & pulang) serta absensi kehadiran sesi mata pelajaran di kelas.
               </Text>
-
-              {/* REFRESH TOKEN BUTTON */}
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={handleManualRefreshQr}
-                disabled={refreshingQr}
-                style={styles.refreshQrBtn}
-                accessibilityRole="button"
-                accessibilityLabel="Perbarui Kode QR"
-              >
-                {refreshingQr ? (
-                  <ActivityIndicator size="small" color="#004D32" />
-                ) : (
-                  <>
-                    <MaterialCommunityIcons name="refresh" size={16} color="#004D32" />
-                    <Text style={styles.refreshQrBtnText}>Perbarui Kode QR</Text>
-                  </>
-                )}
-              </TouchableOpacity>
             </View>
           </View>
 
@@ -635,17 +579,6 @@ function StudentQrCodeScreenContent({ route, navigation }: any) {
         student={selectedIdCardStudent}
         onClose={() => setSelectedIdCardStudent(null)}
       />
-
-      {/* Universal Feedback Modal */}
-      {feedbackModal && (
-        <AppFeedbackModal
-          visible={feedbackModal.visible}
-          type={feedbackModal.type || 'info'}
-          title={feedbackModal.title}
-          message={feedbackModal.message}
-          onClose={() => setFeedbackModal(null)}
-        />
-      )}
     </View>
   );
 }
@@ -916,23 +849,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
     lineHeight: 18,
     maxWidth: 290,
-  },
-  refreshQrBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 14,
-    backgroundColor: '#ECFDF5',
-    paddingVertical: 8,
-    paddingHorizontal: 18,
-    borderRadius: 999,
-    borderWidth: 1.2,
-    borderColor: '#A7F3D0',
-    gap: 6,
-  },
-  refreshQrBtnText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#004D32',
   },
 
   /* 2. Guidance Cards */
