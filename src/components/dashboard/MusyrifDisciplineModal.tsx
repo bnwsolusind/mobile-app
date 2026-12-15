@@ -259,7 +259,7 @@ export default function MusyrifDisciplineModal({
     >
       <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' }}>
       <KeyboardAvoidingView
-        style={[styles.container, { flex: 0, maxHeight: '92%', borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' }]}
+        style={[styles.container, { flex: undefined, height: '90%', borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' }]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {/* ── Top Color Accent Bar ── */}
