@@ -284,17 +284,18 @@ export default function TeacherDisciplineModal({
   return (
     <Modal
       visible={visible}
+      transparent
       animationType="slide"
-      presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
+      <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' }}>
       <KeyboardAvoidingView
-        style={styles.container}
+        style={[styles.container, { flex: 0, maxHeight: '92%', borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' }]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* ── Top Color Accent Bar (Orange/Red to Emerald Hero Gradient) ── */}
+        {/* ── Top Color Accent Bar (Seragam Emerald) ── */}
         <LinearGradient
-          colors={['#F59E0B', '#EA580C', '#DC2626']}
+          colors={['#059669', '#047857', '#065F46']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.topAccent}
@@ -891,6 +892,7 @@ export default function TeacherDisciplineModal({
           </View>
         </Modal>
       </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

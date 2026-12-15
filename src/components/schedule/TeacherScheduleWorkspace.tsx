@@ -8,12 +8,12 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppSwitch } from '../ui';
 import { KeyboardSafeModal as Modal } from '../KeyboardSafeModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -1955,11 +1955,11 @@ export default function TeacherScheduleWorkspace({ navigation, user, route }: Te
                     Notifikasi rujukan akan otomatis dikirimkan ke konselor BK sekolah.
                   </Text>
                 </View>
-                <Switch
+                <AppSwitch
                   value={disciplineReferBk}
                   onValueChange={setDisciplineReferBk}
-                  trackColor={{ false: '#CBD5E1', true: '#F59E0B' }}
-                  thumbColor={disciplineReferBk ? '#D97706' : '#FFFFFF'}
+                  activeColor="#D97706"
+                  accessibilityLabel="Rujuk ke Guru BK"
                 />
               </View>
             </ScrollView>

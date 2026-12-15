@@ -8,12 +8,12 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppSwitch } from '../ui';
 import { KeyboardSafeModal as Modal } from '../KeyboardSafeModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -1555,11 +1555,10 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
                   <Text style={styles.toggleLabel}>Acak Urutan Soal</Text>
                   <Text style={styles.toggleSub}>Setiap siswa menerima urutan nomor yang berbeda.</Text>
                 </View>
-                <Switch
+                <AppSwitch
                   value={createModal.acak_soal}
                   onValueChange={(val) => setCreateModal((prev) => ({ ...prev, acak_soal: val }))}
-                  thumbColor={createModal.acak_soal ? '#059669' : '#CBD5E1'}
-                  trackColor={{ false: '#E2E8F0', true: '#A7F3D0' }}
+                  accessibilityLabel="Acak Urutan Soal"
                 />
               </View>
 
@@ -1570,11 +1569,10 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
                   <Text style={styles.toggleLabel}>Acak Urutan Pilihan (A-E)</Text>
                   <Text style={styles.toggleSub}>Opsi jawaban diacak otomatis oleh sistem.</Text>
                 </View>
-                <Switch
+                <AppSwitch
                   value={createModal.acak_jawaban}
                   onValueChange={(val) => setCreateModal((prev) => ({ ...prev, acak_jawaban: val }))}
-                  thumbColor={createModal.acak_jawaban ? '#059669' : '#CBD5E1'}
-                  trackColor={{ false: '#E2E8F0', true: '#A7F3D0' }}
+                  accessibilityLabel="Acak Urutan Pilihan"
                 />
               </View>
 
@@ -1585,13 +1583,12 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
                   <Text style={styles.toggleLabel}>Tampilkan Skor Langsung</Text>
                   <Text style={styles.toggleSub}>Siswa langsung melihat nilai setelah pengumpulan.</Text>
                 </View>
-                <Switch
+                <AppSwitch
                   value={createModal.tampilkan_nilai_langsung}
                   onValueChange={(val) =>
                     setCreateModal((prev) => ({ ...prev, tampilkan_nilai_langsung: val }))
                   }
-                  thumbColor={createModal.tampilkan_nilai_langsung ? '#059669' : '#CBD5E1'}
-                  trackColor={{ false: '#E2E8F0', true: '#A7F3D0' }}
+                  accessibilityLabel="Tampilkan Skor Langsung"
                 />
               </View>
             </View>

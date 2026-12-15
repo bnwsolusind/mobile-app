@@ -9,12 +9,12 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppSwitch } from '../ui';
 import { KeyboardSafeModal as Modal } from '../KeyboardSafeModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -1743,11 +1743,10 @@ export default function TeacherBankSoalWorkspace({
                     {formData.status ? 'Aktif (dapat digunakan dalam paket ujian)' : 'Nonaktif (disembunyikan)'}
                   </Text>
                 </View>
-                <Switch
+                <AppSwitch
                   value={formData.status}
                   onValueChange={(val) => setFormData((prev) => ({ ...prev, status: val }))}
-                  trackColor={{ false: '#CBD5E1', true: '#86EFAC' }}
-                  thumbColor={formData.status ? '#059669' : '#94A3B8'}
+                  accessibilityLabel="Status Butir Soal"
                 />
               </View>
 

@@ -253,12 +253,13 @@ export default function MusyrifDisciplineModal({
   return (
     <Modal
       visible={visible}
+      transparent
       animationType="slide"
-      presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
+      <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' }}>
       <KeyboardAvoidingView
-        style={styles.container}
+        style={[styles.container, { flex: 0, maxHeight: '92%', borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' }]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {/* ── Top Color Accent Bar ── */}
@@ -791,6 +792,7 @@ export default function MusyrifDisciplineModal({
           </View>
         </Modal>
       </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
