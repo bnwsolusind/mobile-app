@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -16,6 +15,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mobileApiService, unwrapApiData } from '../../services/mobileApiService';
+import { appFeedback } from '../../stores/feedbackStore';
 
 interface MusyrifWorshipModalProps {
   visible: boolean;
@@ -186,7 +186,7 @@ export default function MusyrifWorshipModal({
 
   const handleRecordStatus = async (student: any, statusKey: string) => {
     if (!activeSession?.id) {
-      Alert.alert('Sesi Belum Tersedia', 'Pilih sesi ibadah terlebih dahulu.');
+      appFeedback.warning('Sesi Belum Tersedia', 'Pilih sesi ibadah terlebih dahulu.');
       return;
     }
     const sid = String(student.id);
@@ -204,12 +204,12 @@ export default function MusyrifWorshipModal({
       setSessionStatuses((prev) => ({ ...prev, [sid]: statusKey }));
       const msg = `${sName} dicatat "${statusLabel}" pada ${sessLabel}.`;
       setFeedbackBanner({ type: 'success', text: msg });
-      Alert.alert('Presensi Ibadah Tersimpan', msg);
+      appFeedback.success('Presensi Ibadah Tersimpan', msg);
       onSaved?.();
     } catch (err: any) {
       const errMsg = err?.response?.data?.message || 'Tidak dapat menyimpan perubahan presensi ibadah.';
       setFeedbackBanner({ type: 'error', text: errMsg });
-      Alert.alert('Gagal Menyimpan', errMsg);
+      appFeedback.error('Gagal Menyimpan', errMsg);
     } finally {
       setSavingStudentId(null);
     }
@@ -236,12 +236,12 @@ export default function MusyrifWorshipModal({
       const sessLabel = activeSession?.template?.nama || getShortSessionLabel(activeSession);
       const msg = `Seluruh ${filteredStudents.length} santri ditandai Hadir Berjamaah pada ${sessLabel}.`;
       setFeedbackBanner({ type: 'success', text: msg });
-      Alert.alert('Berhasil Disimpan', msg);
+      appFeedback.success('Berhasil Disimpan', msg);
       onSaved?.();
     } catch (err: any) {
       const errMsg = err?.response?.data?.message || 'Gagal menandai semua santri secara massal.';
       setFeedbackBanner({ type: 'error', text: errMsg });
-      Alert.alert('Sebagian Gagal', errMsg);
+      appFeedback.error('Sebagian Gagal', errMsg);
     } finally {
       setBulkSaving(false);
     }

@@ -16,6 +16,7 @@ import { KeyboardSafeModal as Modal } from '../KeyboardSafeModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { mobileApiService, unwrapCollection } from '../../services/mobileApiService';
+import { appFeedback } from '../../stores/feedbackStore';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -223,23 +224,23 @@ export default function TeacherDisciplineModal({
 
   const handleSubmit = async () => {
     if (!selectedStudent) {
-      alert('Silakan pilih siswa/santri terlebih dahulu.');
+      appFeedback.warning('Data Belum Lengkap', 'Silakan pilih siswa/santri terlebih dahulu.');
       return;
     }
 
     if (!selectedCategoryId) {
-      alert('Silakan pilih pasal tata tertib pelanggaran.');
+      appFeedback.warning('Data Belum Lengkap', 'Silakan pilih pasal tata tertib terlebih dahulu.');
       return;
     }
 
     if (!description.trim()) {
-      alert('Silakan isi kronologi / catatan kejadian pelanggaran.');
+      appFeedback.warning('Data Belum Lengkap', 'Silakan isi kronologi / catatan kejadian terlebih dahulu.');
       return;
     }
 
     const numPoints = Number(points);
     if (isNaN(numPoints) || numPoints === 0) {
-      alert('Silakan isi bobot poin yang valid.');
+      appFeedback.warning('Bobot Poin Tidak Valid', 'Silakan isi bobot poin yang valid.');
       return;
     }
 
@@ -275,7 +276,7 @@ export default function TeacherDisciplineModal({
       setActiveTab('history');
     } catch (err: any) {
       console.error('Gagal mencatat pelanggaran tata tertib:', err);
-      alert(err?.response?.data?.message || 'Gagal menyimpan catatan pelanggaran tata tertib.');
+      appFeedback.error('Gagal Menyimpan', err?.response?.data?.message || 'Gagal menyimpan catatan pelanggaran tata tertib.');
     } finally {
       setSubmitting(false);
     }

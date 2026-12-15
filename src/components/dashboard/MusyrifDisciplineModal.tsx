@@ -16,6 +16,7 @@ import { KeyboardSafeModal as Modal } from '../KeyboardSafeModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { mobileApiService } from '../../services/mobileApiService';
+import { appFeedback } from '../../stores/feedbackStore';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -209,13 +210,13 @@ export default function MusyrifDisciplineModal({
 
   const handleSubmit = async () => {
     if (!selectedStudent) {
-      alert('Silakan pilih santri binaan terlebih dahulu.');
+      appFeedback.warning('Data Belum Lengkap', 'Silakan pilih santri binaan terlebih dahulu.');
       return;
     }
 
     const numPoints = Number(points);
     if (isNaN(numPoints) || numPoints === 0) {
-      alert('Silakan isi bobot poin yang valid.');
+      appFeedback.warning('Bobot Poin Tidak Valid', 'Silakan isi bobot poin yang valid.');
       return;
     }
 
@@ -244,7 +245,7 @@ export default function MusyrifDisciplineModal({
       setActiveTab('history');
     } catch (err: any) {
       console.error('Gagal mencatat transaksi poin:', err);
-      alert(err?.response?.data?.message || 'Gagal menyimpan transaksi poin kedisiplinan.');
+      appFeedback.error('Gagal Menyimpan', err?.response?.data?.message || 'Gagal menyimpan transaksi poin kedisiplinan.');
     } finally {
       setSubmitting(false);
     }

@@ -17,6 +17,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mobileApiService, unwrapApiData } from '../../services/mobileApiService';
+import { appFeedback } from '../../stores/feedbackStore';
 
 interface PrincipalTeacherMonitoringModalProps {
   visible: boolean;
@@ -170,7 +171,7 @@ export default function PrincipalTeacherMonitoringModal({
 
   const handleContactTeacher = (phone?: string, name?: string, subject?: string, className?: string) => {
     if (!phone) {
-      alert(`Kontak telepon/WhatsApp untuk ${name || 'guru bersangkutan'} belum tersedia.`);
+      appFeedback.info('Kontak Belum Tersedia', `Kontak telepon/WhatsApp untuk ${name || 'guru bersangkutan'} belum tersedia.`);
       return;
     }
     const cleanPhone = String(phone).replace(/^0/, '62').replace(/[^\d]/g, '');
