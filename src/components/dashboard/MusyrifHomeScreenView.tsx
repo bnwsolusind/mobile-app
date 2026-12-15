@@ -743,38 +743,52 @@ export default function MusyrifHomeScreenView({
           </View>
         )}
 
-        {/* ── SECTION: 8 MENU UTAMA LAYANAN MUSYRIF (4 Kolom Grid Modern) ── */}
-        <View style={styles.menuSectionHeader}>
-          <Text style={styles.sectionTitle}>Menu Operasional Asrama</Text>
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => setShowAllMenusModal(true)}
-            style={styles.seeAllMenuHeaderBtn}
-          >
-            <Text style={styles.seeAllMenuHeaderText}>Katalog Lengkap</Text>
-            <MaterialCommunityIcons name="chevron-right" size={16} color="#059669" />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.menuGridContainer}>
-          {primaryMenuItems.map((item) => (
-            <TouchableOpacity
-              key={item.id}
-              activeOpacity={0.8}
-              onPress={() => handleMenuPress(item.route, (item as any).tab)}
-              style={styles.menuGridTile}
-            >
-              <View style={[styles.menuIconCircle, { backgroundColor: item.bgPastel }]}>
-                <MaterialCommunityIcons name={item.icon} size={24} color={item.color} />
+        {/* ── SECTION: MENU UTAMA MUSYRIF (Identik dengan Kartu Putih & Grid 3 Kolom Guru) ── */}
+        <View style={styles.menuWhiteCard}>
+          <View style={styles.menuCardHeaderRow}>
+            <View style={styles.menuCardTitleLeft}>
+              <View style={styles.menuGridIconSquircle}>
+                <MaterialCommunityIcons name="view-grid" size={18} color="#059669" />
               </View>
-              <Text numberOfLines={2} style={styles.menuTileLabel}>
-                {item.label}
-              </Text>
-              <Text numberOfLines={1} style={styles.menuTileSub}>
-                {item.subtitle}
-              </Text>
+              <Text style={styles.menuCardTitleText}>Menu Utama</Text>
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => setShowAllMenusModal(true)}
+              style={styles.seeAllMenuHeaderBtn}
+            >
+              <Text style={styles.seeAllMenuHeaderText}>Lihat Semua</Text>
+              <MaterialCommunityIcons name="chevron-right" size={15} color="#0284C7" />
             </TouchableOpacity>
-          ))}
+          </View>
+
+          <View style={styles.menuGridContainer}>
+            {primaryMenuItems.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                activeOpacity={0.78}
+                onPress={() => handleMenuPress(item.route, (item as any).tab)}
+                style={[
+                  styles.menuGridTile,
+                  {
+                    backgroundColor: `${item.color}14`,
+                    borderColor: `${item.color}2E`,
+                  },
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name={item.icon}
+                  size={30}
+                  color={item.color}
+                  style={{ marginBottom: 8 }}
+                />
+                <Text numberOfLines={2} style={styles.menuTileLabel}>
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
 
         {/* ── SECTION: CARD ANALITIK SHOLAT & KEPULANGAN HARI INI ── */}
@@ -909,9 +923,14 @@ export default function MusyrifHomeScreenView({
 
           <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
             {filteredCatalogCategories.map((cat, cIdx) => (
-              <View key={cIdx} style={styles.catalogCategoryBlock}>
-                <Text style={styles.catalogCategoryTitle}>{cat.category}</Text>
-                <View style={styles.catalogGrid}>
+              <View key={cIdx} style={styles.catalogCategoryCard}>
+                <View style={styles.catalogCategoryHeaderRow}>
+                  <View style={styles.menuGridIconSquircle}>
+                    <MaterialCommunityIcons name="view-grid-outline" size={16} color="#059669" />
+                  </View>
+                  <Text style={styles.catalogCategoryTitle}>{cat.category}</Text>
+                </View>
+                <View style={styles.catalogGrid3Col}>
                   {cat.items.map((m, mIdx) => (
                     <TouchableOpacity
                       key={mIdx}
@@ -920,18 +939,23 @@ export default function MusyrifHomeScreenView({
                         setShowAllMenusModal(false);
                         handleMenuPress(m.route, (m as any).tab);
                       }}
-                      style={styles.catalogItemCard}
+                      style={[
+                        styles.catalogTile3Col,
+                        {
+                          backgroundColor: `${m.color}14`,
+                          borderColor: `${m.color}2E`,
+                        },
+                      ]}
                     >
-                      <View style={[styles.catalogIconCircle, { backgroundColor: m.bg }]}>
-                        <MaterialCommunityIcons name={m.icon} size={24} color={m.color} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.catalogItemTitle}>{m.label}</Text>
-                        <Text style={styles.catalogItemDesc} numberOfLines={2}>
-                          {m.desc}
-                        </Text>
-                      </View>
-                      <MaterialCommunityIcons name="chevron-right" size={18} color="#CBD5E1" />
+                      <MaterialCommunityIcons
+                        name={m.icon}
+                        size={28}
+                        color={m.color}
+                        style={{ marginBottom: 8 }}
+                      />
+                      <Text numberOfLines={2} style={styles.catalogTileLabel}>
+                        {m.label}
+                      </Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -1409,31 +1433,101 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   seeAllMenuHeaderText: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '800',
-    color: '#059669',
+    color: '#0284C7',
+  },
+  menuWhiteCard: {
+    marginHorizontal: 14,
+    marginBottom: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  menuCardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  menuCardTitleLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  menuGridIconSquircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: '#ECFDF5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuCardTitleText: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#0F172A',
+    letterSpacing: -0.3,
   },
   menuGridContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    paddingHorizontal: 12,
-    gap: 8,
-    marginBottom: 16,
+    gap: 10,
   },
   menuGridTile: {
-    width: (SCREEN_WIDTH - 24 - 24) / 4,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 4,
+    width: '31%',
+    flexGrow: 1,
+    maxWidth: '32%',
+    minHeight: 102,
+    borderRadius: 18,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
     alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+  },
+  catalogCategoryCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 14,
+    marginBottom: 14,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
+  },
+  catalogCategoryHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  catalogGrid3Col: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  catalogTile3Col: {
+    width: '30.5%',
+    minHeight: 96,
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+  },
+  catalogTileLabel: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#0F172A',
+    textAlign: 'center',
+    lineHeight: 15,
   },
   menuIconCircle: {
     width: 44,
