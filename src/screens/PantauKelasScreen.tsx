@@ -1083,17 +1083,22 @@ export default function PantauKelasScreen({ navigation }: any) {
         onRequestClose={() => setSelectedClassForDrilldown(null)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
+          <View style={[styles.modalCard, { overflow: 'hidden' }]}>
+            <LinearGradient
+              colors={['#047857', '#059669', '#10B981']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[styles.modalHeader, { borderBottomWidth: 0, paddingVertical: 16 }]}
+            >
               <View style={styles.modalTitleRow}>
-                <View style={styles.modalIconBox}>
-                  <MaterialCommunityIcons name="account-group" size={18} color="#059669" />
+                <View style={[styles.modalIconBox, { backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' }]}>
+                  <MaterialCommunityIcons name="account-group" size={18} color="#FFFFFF" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.modalTitle} numberOfLines={1}>
+                  <Text style={[styles.modalTitle, { color: '#FFFFFF' }]} numberOfLines={1}>
                     {selectedClassForDrilldown?.name || selectedClassForDrilldown?.nama_kelas || 'Rombel'}
                   </Text>
-                  <Text style={styles.modalSubtitle}>Daftar Santri Terdaftar di Kelas Ini</Text>
+                  <Text style={[styles.modalSubtitle, { color: '#D1FAE5' }]}>Daftar Santri Terdaftar di Kelas Ini</Text>
                 </View>
               </View>
               <TouchableOpacity
@@ -1102,11 +1107,11 @@ export default function PantauKelasScreen({ navigation }: any) {
                   setSelectedStudentIds([]);
                   setSingleStudentToMove(null);
                 }}
-                style={styles.modalCloseBtn}
+                style={[styles.modalCloseBtn, { backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' }]}
               >
-                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+                <MaterialCommunityIcons name="close" size={20} color="#FFFFFF" />
               </TouchableOpacity>
-            </View>
+            </LinearGradient>
 
             {/* Toolbar Aksi Massal Pindah / Kenaikan Kelas */}
             {classStudents.length > 0 && !loadingClassStudents && (
@@ -1709,26 +1714,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    borderRadius: 20,
-    marginBottom: 2,
+    backgroundColor: '#059669',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+    marginBottom: 3,
     maxWidth: '100%',
   },
   pulseDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#059669',
+    backgroundColor: '#A7F3D0',
     marginRight: 5,
   },
   headerBadgeText: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#047857',
+    color: '#FFFFFF',
     letterSpacing: 0.5,
     flexShrink: 1,
   },

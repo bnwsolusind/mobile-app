@@ -10,11 +10,11 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Switch,
   TextInput as NativeTextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppSwitch } from '../components/ui';
 import { KeyboardSafeModal as Modal } from '../components/KeyboardSafeModal';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6667,11 +6667,9 @@ export default function DataManagementScreen({ route, navigation: propNavigation
                       : 'Data dinonaktifkan sementara dari operasional'}
                   </Text>
                 </View>
-                <Switch
+                <AppSwitch
                   value={form.is_active !== false}
                   onValueChange={(value) => setField('is_active', value)}
-                  trackColor={{ false: '#CBD5E1', true: '#A7F3D0' }}
-                  thumbColor={form.is_active !== false ? '#059669' : '#64748B'}
                 />
               </View>
             ) : null}
@@ -7477,18 +7475,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.90)',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
+    backgroundColor: '#059669',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
     alignSelf: 'flex-start',
   },
   headerBadgeText: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#047857',
+    color: '#FFFFFF',
     letterSpacing: 0.5,
   },
   headerMainTitle: {

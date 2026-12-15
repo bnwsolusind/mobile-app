@@ -3789,18 +3789,24 @@ const s = StyleSheet.create({
   headerBadge: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
     gap: 5,
+    backgroundColor: '#059669',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+    marginBottom: 3,
   },
   pulseDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#059669',
+    backgroundColor: '#A7F3D0',
   },
   headerBadgeText: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: '800',
-    color: '#065F46',
+    color: '#FFFFFF',
     letterSpacing: 0.5,
   },
   headerMainTitle: {
