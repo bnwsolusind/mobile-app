@@ -354,12 +354,21 @@ export default function MusyrifHomeScreenView({
       route: '__OPEN_DISCIPLINE_MODAL__',
     },
     {
+      id: 'doa_dzikir',
+      label: 'Doa &\nDzikir',
+      subtitle: 'Harian',
+      icon: 'hands-pray' as const,
+      color: '#F97316',
+      bgPastel: '#FFF7ED',
+      route: 'DoaDzikir',
+    },
+    {
       id: 'semua_menu',
       label: 'Semua\nMenu',
       subtitle: 'Katalog',
       icon: 'view-grid-outline' as const,
-      color: '#475569',
-      bgPastel: '#F8FAFC',
+      color: '#0284C7',
+      bgPastel: '#F0F9FF',
       route: '__OPEN_MODAL__',
     },
   ], []);
@@ -886,83 +895,58 @@ export default function MusyrifHomeScreenView({
         <View style={{ height: 120 }} />
       </ScrollView>
 
-      {/* ── MODAL FULL KATALOG SEMUA MENU MUSYRIF ── */}
+      {/* ── BOTTOM SHEET SEMUA MENU MUSYRIF (Identik dengan Bottom Sheet 4 Kolom Solid Guru) ── */}
       <Modal
         visible={showAllMenusModal}
-        animationType="slide"
-        presentationStyle="pageSheet"
+        transparent
+        animationType="fade"
         onRequestClose={() => setShowAllMenusModal(false)}
       >
-        <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.modalTitle}>Katalog Layanan Musyrif</Text>
-              <Text style={styles.modalSubtitle}>Pusat operasional asrama & ibadah santri</Text>
-            </View>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => setShowAllMenusModal(false)}
-              style={styles.modalCloseBtn}
-            >
-              <MaterialCommunityIcons name="close" size={22} color="#475569" />
-            </TouchableOpacity>
-          </View>
-
-          {/* Search Box */}
-          <View style={styles.searchBox}>
-            <MaterialCommunityIcons name="magnify" size={20} color="#94A3B8" />
-            <TextInput
-              placeholder="Cari menu operasional atau ibadah..."
-              placeholderTextColor="#94A3B8"
-              value={menuSearchQuery}
-              onChangeText={setMenuSearchQuery}
-              style={styles.searchInput}
-              clearButtonMode="while-editing"
-            />
-          </View>
-
-          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
-            {filteredCatalogCategories.map((cat, cIdx) => (
-              <View key={cIdx} style={styles.catalogCategoryCard}>
-                <View style={styles.catalogCategoryHeaderRow}>
-                  <View style={styles.menuGridIconSquircle}>
-                    <MaterialCommunityIcons name="view-grid-outline" size={16} color="#059669" />
-                  </View>
-                  <Text style={styles.catalogCategoryTitle}>{cat.category}</Text>
-                </View>
-                <View style={styles.catalogGrid3Col}>
-                  {cat.items.map((m, mIdx) => (
-                    <TouchableOpacity
-                      key={mIdx}
-                      activeOpacity={0.78}
-                      onPress={() => {
-                        setShowAllMenusModal(false);
-                        handleMenuPress(m.route, (m as any).tab);
-                      }}
-                      style={[
-                        styles.catalogTile3Col,
-                        {
-                          backgroundColor: `${m.color}14`,
-                          borderColor: `${m.color}2E`,
-                        },
-                      ]}
-                    >
-                      <MaterialCommunityIcons
-                        name={m.icon}
-                        size={28}
-                        color={m.color}
-                        style={{ marginBottom: 8 }}
-                      />
-                      <Text numberOfLines={2} style={styles.catalogTileLabel}>
-                        {m.label}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
+        <View style={styles.sheetBackdrop}>
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            activeOpacity={1}
+            onPress={() => setShowAllMenusModal(false)}
+          />
+          <View style={styles.sheetCard}>
+            <View style={styles.sheetHeaderRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.sheetTitle}>Semua Menu</Text>
+                <Text style={styles.sheetSubtitle}>Pilih layanan & modul asrama terpadu</Text>
               </View>
-            ))}
-            <View style={{ height: 40 }} />
-          </ScrollView>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setShowAllMenusModal(false)}
+                style={styles.sheetCloseBtn}
+              >
+                <MaterialCommunityIcons name="close" size={20} color="#475569" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.sheetGrid4Col}
+            >
+              {allCatalogMenus.flatMap((cat) => cat.items).map((m, mIdx) => (
+                <TouchableOpacity
+                  key={`${m.label}-${mIdx}`}
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    setShowAllMenusModal(false);
+                    handleMenuPress(m.route, (m as any).tab);
+                  }}
+                  style={styles.sheetItem4Col}
+                >
+                  <View style={[styles.sheetIconSquircle, { backgroundColor: m.color }]}>
+                    <MaterialCommunityIcons name={m.icon} size={26} color="#FFFFFF" />
+                  </View>
+                  <Text numberOfLines={2} style={styles.sheetItemLabel}>
+                    {m.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
         </View>
       </Modal>
 
@@ -1525,6 +1509,77 @@ const styles = StyleSheet.create({
   catalogTileLabel: {
     fontSize: 11.5,
     fontWeight: '800',
+    color: '#0F172A',
+    textAlign: 'center',
+    lineHeight: 15,
+  },
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'flex-end',
+  },
+  sheetCard: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: 22,
+    paddingHorizontal: 18,
+    paddingBottom: 28,
+    maxHeight: '78%',
+  },
+  sheetHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 18,
+    paddingHorizontal: 4,
+  },
+  sheetTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#0F172A',
+    letterSpacing: -0.3,
+  },
+  sheetSubtitle: {
+    fontSize: 12.5,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  sheetCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetGrid4Col: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingBottom: 10,
+  },
+  sheetItem4Col: {
+    width: '25%',
+    alignItems: 'center',
+    marginBottom: 20,
+    paddingHorizontal: 4,
+  },
+  sheetIconSquircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  sheetItemLabel: {
+    fontSize: 11.5,
+    fontWeight: '700',
     color: '#0F172A',
     textAlign: 'center',
     lineHeight: 15,
