@@ -610,7 +610,7 @@ export default function LoginScreen() {
                   <MaterialCommunityIcons name="fingerprint" size={26} color="#18A165" />
                 )}
               </View>
-              <Text style={styles.columnCardTitle}>Biometrik</Text>
+              <Text style={styles.columnCardTitle}>Sidik Jari</Text>
               <Text numberOfLines={1} style={styles.columnCardSub}>
                 {storedBiometric ? 'Sidik Jari / Wajah' : 'Login Cepat'}
               </Text>

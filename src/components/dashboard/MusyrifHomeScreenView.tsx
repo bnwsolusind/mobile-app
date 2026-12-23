@@ -288,7 +288,7 @@ export default function MusyrifHomeScreenView({
       gradientColors: ['#FFF1F2', '#FFE4E6'],
       borderColor: '#FECDD3',
       valueColor: '#BE123C',
-      subDetail: 'Menunggu review & check-out musyrif',
+      subDetail: 'Menunggu tinjauan & keluar musyrif',
       actionLabel: 'Verifikasi',
       onPressAction: () => navigation.navigate('Absensi', { tab: 'boarding' }),
     },

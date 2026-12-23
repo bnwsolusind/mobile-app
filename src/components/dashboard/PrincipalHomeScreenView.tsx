@@ -691,7 +691,7 @@ export default function PrincipalHomeScreenView({
                     <Text numberOfLines={1} style={styles.sectionTitleBold}>Supervisi KBM Hari Ini</Text>
                     <View style={styles.livePulseBadge}>
                       <View style={styles.livePulseDot} />
-                      <Text style={styles.livePulseText}>LIVE</Text>
+                      <Text style={styles.livePulseText}>LANGSUNG</Text>
                     </View>
                   </View>
                   <Text numberOfLines={1} style={styles.sectionSubtitleText}>

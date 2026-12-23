@@ -4281,7 +4281,7 @@ export default function HomeScreen({ navigation, route }: any) {
                       <MaterialCommunityIcons name="timeline-clock-outline" size={34} color="#CBD5E1" />
                       <Text style={styles.activityTimelineEmptyTitle}>Belum Ada Aktivitas Hari Ini</Text>
                       <Text style={styles.activityTimelineEmptySub}>
-                        Data presensi mapel, sholat, dan tahfizh yang diinput guru atau musyrif hari ini akan otomatis tampil di sini secara realtime.
+                        Data presensi mapel, sholat, dan tahfizh yang diinput guru atau musyrif hari ini akan otomatis tampil di sini secara langsung.
                       </Text>
                     </View>
                   )}
@@ -6063,7 +6063,7 @@ export default function HomeScreen({ navigation, route }: any) {
               <MaterialCommunityIcons name="timeline-clock-outline" size={34} color="#CBD5E1" />
               <Text style={styles.activityTimelineEmptyTitle}>Belum Ada Aktivitas Hari Ini</Text>
               <Text style={styles.activityTimelineEmptySub}>
-                Data presensi mapel, sholat, dan tahfizh yang diinput guru atau musyrif hari ini akan otomatis tampil di sini secara realtime.
+                Data presensi mapel, sholat, dan tahfizh yang diinput guru atau musyrif hari ini akan otomatis tampil di sini secara langsung.
               </Text>
             </View>
           )}

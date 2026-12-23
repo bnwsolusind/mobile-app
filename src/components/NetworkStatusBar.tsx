@@ -97,7 +97,7 @@ export default function NetworkStatusBar() {
           color="#FFFFFF"
         />
         <Text numberOfLines={1} style={styles.pillText}>
-          {isRed ? 'Tidak Ada Koneksi' : 'Online'}
+          {isRed ? 'Tidak Ada Koneksi' : 'Terhubung'}
         </Text>
         {isRed && (
           <TouchableOpacity
