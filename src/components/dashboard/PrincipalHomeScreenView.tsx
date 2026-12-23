@@ -397,7 +397,7 @@ export default function PrincipalHomeScreenView({
           </View>
           <View style={styles.titleCol}>
             <Text style={styles.roleTitleText}>
-              {isDivisi ? 'Divisi Pendidikan' : 'Kepala Sekolah'}
+              {userPosition}
             </Text>
             <Text style={styles.unitSubtitleText} numberOfLines={1}>
               {unitName}
@@ -454,7 +454,7 @@ export default function PrincipalHomeScreenView({
           {userName}
         </Text>
         <Text style={styles.greetingUserRole} numberOfLines={1}>
-          {isDivisi ? 'Divisi Pendidikan' : 'Kepala Sekolah'} • {unitName}
+          {userPosition} • {unitName}
         </Text>
 
         {/* Pill Tanggal Format Bahasa Indonesia Dinamis */}
