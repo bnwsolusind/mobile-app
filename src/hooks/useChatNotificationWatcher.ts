@@ -4,7 +4,7 @@ import { mobileApiService, unwrapCollection } from '../services/mobileApiService
 import { notificationService } from '../services/notificationService';
 import { ntfyRealtimeService } from '../services/ntfyRealtimeService';
 import { useChatBadgeStore } from '../stores/chatBadgeStore';
-import { isParentRole, isTeacherRole, isTuRole } from '../utils/roles';
+import { isAlumniRole, isParentRole, isStudentRole, isTeacherRole, isTuRole } from '../utils/roles';
 
 interface Contact {
   user_id: string;
@@ -23,6 +23,8 @@ export function useChatNotificationWatcher(onNavigateChat?: (teacherId?: string)
   const token = useAuthStore((state) => state.token);
   const roles = useAuthStore((state) => state.roles);
   const isParent = isParentRole(roles);
+  const isStudent = isStudentRole(roles);
+  const isAlumni = isAlumniRole(roles);
   const isTeacher = isTeacherRole(roles) || isTuRole(roles);
 
   // Map of sender_id -> last_message_at to detect brand new messages
@@ -129,7 +131,7 @@ export function useChatNotificationWatcher(onNavigateChat?: (teacherId?: string)
           }
         }
 
-        if (!isParent) {
+        if (!isParent && !isStudent && !isAlumni) {
           const empConvRes = await mobileApiService.getEmployeeChatConversations().catch(() => null);
           if (empConvRes) {
             const empConversations = unwrapCollection<any>(empConvRes);

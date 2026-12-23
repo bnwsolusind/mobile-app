@@ -20,7 +20,7 @@ import PrincipalTeacherMonitoringModal from './PrincipalTeacherMonitoringModal';
 import PrincipalDisciplineModal from './PrincipalDisciplineModal';
 
 import { useAuthStore } from '../../stores/authStore';
-import { isDivisiRole } from '../../utils/roles';
+import { isDivisiRole, roleLabel } from '../../utils/roles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -140,7 +140,7 @@ export default function PrincipalHomeScreenView({
     user?.employee?.position?.name ||
     user?.position ||
     user?.role_name ||
-    (isDivisi ? 'Divisi Pendidikan' : 'Kepala Sekolah');
+    roleLabel(user?.roles || [], isDivisi ? 'Divisi Pendidikan' : 'Kepala Sekolah');
 
   const unitName = useMemo(() => {
     const candidate =

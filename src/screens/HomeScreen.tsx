@@ -5899,7 +5899,11 @@ export default function HomeScreen({ navigation, route }: any) {
                 <View style={styles.activityTimelineDateRow}>
                   <MaterialCommunityIcons name="calendar-check" size={12} color="#059669" style={{ marginRight: 3 }} />
                   <Text style={styles.activityTimelineDateTitle} numberOfLines={1}>
-                    {new Date(viewedDate + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                    {(() => {
+                      const d = viewedDate ? new Date(`${viewedDate}T00:00:00`) : new Date();
+                      const valid = !Number.isNaN(d.getTime()) ? d : new Date();
+                      return valid.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+                    })()}
                   </Text>
                   {isViewingToday && (
                     <View style={styles.activityTodayBadge}>

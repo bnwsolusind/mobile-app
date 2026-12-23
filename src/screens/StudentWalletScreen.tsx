@@ -540,7 +540,7 @@ export default function StudentWalletScreen() {
             { id: 'topup', label: 'Top Up', icon: 'wallet-plus-outline' },
             { id: 'mutasi', label: 'Transaksi', icon: 'format-list-bulleted' },
             { id: 'limit', label: 'Limit', icon: 'shield-check-outline' },
-            { id: 'pin', label: 'PIN 6-Digit', icon: 'lock-outline' },
+            { id: 'pin', label: 'PIN', icon: 'lock-outline' },
           ].map((tab) => {
             const active = activeTab === tab.id;
             return (
