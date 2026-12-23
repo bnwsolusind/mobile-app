@@ -42,6 +42,8 @@ import { appFeedback } from '../stores/feedbackStore';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   isAdminUnitRole,
+  isWakaKurikulumRole,
+  isWakaKesiswaanRole,
   isAlumniRole,
   isDivisiRole,
   isFoundationRole,
@@ -421,7 +423,8 @@ export default function HomeScreen({ navigation, route }: any) {
   const foundation = isFoundationRole(roles);
   const superAdmin = isSuperAdminRole(roles);
   const adminUnit = isAdminUnitRole(roles);
-  const principal = isPrincipalRole(roles);
+  const waka = isWakaKurikulumRole(roles) || isWakaKesiswaanRole(roles);
+  const principal = isPrincipalRole(roles) || adminUnit || waka;
   const teacher = isTeacherRole(roles);
   const parent = isParentRole(roles);
   const student = isStudentRole(roles);
@@ -430,7 +433,7 @@ export default function HomeScreen({ navigation, route }: any) {
   const staff = tu || operator;
   const alumni = isAlumniRole(roles);
   const divisi = isDivisiRole(roles);
-  const isTuOnly = tu && !principal && !foundation && !superAdmin && !divisi;
+  const isTuOnly = (tu || operator) && !principal && !foundation && !superAdmin && !divisi;
   const musyrif = isMusyrifRole(roles);
   const isDualRole = teacher && musyrif;
   const [dualRoleMode, setDualRoleMode] = useState<'teacher' | 'musyrif'>('musyrif');
@@ -1216,7 +1219,7 @@ export default function HomeScreen({ navigation, route }: any) {
   const [homeWalletBalance, setHomeWalletBalance] = useState<number | null>(null);
   // Menu Utama aktif secara dinamis untuk peran pendidik (Guru, Musyrif) dan manajemen sekolah
   const isEducatorOrStaff = isTeacherRole(roles) || isMusyrifRole(roles) || isStaffRole(roles) || isPrincipalRole(roles) || isFoundationRole(roles) || isDivisiRole(roles);
-  const SHOW_MAIN_MENU = isEducatorOrStaff;
+  const SHOW_MAIN_MENU = isEducatorOrStaff || alumni;
 
   const toggleMenuExpansion = useCallback(() => {
     if (
@@ -1975,8 +1978,13 @@ export default function HomeScreen({ navigation, route }: any) {
     (route: string, tabKey?: string) => {
       if (route === '__OPEN_DISCIPLINE_MODAL__' || route === '__OPEN_STUDENT_DISCIPLINE_MODAL__' || route === '__DISCIPLINE__') {
         if (parent || student) {
+          const targetChild = parentChildren[activeChildIndex] || selectedPortalChild || undefined;
+          const targetChildId = targetChild?.id || targetChild?.student_id || effectiveGateStudentId;
+          if (!checkPortalGateAccess('StudentDiscipline', targetChildId, currentHomeGate, navigation)) {
+            return;
+          }
           navigation.navigate('StudentDiscipline', {
-            student: parentChildren[activeChildIndex] || selectedPortalChild || undefined,
+            student: targetChild,
           });
         } else {
           setShowTeacherDisciplineModal(true);
@@ -8048,21 +8056,8 @@ export default function HomeScreen({ navigation, route }: any) {
                   (c) => String(c.id || c.student_id) === String(sppSelectedChildId)
                 ) || parentChildren[0];
                 const studentName = targetChild?.nama_lengkap || targetChild?.name || targetChild?.full_name || 'Ananda';
-                const targetMeta = targetChild?.metadata || {};
-                const targetPembiayaan = targetMeta?.pembiayaan || {};
-                const rawId =
-                  targetMeta?.nis_pembayaran ||
-                  targetPembiayaan?.nip_pembayaran ||
-                  targetPembiayaan?.nis_pembayaran ||
-                  targetMeta?.no_pendaftaran ||
-                  targetChild?.nis ||
-                  '';
-                const cleanId = String(rawId).replace(/\D/g, '');
-                const bsiPrefix = sppPaymentInfo?.va_biller_code || '9023';
-                const fallbackVa = cleanId
-                  ? (cleanId.startsWith(bsiPrefix) ? cleanId : `${bsiPrefix}${cleanId}`)
-                  : null;
-                const vaNumber = sppPaymentInfo?.student_va || fallbackVa;
+                // Hanya tampilkan nomor VA resmi yang benar-benar diterbitkan oleh backend/bank (jangan membuat VA sintetis)
+                const vaNumber = sppPaymentInfo?.student_va || null;
                 const bankName = sppPaymentInfo?.va_bank_name || 'Bank Syariah Indonesia (BSI)';
 
                 if (!vaNumber) return null;
@@ -10247,7 +10242,7 @@ export default function HomeScreen({ navigation, route }: any) {
                                 letterSpacing: 0.2,
                               }}
                             >
-                              Locked
+                              Terkunci
                             </Text>
                           </View>
                         )}

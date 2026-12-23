@@ -184,7 +184,9 @@ export default function FoundationDashboardView({
                   Supervisi Disiplin & SP Yayasan
                 </Text>
                 <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, marginLeft: 6 }}>
-                  <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#B45309' }}>6 UNIT</Text>
+                  <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#B45309' }}>
+                    {totalUnits && totalUnits !== '-' ? `${totalUnits} UNIT` : 'SEMUA UNIT'}
+                  </Text>
                 </View>
               </View>
               <Text style={{ fontSize: 11, color: '#78350F', marginTop: 2 }}>

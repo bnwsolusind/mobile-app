@@ -294,7 +294,7 @@ export default function MaterialScreen({ route, navigation }: any) {
 
     return {
       unitName: String(unitTarget).toUpperCase(),
-      address: rawAddress || 'Kompleks Kampus Pendidikan Terpadu SIT · Administrasi Tata Usaha & Akademik',
+      address: rawAddress || 'Administrasi Tata Usaha & Akademik Sekolah',
       contact: contactParts.length > 0 ? contactParts.join(' • ') : 'Pusat Informasi & Layanan Terpadu Sekolah',
     };
   }, [user, teacherDashboard, currentUserUnitName, config]);

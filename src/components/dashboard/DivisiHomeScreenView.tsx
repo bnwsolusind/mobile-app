@@ -157,7 +157,7 @@ export default function DivisiHomeScreenView({
     overview?.total_units ??
     dashboard?.total_units ??
     overview?.totalUnits ??
-    6;
+    '-';
 
   const totalClasses =
     overview?.total_classes ??
@@ -166,7 +166,7 @@ export default function DivisiHomeScreenView({
     kpis?.total_kelas?.total ??
     studentDashboardStats?.total_kelas ??
     overview?.totalClasses ??
-    33;
+    '-';
 
   // 2. 8 Menu Asli Milik Divisi Pendidikan (Format Squircle Pastel 4 Kolom x 2 Baris)
   const primaryMenuItems = useMemo(() => [
@@ -768,7 +768,9 @@ export default function DivisiHomeScreenView({
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Text numberOfLines={1} style={styles.sectionTitleBold}>Supervisi Disiplin & SP Antar-Unit</Text>
                     <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, marginLeft: 6 }}>
-                      <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#B45309' }}>6 UNIT</Text>
+                      <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#B45309' }}>
+                        {totalUnits && totalUnits !== '-' ? `${totalUnits} UNIT` : 'SEMUA UNIT'}
+                      </Text>
                     </View>
                   </View>
                   <Text numberOfLines={1} style={styles.sectionSubtitleText}>

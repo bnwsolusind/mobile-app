@@ -163,9 +163,9 @@ export default function EmployeeHeaderCard({
       const totalPegawai = overview?.total_employees ?? dashboard?.total_employees ?? 0;
       const totalUnits = overview?.total_units ?? dashboard?.total_units ?? 0;
       return [
-        { label: 'Total Santri', value: `${totalSiswa || '1.050'} Santri`, icon: 'account-group', color: '#34D399' },
-        { label: 'SDM Pegawai', value: `${totalPegawai || '120'} Orang`, icon: 'briefcase-account', color: '#60A5FA' },
-        { label: 'Unit Yayasan', value: `${totalUnits || '7'} Unit`, icon: 'domain', color: '#FBBF24' },
+        { label: 'Total Santri', value: `${Number(totalSiswa || 0).toLocaleString('id-ID')} Santri`, icon: 'account-group', color: '#34D399' },
+        { label: 'SDM Pegawai', value: `${Number(totalPegawai || 0).toLocaleString('id-ID')} Orang`, icon: 'briefcase-account', color: '#60A5FA' },
+        { label: 'Unit Yayasan', value: `${Number(totalUnits || 0).toLocaleString('id-ID')} Unit`, icon: 'domain', color: '#FBBF24' },
       ];
     }
     return [

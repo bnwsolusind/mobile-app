@@ -704,7 +704,7 @@ export default function TeacherDashboardView({
       if (typeof onOpenAllMenus === 'function') {
         onOpenAllMenus();
       } else {
-        navigation?.navigate('Menu');
+        navigation?.navigate('Beranda');
       }
       return;
     }

@@ -208,13 +208,14 @@ export const homeLayoutKeyForRoles = (roles: unknown[]): string => {
   if (isSuperAdminRole(roles)) return 'super_admin';
   if (isAdminUnitRole(roles)) return 'principal';
   if (isFoundationRole(roles)) return 'foundation';
-  if (isPrincipalRole(roles)) return 'principal';
+  if (isPrincipalRole(roles) || isWakaKurikulumRole(roles) || isWakaKesiswaanRole(roles)) return 'principal';
   if (isDivisiRole(roles)) return 'divisi';
-  if (isTuRole(roles)) return 'tu';
+  if (isTuRole(roles) || isOperatorRole(roles)) return 'tu';
   if (isTeacherRole(roles)) return 'teacher';
   if (isMusyrifRole(roles)) return 'musyrif';
   if (isParentRole(roles)) return 'parent';
   if (isStudentRole(roles)) return 'student';
+  if (isAlumniRole(roles)) return 'alumni';
   return 'staff';
 };
 
@@ -230,7 +231,7 @@ export const dashboardEndpointForRoles = (roles: unknown[]): string => {
   if (hasAnyRole(roles, ROLES.OPERATOR)) return '/dashboard/operator';
   if (hasAnyRole(roles, ROLES.WAKA_KURIKULUM)) return '/dashboard/waka-kurikulum';
   if (hasAnyRole(roles, ROLES.WAKA_KESISWAAN)) return '/dashboard/waka-kesiswaan';
-  if (isParentRole(roles) || isStudentRole(roles)) return '/portal/dashboard';
+  if (isParentRole(roles) || isStudentRole(roles) || isAlumniRole(roles)) return '/portal/dashboard';
   return '/employees/dashboard';
 };
 

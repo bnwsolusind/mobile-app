@@ -2891,7 +2891,7 @@ function StudentScheduleScreenContent({ route, navigation }: any) {
                 />
                 <MaterialCommunityIcons name="calendar-today" size={17} color="#FFFFFF" style={{ marginRight: 6 }} />
                 <Text style={styles.modalQuickTodayBtnText}>
-                  Pilih Hari Ini (Sabtu, 17 Oktober 2026)
+                  Pilih Hari Ini ({new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })})
                 </Text>
               </TouchableOpacity>
             </View>

@@ -1460,8 +1460,21 @@ export default function GradeScreen({ route }: any) {
   }, [payload.items, getPredicate]);
 
   const filteredAcademicSubjects = useMemo(() => {
-    return academicSubjects;
-  }, [academicSubjects]);
+    const q = search.trim().toLowerCase();
+    return academicSubjects.filter((subj) => {
+      if (q) {
+        const nameMatch = String(subj.name || '').toLowerCase().includes(q);
+        const teacherMatch = String(subj.teacher || '').toLowerCase().includes(q);
+        if (!nameMatch && !teacherMatch) return false;
+      }
+      const kkmVal = Number(subj.kkm || 75);
+      const scoreVal = Number(subj.score || 0);
+      if (academicFilter === 'high') return scoreVal >= kkmVal;
+      if (academicFilter === 'remedial') return scoreVal > 0 && scoreVal < kkmVal;
+      if (academicFilter === 'pending') return scoreVal <= 0;
+      return true;
+    });
+  }, [academicSubjects, search, academicFilter]);
 
   const academicAverage = useMemo<number | null>(() => {
     if (payload.summary?.average_score != null) return Math.round(Number(payload.summary.average_score));
@@ -1540,7 +1553,7 @@ export default function GradeScreen({ route }: any) {
         const rawTajwid = log.tajwid ?? log.metadata?.tajwid ?? null;
         const rawAdab = log.adab ?? log.metadata?.adab ?? null;
 
-        const pred = log.grade || log.predicate || (typeof log.nilai === 'string' && isNaN(Number(log.nilai)) ? log.nilai : (sc > 0 ? getPredicate(sc) : (rawKelancaran || '-')));
+        const pred = log.grade || log.predicate || (typeof log.nilai === 'string' && isNaN(Number(log.nilai)) ? log.nilai : (sc > 0 ? getTahfizhPredicate(sc) : (rawKelancaran || '-')));
 
         const isPureNum = (v: any) => v !== null && v !== undefined && (typeof v === 'number' || (/^\d+(\.\d+)?$/.test(String(v).trim())));
 
@@ -1579,7 +1592,7 @@ export default function GradeScreen({ route }: any) {
   }, [dynamicTahfizhList]);
 
   const tahfizhCount = useMemo(() => dynamicTahfizhList.length, [dynamicTahfizhList]);
-  const tahfizhPredicate = useMemo(() => (tahfizhAverage != null ? getPredicate(tahfizhAverage) : '-'), [tahfizhAverage, getPredicate]);
+  const tahfizhPredicate = useMemo(() => (tahfizhAverage != null ? getTahfizhPredicate(tahfizhAverage) : '-'), [tahfizhAverage]);
 
   // 3. Canonical Mutabaah Aspects & Stats (Berasal murni dari API)
   const mutabaahAspects = useMemo(() => {

@@ -16,6 +16,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { getApiErrorMessage } from '../services/api';
 import { mobileApiService } from '../services/mobileApiService';
 import { useAuthStore } from '../stores/authStore';
+import { usePortalGateStore } from '../stores/portalGateStore';
 import { offlineCache } from '../utils/offlineCache';
 import AppFeedbackModal, { FeedbackType } from '../components/AppFeedbackModal';
 import EmptyStateCard from '../components/EmptyStateCard';
@@ -97,13 +98,25 @@ export default function StudentPortalScreen() {
     }
 
     try {
-      const [dashboardResponse, listResponse] = await Promise.all([
-        mobileApiService.getPortalDashboard(),
-        mobileApiService.getPortalResource(tab),
-      ]);
+      const dashboardResponse = await mobileApiService.getPortalDashboard();
       const freshProf = unwrap<any>(dashboardResponse)?.student;
-      const freshRecs = unwrap<RecordItem[]>(listResponse) || [];
       if (freshProf) setProfile(freshProf);
+
+      const gateState = usePortalGateStore.getState();
+      const studentGate = gateState.getGate(freshProf?.id || (user as any)?.student_id || user?.id);
+      const isGatedLocked = Boolean(
+        studentGate &&
+        studentGate.allowed === false &&
+        !(Array.isArray(studentGate.unlocked_menus) && studentGate.unlocked_menus.includes(tab))
+      );
+
+      if (isGatedLocked) {
+        setRecords([]);
+        return;
+      }
+
+      const listResponse = await mobileApiService.getPortalResource(tab);
+      const freshRecs = unwrap<RecordItem[]>(listResponse) || [];
       setRecords(freshRecs);
       void offlineCache.set(cacheKey, { profile: freshProf, records: freshRecs });
     } catch (err: any) {

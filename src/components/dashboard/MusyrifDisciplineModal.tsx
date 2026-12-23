@@ -435,7 +435,7 @@ export default function MusyrifDisciplineModal({
                       {selectedCategory
                         ? `[${selectedCategory.code || 'Pasal'}] ${selectedCategory.name} (-${selectedCategory.point_weight} Poin)`
                         : loadingCategories
-                        ? 'Memuat 122 pasal tata tertib...'
+                        ? 'Memuat daftar pasal tata tertib...'
                         : 'Cari & Pilih Pasal Regulasi TU...'}
                     </Text>
                   </View>
@@ -719,7 +719,9 @@ export default function MusyrifDisciplineModal({
               <View style={styles.pickerHeader}>
                 <View>
                   <Text style={styles.pickerTitle}>Tata Tertib & Regulasi TU</Text>
-                  <Text style={styles.pickerSubtitle}>122 Pasal Resmi Asrama & Sekolah</Text>
+                  <Text style={styles.pickerSubtitle}>
+                    {categories.length > 0 ? `${categories.length} Pasal` : 'Daftar Pasal'} Resmi Asrama & Sekolah
+                  </Text>
                 </View>
                 <TouchableOpacity onPress={() => setShowCategoryPicker(false)}>
                   <MaterialCommunityIcons name="close" size={20} color="#475569" />

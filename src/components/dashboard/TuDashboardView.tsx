@@ -381,7 +381,7 @@ export default function TuDashboardView({ dashboard, navigation }: TuDashboardVi
         </View>
         <View style={styles.qBtnGrid}>
           <QBtn icon="database-outline"       iconBg="#059669" label="Data Master"      onPress={() => navigation?.navigate('Data')} />
-          <QBtn icon="school"                 iconBg="#D97706" label="Kelola Alumni"    onPress={() => navigation?.navigate('Data', { initialResource: 'students', filterStatus: 'lulus', mode: 'alumni' })} />
+          <QBtn icon="school"                 iconBg="#D97706" label="Kelola Alumni"    onPress={() => navigation?.navigate('MutasiSiswa')} />
           <QBtn icon="cash-multiple"          iconBg="#E11D48" label="Tagihan Siswa"    onPress={() => navigation?.navigate('Tagihan')} />
           <QBtn icon="book-open-page-variant" iconBg="#8B5CF6" label="Catatan Siswa"    onPress={() => navigation?.navigate('Komentar')} />
         </View>

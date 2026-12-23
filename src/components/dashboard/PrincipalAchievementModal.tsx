@@ -56,7 +56,7 @@ const INITIAL_FORM = {
   kategori: 'tahfizh' as 'tahfizh' | 'akademik' | 'olahraga' | 'seni',
   tingkat: 'Provinsi' as 'Sekolah' | 'Kecamatan' | 'Kota' | 'Provinsi' | 'Nasional' | 'Internasional',
   peringkat: 'Juara 1',
-  tahun: '2026',
+  tahun: String(new Date().getFullYear()),
 };
 
 export default function PrincipalAchievementModal({
@@ -116,7 +116,7 @@ export default function PrincipalAchievementModal({
           : 'akademik';
         const tingkat = a.tingkat || a.tingkat_prestasi || 'Sekolah';
         const peringkat = a.peringkat || a.nilai_prestasi || 'Juara 1';
-        const tahun = a.tahun || (a.tanggal_prestasi ? String(a.tanggal_prestasi).substring(0, 4) : '2026');
+        const tahun = a.tahun || (a.tanggal_prestasi ? String(a.tanggal_prestasi).substring(0, 4) : String(new Date().getFullYear()));
         const isVer = a.status_verifikasi === 'terverifikasi' || String(a.keterangan || '').toLowerCase().includes('terverifikasi');
         return {
           id: a.id || idx + 1,
