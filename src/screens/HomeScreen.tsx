@@ -2090,10 +2090,13 @@ export default function HomeScreen({ navigation, route }: any) {
     }
   };
 
+  const [brandLogoError, setBrandLogoError] = useState(false);
+
   const dynamicBrandLogoSource = useMemo(() => {
+    if (brandLogoError) return SPLASH_LOGO;
     const url = mobileConfig?.branding?.logo_url || mobileConfig?.branding?.fallback_logo_url;
     return url ? { uri: url } : SPLASH_LOGO;
-  }, [mobileConfig?.branding?.logo_url, mobileConfig?.branding?.fallback_logo_url]);
+  }, [brandLogoError, mobileConfig?.branding?.logo_url, mobileConfig?.branding?.fallback_logo_url]);
 
   const dynamicCardLogoSource = useMemo(() => {
     const url = mobileConfig?.branding?.logo_url || mobileConfig?.branding?.fallback_logo_url;
@@ -5016,6 +5019,21 @@ export default function HomeScreen({ navigation, route }: any) {
             unreadNotificationCount={unreadNotificationCount}
             onOpenAllMenus={() => setShowAllMenusModal(true)}
           />
+        ) : (foundation || superAdmin) ? (
+          /* ============================================================ */
+          /* HALAMAN UTAMA ROLE YAYASAN & SUPER ADMIN (GENERASI BARU)     */
+          /* Full-Bleed Cerah, Pil Tanggal, Kartu Putih Aksen & Ikon Solid*/
+          /* ============================================================ */
+          <FoundationDashboardView
+            user={user}
+            dashboard={dashboard}
+            roles={roles}
+            navigation={navigation}
+            announcements={announcements}
+            topInset={topInset}
+            unreadNotificationCount={unreadNotificationCount}
+            onOpenAllMenus={() => setShowAllMenusModal(true)}
+          />
         ) : (isDualRole && !isDualRoleWorkspaceActive) ? (
           /* ============================================================ */
           /* GERBANG PEMILIHAN RUANG KERJA DUAL-ROLE GURU & MUSYRIF       */
@@ -5110,6 +5128,7 @@ export default function HomeScreen({ navigation, route }: any) {
                     source={dynamicBrandLogoSource}
                     style={styles.headerLogoImg}
                     resizeMode="contain"
+                    onError={() => setBrandLogoError(true)}
                   />
                 </View>
                 <View style={styles.headerBrandTextCol}>
@@ -5342,7 +5361,7 @@ export default function HomeScreen({ navigation, route }: any) {
         {/* SHEET PUTIH/SLATE: Melengkung Dimulai Tepat di Bawah Anak    */}
         {/* Body otomatis bergeser ke bawah saat sticky header aktif      */}
         {/* ============================================================ */}
-        {(!parent && !isTuOnly && !teacher && !principal && !divisi && !(isDualRole && !isDualRoleWorkspaceActive)) && (
+        {(!parent && !isTuOnly && !teacher && !principal && !divisi && !foundation && !superAdmin && !(isDualRole && !isDualRoleWorkspaceActive)) && (
           <Animated.View style={styles.curvedSheetBody}>
 
         {tu && !principal && !foundation && !superAdmin && !divisi ? (
@@ -6574,13 +6593,10 @@ export default function HomeScreen({ navigation, route }: any) {
         )}
 
         {/* ============================================================ */}
-        {/* SECTION: DASHBOARD PERAN PEGAWAI / GURU / PIMPINAN (NON-ORTU) */}
+        {/* SECTION: DASHBOARD PERAN PEGAWAI / STAF GENERIK (NON-ORTU)   */}
         {/* ============================================================ */}
         {(!parent && !student && !alumni) && (
           <>
-            {(foundation || superAdmin) && (
-              <FoundationDashboardView dashboard={dashboard} navigation={navigation} />
-            )}
             {/* Staff generik (Operator, dll) */}
             {staff && !tu && !teacher && !principal && !foundation && !superAdmin && !divisi && (
               <StaffDashboardView dashboard={dashboard} navigation={navigation} />
@@ -6589,7 +6605,7 @@ export default function HomeScreen({ navigation, route }: any) {
         )}
 
         {/* SECTION: Berita & Informasi (Harmonized Emerald Card Container & List Content) */}
-        {!parent && !teacher && !principal && !divisi && (
+        {!parent && !teacher && !principal && !divisi && !foundation && !superAdmin && (
           <View style={[styles.homeWidgetCardContainer, styles.homeWidgetCardContainerEmerald]}>
             {/* Header Card: Background Pastel Banner, Solid Emerald Squircle Icon, White Icon, Subtitle, Action Badge */}
             <View style={[styles.homeWidgetCardHeaderRow, styles.homeWidgetCardHeaderRowEmerald]}>
