@@ -11,6 +11,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { AuthUser } from '../../stores/authStore';
 import {
+  isAlumniRole,
   isTeacherRole,
   isPrincipalRole,
   isFoundationRole,
@@ -45,6 +46,7 @@ export default function EmployeeHeaderCard({
   const superAdmin = isSuperAdminRole(roles);
   const tu = isTuRole(roles);
   const isDivisi = isDivisiRole(roles);
+  const alumni = isAlumniRole(roles);
 
   const roleName = roleLabel(roles, 'Pegawai / Guru');
   const profileImg = getProfileImageUrl(user, dashboard);
@@ -69,16 +71,19 @@ export default function EmployeeHeaderCard({
     return fallback;
   };
 
-  // Data unit & NIP dari user atau dashboard
+  // Data unit & NIP dari user atau dashboard (pisahkan NIP asli vs email)
   const teacherData = dashboard?.teacher || dashboard?.data?.teacher || {};
-  const nipNiy =
+  const realNipNiy =
     resolveString(teacherData?.nip_niy) ||
     resolveString(user?.nip) ||
     resolveString(user?.niy) ||
     resolveString((user?.metadata as any)?.nip) ||
     resolveString((user?.metadata as any)?.niy) ||
-    resolveString(user?.email, '-') ||
-    '-';
+    '';
+  const nipNiy = realNipNiy || '-';
+  const contactSubtitle = realNipNiy
+    ? `NIP: ${realNipNiy}`
+    : (resolveString(user?.email) || '');
 
   const unitName: string =
     resolveUnitName(teacherData?.education_unit) ||
@@ -168,6 +173,17 @@ export default function EmployeeHeaderCard({
         { label: 'Unit Yayasan', value: `${Number(totalUnits || 0).toLocaleString('id-ID')} Unit`, icon: 'domain', color: '#FBBF24' },
       ];
     }
+    if (alumni) {
+      const gradYear =
+        resolveString((user?.metadata as any)?.graduation_year) ||
+        resolveString((user?.metadata as any)?.tahun_lulus) ||
+        'Terdaftar';
+      return [
+        { label: 'Status', value: 'Alumni Resmi', icon: 'school', color: '#34D399' },
+        { label: 'Angkatan', value: gradYear, icon: 'calendar-star', color: '#60A5FA' },
+        { label: 'Jejaring', value: 'Tracer Study', icon: 'account-group-outline', color: '#FBBF24' },
+      ];
+    }
     return [
       { label: 'Status', value: 'Pegawai Aktif', icon: 'check-decagram', color: '#34D399' },
       { label: 'Layanan', value: 'Administrasi', icon: 'file-document-edit', color: '#60A5FA' },
@@ -227,17 +243,19 @@ export default function EmployeeHeaderCard({
     ];
   })();
 
-  // Card theme gradients untuk non-teacher
-  const cardGradient: [string, string, string] = principal || isDivisi
+  // Seragamkan seluruh kartu non-teacher (termasuk Yayasan, Super Admin & Alumni) ke gradasi Emerald resmi
+  const cardGradient: [string, string, string] = principal || isDivisi || foundation || superAdmin
     ? ['#065F46', '#047857', '#10B981']
-    : foundation || superAdmin
-    ? ['#0F172A', '#1E293B', '#334155']
+    : alumni
+    ? ['#047857', '#059669', '#10B981']
     : ['#0D6B42', '#18A165', '#2BD988'];
 
   const roleIcon = principal || isDivisi
     ? 'shield-check'
     : foundation || superAdmin
     ? 'crown'
+    : alumni
+    ? 'school'
     : teacher
     ? 'human-male-board'
     : 'badge-account-horizontal';
@@ -443,9 +461,9 @@ export default function EmployeeHeaderCard({
               </Text>
             </View>
 
-            {/* Jabatan / Position */}
+            {/* Jabatan / Nama Alumni */}
             <Text numberOfLines={1} style={styles.jabatanText}>
-              {jabatanName}
+              {alumni ? (resolveString(user?.name) || 'Alumni') : jabatanName}
             </Text>
 
             {/* Unit */}
@@ -461,21 +479,27 @@ export default function EmployeeHeaderCard({
               </Text>
             </View>
 
-            {/* NIP */}
-            <Text numberOfLines={1} style={styles.nipText}>
-              NIP: {nipNiy}
-            </Text>
+            {/* NIP / Email */}
+            {contactSubtitle ? (
+              <Text numberOfLines={1} style={styles.nipText}>
+                {contactSubtitle}
+              </Text>
+            ) : null}
           </View>
 
           {/* Action Buttons */}
           <View style={styles.cardHeaderActions}>
             <TouchableOpacity
               activeOpacity={0.75}
-              onPress={() => navigation?.navigate('QR Code')}
+              onPress={() => navigation?.navigate(alumni ? 'Profil' : 'QR Code')}
               style={styles.iconBtn}
-              accessibilityLabel="Scan / Tampilkan QR"
+              accessibilityLabel={alumni ? 'Profil Alumni' : 'Scan / Tampilkan QR'}
             >
-              <MaterialCommunityIcons name="qrcode-scan" size={18} color="#18A165" />
+              <MaterialCommunityIcons
+                name={alumni ? 'account-edit-outline' : 'qrcode-scan'}
+                size={18}
+                color="#18A165"
+              />
             </TouchableOpacity>
           </View>
         </View>
@@ -506,40 +530,71 @@ export default function EmployeeHeaderCard({
         </View>
 
         {/* Bottom Quick Actions Row */}
-        <View style={styles.cardBottomRow}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => navigation?.navigate('Jadwal')}
-            style={styles.bottomActionBtn}
-          >
-            <MaterialCommunityIcons name="calendar-clock-outline" size={14} color="#0D6B42" />
-            <Text numberOfLines={1} style={styles.bottomActionText}>Jadwal</Text>
-          </TouchableOpacity>
+        {alumni ? (
+          <View style={styles.cardBottomRow}>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => navigation?.navigate('Kalender')}
+              style={styles.bottomActionBtn}
+            >
+              <MaterialCommunityIcons name="calendar-month-outline" size={14} color="#0D6B42" />
+              <Text numberOfLines={1} style={styles.bottomActionText}>Kalender</Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => navigation?.navigate('Absensi')}
-            style={styles.bottomActionBtn}
-          >
-            <MaterialCommunityIcons name="clipboard-check-outline" size={14} color="#0D6B42" />
-            <Text numberOfLines={1} style={styles.bottomActionText}>Presensi</Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => navigation?.navigate('Informasi')}
+              style={styles.bottomActionBtn}
+            >
+              <MaterialCommunityIcons name="newspaper-variant-outline" size={14} color="#0D6B42" />
+              <Text numberOfLines={1} style={styles.bottomActionText}>Informasi</Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => {
-              if (typeof onOpenAllMenus === 'function') {
-                onOpenAllMenus();
-              } else {
-                navigation?.navigate('Menu');
-              }
-            }}
-            style={[styles.bottomActionBtn, styles.bottomActionBtnPrimary]}
-          >
-            <MaterialCommunityIcons name="view-grid-outline" size={14} color="#FFFFFF" />
-            <Text numberOfLines={1} style={styles.bottomActionTextPrimary}>Menu</Text>
-          </TouchableOpacity>
-        </View>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => navigation?.navigate('Profil')}
+              style={[styles.bottomActionBtn, styles.bottomActionBtnPrimary]}
+            >
+              <MaterialCommunityIcons name="account-circle-outline" size={14} color="#FFFFFF" />
+              <Text numberOfLines={1} style={styles.bottomActionTextPrimary}>Profil</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={styles.cardBottomRow}>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => navigation?.navigate('Jadwal')}
+              style={styles.bottomActionBtn}
+            >
+              <MaterialCommunityIcons name="calendar-clock-outline" size={14} color="#0D6B42" />
+              <Text numberOfLines={1} style={styles.bottomActionText}>Jadwal</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => navigation?.navigate('Absensi')}
+              style={styles.bottomActionBtn}
+            >
+              <MaterialCommunityIcons name="clipboard-check-outline" size={14} color="#0D6B42" />
+              <Text numberOfLines={1} style={styles.bottomActionText}>Presensi</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => {
+                if (typeof onOpenAllMenus === 'function') {
+                  onOpenAllMenus();
+                } else {
+                  navigation?.navigate('Menu');
+                }
+              }}
+              style={[styles.bottomActionBtn, styles.bottomActionBtnPrimary]}
+            >
+              <MaterialCommunityIcons name="view-grid-outline" size={14} color="#FFFFFF" />
+              <Text numberOfLines={1} style={styles.bottomActionTextPrimary}>Menu</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </LinearGradient>
     </View>
   );
@@ -569,7 +624,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
   },
   mainCard: {
-    width: CARD_WIDTH,
+    width: '100%',
     borderRadius: 24,
     paddingHorizontal: 16,
     paddingTop: 15,

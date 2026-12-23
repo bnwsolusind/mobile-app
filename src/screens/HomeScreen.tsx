@@ -5293,8 +5293,8 @@ export default function HomeScreen({ navigation, route }: any) {
               </Animated.View>
             )}
 
-            {/* SECTION: Kartu Identitas Pegawai / Guru / Musyrif / Pimpinan */}
-            {(!parent && !student && !alumni) && (
+            {/* SECTION: Kartu Identitas Pegawai / Pimpinan / Yayasan / Super Admin / Alumni */}
+            {(!parent && !student) && (
               <>
                 {/* Tombol Kembali / Ganti Ruang Kerja (Khusus Akun Dual-Role Aktif) */}
                 {isDualRole && (
