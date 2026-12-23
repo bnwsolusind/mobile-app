@@ -406,7 +406,7 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
         visible: true,
         type: 'success',
         title: 'Jurnal Pertemuan Tersimpan',
-        message: 'Catatan akhir pertemuan & poin Islami berhasil disimpan dan disinkronkan ke orang tua/siswa.',
+        message: 'Catatan akhir pertemuan & poin Islami berhasil disimpan dan dapat dilihat orang tua/siswa.',
       });
       void load();
     } catch (err: any) {
@@ -3200,7 +3200,7 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                   <View style={styles.prioritySelectorRow}>
                     {[
                       { key: 'published', label: 'Langsung Terbitkan (Published)' },
-                      { key: 'draft', label: 'Simpan Sebagai Draft' },
+                      { key: 'draft', label: 'Simpan sebagai Draf' },
                     ].map((st) => {
                       const isSel = form.status === st.key;
                       return (

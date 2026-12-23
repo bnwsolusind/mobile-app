@@ -502,9 +502,9 @@ export default function StaffSelfAttendanceScreen({ navigation, route }: any) {
 
       return await new Promise<{ latitude: number; longitude: number } | null>((resolve) => {
         appFeedback.confirm({
-          title: 'Modul GPS Native Belum Terpasang',
-          message: 'Modul native GPS (ExpoLocation) belum terkompilasi di APK Android saat ini.\n\nApakah Anda ingin menggunakan koordinat simulasi area sekolah untuk pengujian jarak?',
-          confirmText: 'Simulasi Area Unit',
+          title: 'Akses Lokasi GPS Belum Tersedia',
+          message: 'Layanan lokasi GPS belum aktif pada aplikasi di perangkat ini.\n\nApakah Anda ingin menggunakan titik lokasi area unit sekolah sebagai pengganti sementara?',
+          confirmText: 'Gunakan Lokasi Unit',
           cancelText: 'Batal',
           onConfirm: () => {
             const fallbackLat = Number(unitLocation.latitude || 0);

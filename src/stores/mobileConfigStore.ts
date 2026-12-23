@@ -260,7 +260,7 @@ export const DEFAULT_MOBILE_CONFIG: MobileAppConfig = {
       {
         id: 2,
         title: "Mutaba'ah & Tahfizh Mandiri",
-        description: "Pantau setoran hafalan Al-Qur'an dan amalan yaumiyyah ananda secara berkala dan real-time bersama ustadz/ustadzah.",
+        description: "Pantau setoran hafalan Al-Qur'an dan amalan yaumiyyah ananda secara berkala dan langsung bersama ustadz/ustadzah.",
         image_url: null,
       },
       {

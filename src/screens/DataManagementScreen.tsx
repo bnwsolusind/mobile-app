@@ -1496,7 +1496,7 @@ export default function DataManagementScreen({ route, navigation: propNavigation
       visible: true,
       type: 'confirm',
       title: `Hapus ${selectedIds.size} Data ${resourceLabels[resource]}?`,
-      message: `Semua ${selectedIds.size} data yang dipilih akan dihapus secara permanen dari database sekolah. Tindakan ini tidak dapat dikembalikan.`,
+      message: `Semua ${selectedIds.size} data yang dipilih akan dihapus secara permanen dari data sekolah. Tindakan ini tidak dapat dikembalikan.`,
       actionLabel: `Ya, Hapus (${selectedIds.size}) Data`,
       cancelLabel: 'Batal',
       onConfirm: async () => {
@@ -1534,7 +1534,7 @@ export default function DataManagementScreen({ route, navigation: propNavigation
             visible: true,
             type: successCount > 0 ? 'warning' : 'error',
             title: successCount > 0 ? 'Sebagian Berhasil Dihapus' : 'Gagal Menghapus Data',
-            message: `${successCount} data berhasil dihapus. ${failCount} data tidak dapat dihapus karena keterkaitan relasi database (presensi, nilai, atau jadwal aktif).`,
+            message: `${successCount} data berhasil dihapus. ${failCount} data tidak dapat dihapus karena masih terhubung dengan data lain (presensi, nilai, atau jadwal aktif).`,
           });
         }
       },
@@ -2157,7 +2157,7 @@ export default function DataManagementScreen({ route, navigation: propNavigation
         visible: true,
         type: 'success',
         title: editingId ? 'Data Berhasil Diperbarui! ✨' : 'Data Berhasil Ditambahkan! ✨',
-        message: `${displayName(form)} (${resourceLabels[resource]}) telah berhasil disimpan ke database sistem.`,
+        message: `${displayName(form)} (${resourceLabels[resource]}) berhasil disimpan.`,
       });
       await load();
     } catch (requestError) {

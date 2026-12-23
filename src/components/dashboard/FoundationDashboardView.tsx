@@ -190,7 +190,7 @@ export default function FoundationDashboardView({
                 </View>
               </View>
               <Text style={{ fontSize: 11, color: '#78350F', marginTop: 2 }}>
-                Monitoring eskalasi SP, akumulasi pelanggaran & kepatuhan adab
+                Pemantauan surat peringatan, catatan pelanggaran & pembinaan adab
               </Text>
             </View>
           </View>

@@ -160,7 +160,7 @@ export default function PrincipalDashboardScreen({ navigation }: any) {
           </View>
           <View style={styles.liveIndicator}>
             <View style={styles.liveDot} />
-            <Text style={styles.liveText}>Eksekutif Real-Time</Text>
+            <Text style={styles.liveText}>Ringkasan Sekolah</Text>
           </View>
         </View>
       </View>

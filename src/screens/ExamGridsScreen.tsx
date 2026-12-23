@@ -1667,7 +1667,7 @@ export default function ExamGridsScreen({ route }: any) {
               {loading && !refreshing ? (
                 <View style={styles.centerLoading}>
                   <ActivityIndicator size="large" color="#059669" />
-                  <Text style={styles.loadingText}>Memuat kisi-kisi ujian dari database...</Text>
+                  <Text style={styles.loadingText}>Memuat kisi-kisi ujian...</Text>
                 </View>
               ) : error ? (
                 <View style={styles.errorBox}>

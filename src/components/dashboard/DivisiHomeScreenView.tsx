@@ -774,7 +774,7 @@ export default function DivisiHomeScreenView({
                     </View>
                   </View>
                   <Text numberOfLines={1} style={styles.sectionSubtitleText}>
-                    Benchmarking kepatuhan adab & audit penerbitan SP santri
+                    Pemantauan kedisiplinan & penerbitan surat peringatan santri
                   </Text>
                 </View>
               </View>

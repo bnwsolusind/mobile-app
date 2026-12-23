@@ -1142,7 +1142,7 @@ export default function MaterialScreen({ route, navigation }: any) {
       title = 'Total Modul Ajar Terdaftar';
       items = teacherModulAjars;
     } else if (categoryType === 'modul_draft') {
-      title = 'Modul Ajar Draft & Review';
+      title = 'Modul Ajar Draf & Tinjauan';
       items = teacherModulAjars.filter((m) => {
         const st = (m.status || '').toLowerCase();
         return st === 'draft' || st === 'review';
@@ -5426,7 +5426,7 @@ export default function MaterialScreen({ route, navigation }: any) {
               <View style={{ flex: 1, marginRight: 10 }}>
                 <View style={styles.modalHeaderSubjectBadge}>
                   <MaterialCommunityIcons name="chart-box-outline" size={11} color="#FFFFFF" style={{ marginRight: 4 }} />
-                  <Text style={styles.modalHeaderSubjectBadgeText}>DRILL-DOWN KPI LMS</Text>
+                  <Text style={styles.modalHeaderSubjectBadgeText}>RINCIAN DATA PEMBELAJARAN</Text>
                 </View>
                 <Text style={styles.modalTitleWhite}>{kpiDrilldownModal.title}</Text>
               </View>
@@ -5982,7 +5982,7 @@ export default function MaterialScreen({ route, navigation }: any) {
 
               {selectedDetailModulAjar?.profil_pancasila && (
                 <>
-                  <Text style={[styles.modalSectionHeading, { marginTop: 14 }]}>Profil Pelajar & Karakter SIT</Text>
+                  <Text style={[styles.modalSectionHeading, { marginTop: 14 }]}>Profil Pelajar & Karakter Sekolah</Text>
                   <Text style={styles.modalText}>
                     {selectedDetailModulAjar.profil_pancasila}
                   </Text>

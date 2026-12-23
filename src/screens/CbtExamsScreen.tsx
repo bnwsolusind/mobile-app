@@ -1282,7 +1282,7 @@ export default function CbtExamsScreen({ route }: any) {
             {loading && !refreshing ? (
               <View style={styles.centerLoading}>
                 <ActivityIndicator size="large" color="#18A165" />
-                <Text style={styles.loadingText}>Memuat jadwal ujian CBT dari database...</Text>
+                <Text style={styles.loadingText}>Memuat jadwal ujian...</Text>
               </View>
             ) : error ? (
               <View style={styles.errorBox}>

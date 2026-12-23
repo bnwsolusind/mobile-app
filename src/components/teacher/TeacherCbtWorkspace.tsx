@@ -135,7 +135,7 @@ const STATUS_TABS = [
   { id: 'semua', label: 'Semua Status' },
   { id: 'published', label: 'Dipublikasikan' },
   { id: 'berlangsung', label: 'Sedang Berlangsung' },
-  { id: 'draft', label: 'Draft' },
+  { id: 'draft', label: 'Draf' },
   { id: 'selesai', label: 'Selesai' },
 ];
 
@@ -872,7 +872,7 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
       case 'berlangsung':
         return { bg: '#EFF6FF', text: '#2563EB', label: 'Berlangsung' };
       case 'draft':
-        return { bg: '#F1F5F9', text: '#475569', label: 'Draft' };
+        return { bg: '#F1F5F9', text: '#475569', label: 'Draf' };
       case 'selesai':
         return { bg: '#FAF5FF', text: '#7C3AED', label: 'Selesai' };
       default:

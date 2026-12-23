@@ -4179,7 +4179,7 @@ export default function HomeScreen({ navigation, route }: any) {
                   {loadingTimeline && (!resolvedActivities || resolvedActivities.length === 0) ? (
                     <View style={styles.activityTimelineLoadingBox}>
                       <ActivityIndicator size="small" color="#10B981" />
-                      <Text style={styles.activityTimelineLoadingText}>Menghubungkan ke aktivitas realtime...</Text>
+                      <Text style={styles.activityTimelineLoadingText}>Memuat aktivitas hari ini...</Text>
                     </View>
                   ) : resolvedActivities && resolvedActivities.length > 0 ? (
                     <ScrollView
@@ -5927,7 +5927,7 @@ export default function HomeScreen({ navigation, route }: any) {
           {loadingTimeline && (!resolvedActivities || resolvedActivities.length === 0) ? (
             <View style={styles.activityTimelineLoadingBox}>
               <ActivityIndicator size="small" color="#10B981" />
-              <Text style={styles.activityTimelineLoadingText}>Menghubungkan ke aktivitas realtime...</Text>
+              <Text style={styles.activityTimelineLoadingText}>Memuat aktivitas hari ini...</Text>
             </View>
           ) : resolvedActivities && resolvedActivities.length > 0 ? (
             <ScrollView

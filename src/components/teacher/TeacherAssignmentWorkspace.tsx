@@ -2684,7 +2684,7 @@ export default function TeacherAssignmentWorkspace({
               <View style={{ flex: 1, marginRight: 10 }}>
                 <View style={styles.modalHeaderSubjectBadge}>
                   <MaterialCommunityIcons name="shield-check" size={11} color="#FFFFFF" style={{ marginRight: 4 }} />
-                  <Text style={styles.modalHeaderSubjectBadgeText}>PORTAL GURU SIT</Text>
+                  <Text style={styles.modalHeaderSubjectBadgeText}>PORTAL GURU</Text>
                 </View>
                 <Text style={styles.modalTitleWhite}>
                   {editingAssignment ? 'Ubah Penugasan Santri ✏️' : 'Terbitkan Tugas Baru ✨'}
