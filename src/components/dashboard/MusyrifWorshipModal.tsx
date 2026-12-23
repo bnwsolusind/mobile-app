@@ -144,7 +144,7 @@ export default function MusyrifWorshipModal({
     } catch (err: any) {
       setFeedbackBanner({
         type: 'error',
-        text: err?.response?.data?.message || 'Gagal memuat sesi ibadah dari server.',
+        text: err?.response?.data?.message || 'Gagal memuat sesi ibadah. Silakan coba lagi.',
       });
     } finally {
       setLoadingInit(false);
@@ -267,7 +267,7 @@ export default function MusyrifWorshipModal({
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.headerTitle}>Penilaian Shalat & Ibadah</Text>
               <Text style={styles.headerSubtitle}>
-                Sesi ibadah dinamis dari database · ketuk status untuk simpan / ubah
+                Ketuk status untuk menyimpan atau mengubah kehadiran ibadah
               </Text>
             </View>
             <TouchableOpacity activeOpacity={0.75} onPress={onClose} style={styles.closeBtn}>

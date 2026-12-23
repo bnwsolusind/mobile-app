@@ -55,7 +55,7 @@ export default function OnboardingScreen({ onFinish }: Props) {
             id: 1,
             title: 'Sistem Sekolah Terpadu',
             description:
-              'Akses seluruh informasi akademik, jadwal pelajaran, dan kegiatan harian siswa dalam satu aplikasi terintegrasi.',
+              'Akses informasi akademik, jadwal pelajaran, dan kegiatan harian siswa dalam satu aplikasi.',
             image_url: null,
           },
           {

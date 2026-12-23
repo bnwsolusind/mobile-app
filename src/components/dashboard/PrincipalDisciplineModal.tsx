@@ -43,7 +43,7 @@ export default function PrincipalDisciplineModal({
       setData(payload);
     } catch (err: any) {
       console.error('Failed to fetch principal discipline overview in mobile:', err);
-      setError(err?.response?.data?.message || 'Gagal memuat radar kedisiplinan unit.');
+      setError(err?.response?.data?.message || 'Gagal memuat catatan kedisiplinan unit.');
     } finally {
       setLoading(false);
     }
@@ -85,7 +85,7 @@ export default function PrincipalDisciplineModal({
                 <MaterialCommunityIcons name="scale-balance" size={22} color="#FFF" />
               </View>
               <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={styles.headerTitle}>Radar Kedisiplinan & SP</Text>
+                <Text style={styles.headerTitle}>Catatan Kedisiplinan & SP</Text>
                 <Text style={styles.headerSubtitle}>
                   {unitName || data?.unit?.name || 'Satuan Pendidikan'} • Standar 250 Poin TU
                 </Text>
@@ -99,7 +99,7 @@ export default function PrincipalDisciplineModal({
           {loading ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="large" color="#E11D48" />
-              <Text style={styles.loadingText}>Menghubungkan ke Radar Unit...</Text>
+              <Text style={styles.loadingText}>Memuat catatan kedisiplinan...</Text>
             </View>
           ) : error ? (
             <View style={styles.errorContainer}>
@@ -156,7 +156,7 @@ export default function PrincipalDisciplineModal({
                       activeTab === 'radar' && styles.tabBtnTextActive,
                     ]}
                   >
-                    Radar Siswa ({earlyWarningStudents.length})
+                    Catatan Siswa ({earlyWarningStudents.length})
                   </Text>
                 </TouchableOpacity>
 

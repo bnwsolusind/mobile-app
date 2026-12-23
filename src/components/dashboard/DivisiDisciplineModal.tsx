@@ -166,7 +166,7 @@ export default function DivisiDisciplineModal({
                 </View>
 
                 <View style={styles.kpiCard}>
-                  <Text style={styles.kpiLabel}>Audit SP</Text>
+                  <Text style={styles.kpiLabel}>Periksa SP</Text>
                   <Text
                     style={[
                       styles.kpiValue,
@@ -219,7 +219,7 @@ export default function DivisiDisciplineModal({
                       activeTab === 'audit' && styles.tabBtnTextActive,
                     ]}
                   >
-                    Audit SP ({complianceAudit.length})
+                    Periksa SP ({complianceAudit.length})
                   </Text>
                 </TouchableOpacity>
               </View>

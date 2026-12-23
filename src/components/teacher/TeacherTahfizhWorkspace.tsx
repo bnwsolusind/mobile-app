@@ -1211,7 +1211,7 @@ export default function TeacherTahfizhWorkspace({
               </Text>
             </View>
             <Text style={styles.headerMainTitle} numberOfLines={1}>
-              {isPrincipal ? 'Monitoring & Rekap Tahfizh' : 'Jurnal & Setoran Halaqah'}
+              {isPrincipal ? 'Pantauan & Rekap Tahfizh' : 'Jurnal & Setoran Halaqah'}
             </Text>
             <Text style={styles.headerSubtitle} numberOfLines={1}>
               {selectedClass ? selectedClass.name : 'Semua Rombel Halaqah'} · {tahfizhLogs.length} Setoran
@@ -1264,7 +1264,7 @@ export default function TeacherTahfizhWorkspace({
           >
             {(isPrincipal
               ? [
-                { id: 'logs', label: `Monitoring (${tahfizhLogs.length})`, icon: 'history' },
+                { id: 'logs', label: `Pantauan (${tahfizhLogs.length})`, icon: 'history' },
                 { id: 'report', label: 'Rekap & Laporan', icon: 'file-chart-outline' },
                 { id: 'leaderboard', label: 'Top 5', icon: 'trophy-outline' },
               ]

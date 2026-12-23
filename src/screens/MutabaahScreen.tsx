@@ -801,7 +801,7 @@ export default function MutabaahScreen({ route, navigation }: any) {
       }
     } catch (e: any) {
       if (!memOverviewCache.current.has(memKey) && !overviewRef.current) {
-        setError(getApiErrorMessage(e, 'Data Mutaba’ah belum dapat dimuat dari server.'));
+        setError(getApiErrorMessage(e, 'Data Mutaba’ah belum dapat dimuat. Silakan coba lagi.'));
       }
     } finally {
       if (currentRequestId === fetchRequestIdRef.current) {
@@ -3757,7 +3757,7 @@ export default function MutabaahScreen({ route, navigation }: any) {
                   {!Array.isArray(pdfPreviewData?.item_breakdown) || pdfPreviewData.item_breakdown.length === 0 ? (
                     <View style={{ padding: 16, borderRadius: 12, backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' }}>
                       <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400E', textAlign: 'center' }}>
-                        Belum ada butir amalan pada template/filter ini di database. Output PDF akan menampilkan status kosong ("—") tanpa data palsu.
+                        Belum ada amalan pada pilihan ini. Dokumen PDF akan tampil kosong ("—") tanpa data palsu.
                       </Text>
                     </View>
                   ) : (

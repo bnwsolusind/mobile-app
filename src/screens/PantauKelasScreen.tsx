@@ -617,7 +617,7 @@ export default function PantauKelasScreen({ navigation }: any) {
               Pantau Kelas & Rombel
             </Text>
             <Text style={styles.headerSubtitle} numberOfLines={1}>
-              Monitoring Kapasitas & Keterisian Rombongan Belajar
+              Pantauan Kapasitas & Jumlah Siswa per Kelas
             </Text>
           </View>
 

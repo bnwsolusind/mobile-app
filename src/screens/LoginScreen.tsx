@@ -222,7 +222,7 @@ export default function LoginScreen() {
       setFeedbackModal({
         visible: true,
         type: 'info',
-        title: 'Login Biometrik',
+        title: 'Masuk dengan Sidik Jari / Wajah',
         message: 'Silakan masukkan Email / Username dan Password Anda sekali ini terlebih dahulu untuk mengaktifkan akses sidik jari / Face ID pada perangkat ini.',
       });
       return;
@@ -284,9 +284,9 @@ export default function LoginScreen() {
       if (status === 401 || status === 403) {
         await biometricService.clearSession();
         setStoredBiometric(null);
-        setError('Sesi biometrik telah kedaluwarsa. Silakan masuk dengan kata sandi untuk mengaktifkan ulang.');
+        setError('Sesi sidik jari/wajah berakhir. Silakan masuk dengan kata sandi untuk mengaktifkan ulang.');
       } else {
-        setError(getApiErrorMessage(err, 'Verifikasi biometrik gagal atau tidak dapat terhubung ke server.'));
+        setError(getApiErrorMessage(err, 'Masuk dengan sidik jari/wajah gagal. Silakan coba lagi.'));
       }
     } finally {
       setBiometricLoading(false);
@@ -373,7 +373,7 @@ export default function LoginScreen() {
       visible: true,
       type: 'info',
       title: 'Lupa Kata Sandi',
-      message: 'Silakan hubungi administrator sekolah atau wali kelas untuk melakukan reset kata sandi akun Anda.',
+      message: 'Silakan hubungi administrator sekolah atau wali kelas untuk mengatur ulang kata sandi akun Anda.',
     });
   };
 
@@ -462,8 +462,8 @@ export default function LoginScreen() {
             resizeMode="contain"
           />
 
-          {/* Subtitle from uploaded image: PLATFORM PENDIDIKAN TERINTEGRASI & YAYASAN DAR EL IMAN */}
-          <Text style={styles.brandSubtitleLine1}>PLATFORM PENDIDIKAN TERINTEGRASI</Text>
+          {/* Subtitle from uploaded image: LAYANAN PENDIDIKAN DAR EL-IMAN & YAYASAN DAR EL IMAN */}
+          <Text style={styles.brandSubtitleLine1}>LAYANAN PENDIDIKAN DAR EL-IMAN</Text>
           <Text style={styles.brandSubtitleLine2}>YAYASAN DAR EL IMAN</Text>
         </View>
 

@@ -75,7 +75,7 @@ export default function PrincipalDashboardScreen({ navigation }: any) {
       console.log('[PrincipalDashboard] Gagal memuat data:', err?.message || err);
       if (!dashboardRef.current) {
         setErrorMessage(
-          err?.message || 'Gagal memuat data dashboard. Periksa koneksi jaringan Anda.'
+          err?.message || 'Gagal memuat ringkasan sekolah. Periksa koneksi internet Anda.'
         );
       }
     } finally {
@@ -131,7 +131,7 @@ export default function PrincipalDashboardScreen({ navigation }: any) {
               </Text>
             </View>
             <Text style={styles.headerMainTitle} numberOfLines={1}>
-              {isDivisi ? 'Dashboard Divisi Pendidikan' : 'Dashboard Kepala Sekolah'}
+              {isDivisi ? 'Beranda Divisi Pendidikan' : 'Beranda Kepala Sekolah'}
             </Text>
           </View>
 
@@ -169,7 +169,7 @@ export default function PrincipalDashboardScreen({ navigation }: any) {
       {loading && !dashboard ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#059669" />
-          <Text style={styles.loadingText}>Memuat data eksekutif kepala sekolah...</Text>
+          <Text style={styles.loadingText}>Memuat ringkasan sekolah...</Text>
         </View>
       ) : errorMessage && !dashboard ? (
         <View style={styles.errorContainer}>

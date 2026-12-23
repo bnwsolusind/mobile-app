@@ -132,7 +132,7 @@ export default function PrincipalAttendanceModal({
                   <MaterialCommunityIcons name="clipboard-text-search" size={22} color="#059669" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.headerTitle}>Monitoring Kehadiran Siswa</Text>
+                  <Text style={styles.headerTitle}>Pantauan Kehadiran Siswa</Text>
                   <Text style={styles.headerSub}>Rekap presensi harian kesiswaan {unitName}</Text>
                 </View>
               </View>

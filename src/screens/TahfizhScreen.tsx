@@ -3031,7 +3031,7 @@ export default function TahfizhScreen({ route, navigation }: any) {
                                 Riwayat Setoran {selectedGradeSummary.label}
                               </Text>
                               <Text numberOfLines={1} style={[styles.tahfizhGroupCardSub, { color: '#059669' }]}>
-                                {selectedGradeSummary.total_setoran || 0} setoran dari database
+                                {selectedGradeSummary.total_setoran || 0} setoran tercatat
                               </Text>
                             </View>
                           </View>
@@ -3117,7 +3117,7 @@ export default function TahfizhScreen({ route, navigation }: any) {
                           <EmptyStateCard
                             icon="history"
                             title="Belum Ada Riwayat Setoran"
-                            description="Tidak ada setoran database yang terhubung dengan kelas ini."
+                            description="Belum ada setoran tahfizh pada kelas ini."
                           />
                         )}
                       </View>
@@ -3655,7 +3655,7 @@ export default function TahfizhScreen({ route, navigation }: any) {
                         {loading && !refreshing ? (
                           <View style={styles.loadingBox}>
                             <ActivityIndicator size="small" color="#18A165" />
-                            <Text style={styles.loadingText}>Memuat riwayat setoran dari database...</Text>
+                            <Text style={styles.loadingText}>Memuat riwayat setoran tercatat...</Text>
                           </View>
                         ) : filteredLogs.length === 0 ? (
                           <EmptyStateCard
@@ -5035,7 +5035,7 @@ export default function TahfizhScreen({ route, navigation }: any) {
                 <View style={styles.approvalNoticeBox}>
                   <MaterialCommunityIcons name="information-outline" size={18} color="#0284C7" />
                   <Text style={styles.approvalNoticeText}>
-                    Data pengulangan ini akan disimpan ke database dan langsung diteruskan ke Guru / Ustadz Tahfizh untuk verifikasi dan pemberian predikat mutu.
+                    Data pengulangan ini akan disimpan dan langsung diteruskan ke Guru / Ustadz Tahfizh untuk verifikasi dan pemberian predikat mutu.
                   </Text>
                 </View>
 

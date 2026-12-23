@@ -695,7 +695,7 @@ export default function PrincipalHomeScreenView({
                     </View>
                   </View>
                   <Text numberOfLines={1} style={styles.sectionSubtitleText}>
-                    Status real-time guru mengajar & jadwal aktif
+                    Status guru mengajar & jadwal hari ini
                   </Text>
                 </View>
               </View>
@@ -704,7 +704,7 @@ export default function PrincipalHomeScreenView({
                 onPress={() => setIsTeacherMonitoringModalOpen(true)}
                 style={styles.supervisiHeaderLinkBtn}
               >
-                <Text style={styles.supervisiHeaderLinkText}>Supervisi Live</Text>
+                <Text style={styles.supervisiHeaderLinkText}>Pantauan Hari Ini</Text>
                 <MaterialCommunityIcons name="chevron-right" size={13} color="#0284C7" />
               </TouchableOpacity>
             </View>
@@ -821,7 +821,7 @@ export default function PrincipalHomeScreenView({
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Text numberOfLines={1} style={styles.sectionTitleBold}>Radar Disiplin & SP Siswa</Text>
+                    <Text numberOfLines={1} style={styles.sectionTitleBold}>Catatan Disiplin & SP Siswa</Text>
                     <View style={[styles.livePulseBadge, { backgroundColor: '#FEF3C7' }]}>
                       <Text style={[styles.livePulseText, { color: '#B45309' }]}>STANDAR TU</Text>
                     </View>
@@ -836,7 +836,7 @@ export default function PrincipalHomeScreenView({
                 onPress={() => setIsDisciplineModalOpen(true)}
                 style={[styles.supervisiHeaderLinkBtn, { backgroundColor: '#FEF3C7' }]}
               >
-                <Text style={[styles.supervisiHeaderLinkText, { color: '#B45309' }]}>Lihat Radar</Text>
+                <Text style={[styles.supervisiHeaderLinkText, { color: '#B45309' }]}>Lihat Catatan</Text>
                 <MaterialCommunityIcons name="chevron-right" size={13} color="#B45309" />
               </TouchableOpacity>
             </View>
@@ -887,7 +887,7 @@ export default function PrincipalHomeScreenView({
                 }}
               >
                 <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF', marginRight: 4 }}>
-                  Buka Radar
+                  Buka Catatan
                 </Text>
                 <MaterialCommunityIcons name="arrow-right" size={14} color="#FFFFFF" />
               </TouchableOpacity>

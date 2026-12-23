@@ -482,7 +482,7 @@ export default function StudentAttendanceReportScreen({ navigation, route }: any
       } else {
         setAttendanceRecords([]);
         const errorReason = (reportRes as PromiseRejectedResult).reason;
-        const errMsg = getApiErrorMessage(errorReason, 'Gagal memuat rekapitulasi data presensi dari server.');
+        const errMsg = getApiErrorMessage(errorReason, 'Gagal memuat rekap presensi. Silakan coba lagi.');
         setFeedbackModal({
           visible: true,
           type: 'error',

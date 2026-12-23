@@ -557,7 +557,7 @@ export default function TeacherBankSoalWorkspace({
         visible: true,
         type: 'error',
         title: 'Hapus Gagal',
-        message: `${errDetail}\n\nPetunjuk: Butir soal mungkin sedang digunakan dalam ujian aktif atau terjadi kendala hak akses ke server.`,
+        message: `${errDetail}\n\nPetunjuk: Butir soal mungkin sedang digunakan dalam ujian aktif atau terjadi kendala akses.`,
       });
     } finally {
       setIsDeleting(false);

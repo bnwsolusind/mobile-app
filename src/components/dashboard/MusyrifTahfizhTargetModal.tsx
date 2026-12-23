@@ -63,7 +63,7 @@ export default function MusyrifTahfizhTargetModal({
               <MaterialCommunityIcons name="bullseye-arrow" size={24} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={styles.headerTitle}>Target KPI Tahfizh</Text>
+              <Text style={styles.headerTitle}>Target Hafalan Tahfizh</Text>
               <Text style={styles.headerSubtitle}>
                 Standar target hafalan Al-Qur'an per jenjang & semester
               </Text>
@@ -76,12 +76,12 @@ export default function MusyrifTahfizhTargetModal({
           {loading ? (
             <View style={styles.centerBox}>
               <ActivityIndicator size="large" color="#059669" />
-              <Text style={styles.loadingText}>Memuat target KPI Tahfizh...</Text>
+              <Text style={styles.loadingText}>Memuat target hafalan Tahfizh...</Text>
             </View>
           ) : targets.length === 0 ? (
             <View style={styles.centerBox}>
               <MaterialCommunityIcons name="bullseye-arrow" size={44} color="#94A3B8" />
-              <Text style={styles.emptyTitle}>Belum Ada Target KPI Tahfizh</Text>
+              <Text style={styles.emptyTitle}>Belum Ada Target Hafalan Tahfizh</Text>
               <Text style={styles.emptySub}>
                 Target capaian hafalan per kelas/semester yang diatur di unit Anda akan tampil di sini.
               </Text>

@@ -113,7 +113,7 @@ export const biometricService = {
     if (!mod) {
       return {
         success: false,
-        message: 'Modul biometrik memerlukan build APK baru (npx expo run:android). Silakan gunakan Password.',
+        message: 'Fitur sidik jari/wajah belum tersedia di perangkat ini. Silakan masuk dengan kata sandi.',
       };
     }
     try {
@@ -128,7 +128,7 @@ export const biometricService = {
         if (errCode === 'lockout' || errCode === 'lockout_permanent') {
           return {
             success: false,
-            message: 'Biometrik terkunci sementara karena terlalu banyak percobaan. Gunakan kata sandi.',
+            message: 'Akses sidik jari/wajah terkunci sementara. Silakan masuk dengan kata sandi.',
           };
         }
         if (errCode === 'not_enrolled') {
@@ -142,7 +142,7 @@ export const biometricService = {
     } catch (error: any) {
       return {
         success: false,
-        message: error?.message || 'Verifikasi biometrik gagal atau dibatalkan.',
+        message: error?.message || 'Masuk dengan sidik jari/wajah gagal atau dibatalkan.',
       };
     }
   },

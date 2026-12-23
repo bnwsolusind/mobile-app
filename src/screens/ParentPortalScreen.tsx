@@ -369,7 +369,7 @@ export default function ParentPortalScreen({ route, navigation }: any) {
       void offlineCache.set(dashKey, dashData);
     } catch (requestError) {
       if (!cachedDash) {
-        setError(getApiErrorMessage(requestError, 'Dashboard anak belum berhasil dimuat.'));
+        setError(getApiErrorMessage(requestError, 'Data anak belum berhasil dimuat.'));
       }
     } finally {
       setLoading(false);

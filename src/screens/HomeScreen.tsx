@@ -232,26 +232,26 @@ const MENU_SUBTITLES: Record<string, string> = {
   'Kembali': 'Tutup menu',
   'Lihat Semua': 'Semua menu',
   'Pengaturan': 'Kelola akun',
-  'Dashboard': 'Ringkasan data',
+  'Dashboard': 'Ringkasan sekolah',
   'Akademik': 'Data akademik',
   'Laporan': 'Laporan berkala',
   'Prestasi': 'Catatan prestasi',
-  'Monev': 'Monitoring evaluasi',
-  'Monitoring': 'Pantau progres',
-  'Data Master': 'Kelola data pokok',
+  'Monev': 'Evaluasi kegiatan',
+  'Monitoring': 'Pantauan kegiatan',
+  'Data Pokok': 'Kelola data pokok',
   'Data Siswa': 'Kelola siswa',
   'Buku Induk Siswa': 'Database santri unit',
   'Data SDM Guru & Staf': 'Pendidik & pegawai',
   'Pantau Kelas & Rombel': 'Supervisi kelas aktif',
   'Izin & Cuti Sekolah': 'Persetujuan izin & cuti',
-  'Monitoring Tahfizh': 'Rekap hafalan santri',
+  'Pantauan Tahfizh': 'Rekap hafalan santri',
   'Rekap Mutaba\'ah': 'Evaluasi amalan ibadah',
   'Supervisi Materi': 'Bahan ajar & kurikulum',
-  'Monitoring Tugas': 'Tinjau tugas belajar',
+  'Pantauan Tugas': 'Tinjau tugas belajar',
   'Data Pegawai': 'Kelola pegawai',
   'Absensi Gerbang': 'Scan RFID & QR',
   'Rekap Siswa': 'Kehadiran santri',
-  'Presensi KBM': 'Monitoring KBM',
+  'Presensi KBM': 'Pantauan KBM',
   'Presensi Staf': 'Presensi mandiri',
   'Presensi Mandiri': 'Presensi mandiri pegawai',
   'Jadwal KBM': 'Jadwal pelajaran',
@@ -1543,7 +1543,7 @@ export default function HomeScreen({ navigation, route }: any) {
       }
     } catch (requestError) {
       // Offline: data cache sudah tampil dari step 1
-      setError(getApiErrorMessage(requestError, 'Dashboard belum berhasil dimuat.'));
+      setError(getApiErrorMessage(requestError, 'Beranda belum berhasil dimuat.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -1710,7 +1710,7 @@ export default function HomeScreen({ navigation, route }: any) {
     }
     if (principal && !adminUnit) {
       return [
-        ['Dashboard Kepala Sekolah', 'view-dashboard-outline', '#059669', '#E6F4EA', 'PrincipalDashboard'],
+        ['Beranda Kepala Sekolah', 'view-dashboard-outline', '#059669', '#E6F4EA', 'PrincipalDashboard'],
         ['Supervisi KBM', 'human-male-board', '#0F766E', '#F0FDFA', 'SupervisiKbm'],
         ['Presensi Guru', 'account-check-outline', '#059669', '#ECFDF5', 'RekapPresensiGuru', 'pegawai'],
         ['Presensi Siswa', 'account-group', '#0284C7', '#E0F2FE', 'RekapPresensiSiswa', 'siswa'],
@@ -1728,9 +1728,9 @@ export default function HomeScreen({ navigation, route }: any) {
         ['Kisi-kisi Ujian', 'file-question', '#EF4444', '#FEF2F2', 'KisiKisi'],
         ['Bank Soal', 'database-outline', '#0D9488', '#E6FFFA', 'BankSoal'],
         ['CBT Ujian Online', 'laptop', '#2563EB', '#EFF6FF', 'CbtExams'],
-        ['Monitoring Tugas', 'clipboard-text', '#F59E0B', '#FEF9EC', 'Tugas'],
+        ['Pantauan Tugas', 'clipboard-text', '#F59E0B', '#FEF9EC', 'Tugas'],
         ['Penilaian & Rapor', 'card-account-details-star-outline', '#059669', '#E6F4EA', 'Nilai'],
-        ['Monitoring Tahfizh', 'book-open-variant', '#2563EB', '#EFF6FF', 'Tahfizh'],
+        ['Pantauan Tahfizh', 'book-open-variant', '#2563EB', '#EFF6FF', 'Tahfizh'],
         ['Rekap Mutaba\'ah', 'clipboard-check', '#D97706', '#FEF3C7', 'Mutabaah'],
         ['Tata Tertib & Poin', 'shield-alert-outline', '#EA580C', '#FFF7ED', '__OPEN_DISCIPLINE_MODAL__'],
         ['Dompet & Tagihan', 'cash-multiple', '#059669', '#ECFDF5', 'Tagihan'],
@@ -3300,7 +3300,7 @@ export default function HomeScreen({ navigation, route }: any) {
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Text style={{ color: '#A7F3D0', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' }}>
-                Aktivitas Baru Real-Time
+                Aktivitas Terbaru
               </Text>
               <View style={{ backgroundColor: '#059669', paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 6 }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: 'bold' }}>{realtimeBanner.badge}</Text>
@@ -5420,7 +5420,7 @@ export default function HomeScreen({ navigation, route }: any) {
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>
                     <Text style={{ fontSize: 14, fontWeight: '800', color: '#065F46' }}>
-                      Dashboard Kepala Sekolah
+                      Beranda Kepala Sekolah
                     </Text>
                     <View
                       style={{
@@ -5431,12 +5431,12 @@ export default function HomeScreen({ navigation, route }: any) {
                       }}
                     >
                       <Text style={{ fontSize: 9, fontWeight: '800', color: '#FFFFFF' }}>
-                        EKSEKUTIF
+                        PIMPINAN
                       </Text>
                     </View>
                   </View>
                   <Text style={{ fontSize: 11, color: '#047857', fontWeight: '500' }}>
-                    Pantau KPI presensi, rekap mutaba'ah & prestasi santri
+                    Pantau presensi, rekap mutaba'ah & prestasi santri
                   </Text>
                 </View>
                 <MaterialCommunityIcons name="chevron-right" size={22} color="#059669" />
@@ -7508,7 +7508,7 @@ export default function HomeScreen({ navigation, route }: any) {
                               {mobileConfig.branding?.school_name || selectedIdCardStudent?.education_unit?.name || 'SEKOLAH'}
                             </Text>
                             <Text style={styles.webCardSchoolSub}>
-                              {selectedIdCardStudent?.education_unit?.name || mobileConfig.branding?.app_name || 'Sistem Terpadu DARELIMANEDU'}
+                              {selectedIdCardStudent?.education_unit?.name || mobileConfig.branding?.app_name || 'DARELIMANEDU'}
                             </Text>
                           </View>
                         </View>

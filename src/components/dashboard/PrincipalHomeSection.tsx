@@ -845,14 +845,14 @@ export default function PrincipalHomeSection({
               <QBtn icon="clock-time-four"  iconBg="#7C3AED" label="Jadwal Pelajaran" onPress={() => safeNavigate('Jadwal')} />
               <QBtn icon="calendar-month"   iconBg="#0284C7" label="Kalender Akademik" onPress={() => safeNavigate('Kalender')} />
               <QBtn icon="book-multiple"    iconBg="#0D9488" label="Supervisi Materi" onPress={() => safeNavigate('Materi')} />
-              <QBtn icon="clipboard-text"   iconBg="#F59E0B" label="Monitoring Tugas" onPress={() => safeNavigate('Tugas')} />
+              <QBtn icon="clipboard-text"   iconBg="#F59E0B" label="Pantauan Tugas" onPress={() => safeNavigate('Tugas')} />
               <QBtn icon="chart-box"        iconBg="#10B981" label="Penilaian & Rapor" onPress={() => safeNavigate('Nilai')} />
             </>
           )}
 
           {(activeMenuTab === 'semua' || activeMenuTab === 'keagamaan') && (
             <>
-              <QBtn icon="book-marker"          iconBg="#2563EB" label="Monitoring Tahfizh" onPress={() => safeNavigate('Tahfizh')} />
+              <QBtn icon="book-marker"          iconBg="#2563EB" label="Pantauan Tahfizh" onPress={() => safeNavigate('Tahfizh')} />
               <QBtn icon="clipboard-check"      iconBg="#D97706" label="Rekap Mutaba'ah"   onPress={() => safeNavigate('Mutabaah')} />
               <QBtn icon="book-open-variant"    iconBg="#059669" label="Al-Qur'an"       onPress={() => safeNavigate('Quran')} />
               <QBtn icon="hands-pray"           iconBg="#F97316" label="Doa & Dzikir"    onPress={() => safeNavigate('DoaDzikir')} />

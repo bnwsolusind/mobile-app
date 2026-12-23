@@ -192,10 +192,10 @@ export const pingApiUrl = async (
   } catch (err: any) {
     const errorMsg =
       err.code === 'ECONNABORTED'
-        ? 'Waktu koneksi habis (Timeout)'
+        ? 'Waktu koneksi habis. Silakan coba lagi.'
         : err.response?.status
-        ? `Server merespons kode HTTP ${err.response.status}`
-        : 'Gagal terhubung ke host (ERR_NETWORK / Host tidak dapat dijangkau)';
+        ? `Layanan tidak merespons (${err.response.status})`
+        : 'Tidak dapat terhubung ke layanan. Periksa koneksi internet Anda.';
     return {
       ok: false,
       error: errorMsg,
@@ -361,7 +361,7 @@ api.interceptors.response.use(
 export const getApiErrorMessage = (error: unknown, fallback: string): string => {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      return 'Tidak dapat terhubung ke server.';
+      return 'Tidak dapat terhubung. Periksa koneksi internet Anda.';
     }
 
     const status = error.response.status;
@@ -396,7 +396,7 @@ export const getApiErrorMessage = (error: unknown, fallback: string): string => 
     }
 
     if (status >= 500) {
-      return 'Terjadi kesalahan pada server.';
+      return 'Terjadi kendala pada layanan. Silakan coba beberapa saat lagi.';
     }
 
     if (status === 404) {

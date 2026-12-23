@@ -1005,14 +1005,14 @@ export default function ExamGridsScreen({ route }: any) {
         showFeedback(
           isEdit ? 'Perubahan Berhasil' : 'Penyimpanan Berhasil',
           isEdit
-            ? `Perubahan pada kisi-kisi "${payload.judul_kisi}" telah berhasil disimpan ke database.`
+            ? `Perubahan pada kisi-kisi "${payload.judul_kisi}" berhasil disimpan.`
             : `Dokumen kisi-kisi baru "${payload.judul_kisi}" telah berhasil ditambahkan ke rencana evaluasi.`,
           'success',
           'Alhamdulillah'
         );
       }, 300);
     } catch (err: any) {
-      const errorMsg = getApiErrorMessage(err, 'Gagal menyimpan kisi-kisi ke server.');
+      const errorMsg = getApiErrorMessage(err, 'Gagal menyimpan kisi-kisi. Silakan coba lagi.');
       showToast(errorMsg, 'error');
       showFeedback(
         editingGridItem ? 'Penyimpanan Perubahan Gagal' : 'Penyimpanan Kisi-Kisi Gagal',

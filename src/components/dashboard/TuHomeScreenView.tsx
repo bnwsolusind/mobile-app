@@ -948,7 +948,7 @@ export default function TuHomeScreenView({
           <View style={{ flex: 1, paddingRight: 8 }}>
             <View style={styles.kpiCarouselTitleRow}>
               <MaterialCommunityIcons name="view-carousel-outline" size={18} color="#0D9488" />
-              <Text style={styles.kpiCarouselSectionTitle}>Indikator Kinerja (KPI)</Text>
+              <Text style={styles.kpiCarouselSectionTitle}>Ringkasan Data Sekolah</Text>
               <View style={styles.kpiCounterPill}>
                 <Text style={styles.kpiCounterText}>
                   {activeKpiSlide + 1} / {kpiCarouselItems.length}
@@ -1248,7 +1248,7 @@ export default function TuHomeScreenView({
             <InteractiveStatCard
               data={chartAbsensi}
               title="Komposisi Kehadiran Hari Ini"
-              subtitle="Data presensi gerbang santri & guru realtime"
+              subtitle="Data presensi gerbang hari ini"
               icon="clock-check-outline"
               iconBg="#ECFDF5"
               iconColor="#059669"
@@ -1363,7 +1363,7 @@ export default function TuHomeScreenView({
               <TextInput
                 value={menuSearchQuery}
                 onChangeText={setMenuSearchQuery}
-                placeholder="Cari modul atau menu..."
+                placeholder="Cari layanan atau menu..."
                 placeholderTextColor="#94A3B8"
                 style={styles.modalSearchInput}
               />

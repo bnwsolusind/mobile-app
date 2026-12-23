@@ -449,9 +449,9 @@ export default function DivisiHomeScreenView({
                   <MaterialCommunityIcons name="domain" size={17} color="#059669" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={styles.sectionTitleBold}>Konsolidasi Pendidikan Terpadu</Text>
+                  <Text numberOfLines={1} style={styles.sectionTitleBold}>Ringkasan Pendidikan</Text>
                   <Text numberOfLines={1} style={styles.sectionSubtitleText}>
-                    Monitoring seluruh unit & tata kelola madrasah
+                    Pantauan seluruh unit sekolah
                   </Text>
                 </View>
               </View>
@@ -547,7 +547,7 @@ export default function DivisiHomeScreenView({
                   </View>
                   <Text style={[styles.kpiCount, { color: '#6D28D9' }]}>{totalClasses}</Text>
                   <Text numberOfLines={1} style={styles.kpiLabel}>Rombel & Asrama</Text>
-                  <Text numberOfLines={1} style={styles.kpiSub}>Kapasitas terkelola</Text>
+                  <Text numberOfLines={1} style={styles.kpiSub}>Kelas & kamar aktif</Text>
                 </LinearGradient>
               </TouchableOpacity>
             </View>
@@ -577,7 +577,7 @@ export default function DivisiHomeScreenView({
             </View>
             <Text style={styles.workspaceHeroTitle}>Ruang Kerja Divisi Pendidikan</Text>
             <Text style={styles.workspaceHeroSubtitle}>
-              Supervisi KBM, Kurasi Soal, Munaqasyah, Bahasa, Pelatihan 32 JP, Laporan Kepsek & Radar Akreditasi
+              Supervisi KBM, Kurasi Soal, Munaqasyah, Bahasa, Pelatihan 32 JP, Laporan Kepsek & Status Akreditasi
             </Text>
             <View style={styles.workspaceHeroActionRow}>
               <View style={styles.workspaceHeroTag}>
@@ -610,7 +610,7 @@ export default function DivisiHomeScreenView({
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={styles.sectionTitleBold}>Layanan & Supervisi Pendidikan</Text>
                   <Text numberOfLines={1} style={styles.sectionSubtitleText}>
-                    Menu cepat data, presensi & monitoring divisi
+                    Menu cepat data, presensi & pantauan divisi
                   </Text>
                 </View>
               </View>
@@ -676,9 +676,9 @@ export default function DivisiHomeScreenView({
                   <MaterialCommunityIcons name="chart-box-outline" size={17} color="#0284C7" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={styles.sectionTitleBold}>Pusat Monitoring & Evaluasi</Text>
+                  <Text numberOfLines={1} style={styles.sectionTitleBold}>Pusat Pantauan & Evaluasi</Text>
                   <Text numberOfLines={1} style={styles.sectionSubtitleText}>
-                    Akses cepat data konsolidasi, gerbang, dan kalender
+                    Akses cepat ringkasan data, gerbang, dan kalender
                   </Text>
                 </View>
               </View>
@@ -695,7 +695,7 @@ export default function DivisiHomeScreenView({
                   <MaterialCommunityIcons name="monitor-dashboard" size={20} color="#0284C7" />
                 </View>
                 <Text numberOfLines={1} style={[styles.evalActionLabel, { color: '#0369A1' }]}>
-                  Data Konsolidasi
+                  Ringkasan Data
                 </Text>
                 <Text numberOfLines={1} style={styles.evalActionSub}>Master lintas unit</Text>
               </TouchableOpacity>
@@ -813,7 +813,7 @@ export default function DivisiHomeScreenView({
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 13, fontWeight: '700', color: '#92400E' }}>
-                    Audit Kepatuhan & Kluster Kasus
+                    Pemeriksaan Kedisiplinan & Kasus
                   </Text>
                   <Text style={{ fontSize: 11, color: '#78350F', marginTop: 1 }}>
                     Deteksi santri &ge;100 poin tanpa SP & komparasi TK s.d. Ponpes
@@ -834,7 +834,7 @@ export default function DivisiHomeScreenView({
                 }}
               >
                 <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF', marginRight: 4 }}>
-                  Audit Unit
+                  Periksa Unit
                 </Text>
                 <MaterialCommunityIcons name="arrow-right" size={14} color="#FFFFFF" />
               </TouchableOpacity>

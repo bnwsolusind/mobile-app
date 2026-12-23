@@ -1466,9 +1466,9 @@ export default function TeacherQrAttendanceHub({
         setFeedbackModal({
           visible: true,
           type: 'confirm',
-          title: 'Modul GPS Native Belum Terpasang',
-          message: 'Modul native GPS (ExpoLocation) belum terkompilasi di APK Android saat ini.\n\nApakah Anda ingin menggunakan koordinat simulasi area sekolah untuk pengujian jarak?',
-          confirmText: 'Simulasi Area Unit',
+          title: 'Lokasi GPS Belum Tersedia',
+          message: 'Layanan lokasi belum aktif di perangkat ini.\n\nApakah Anda ingin menggunakan titik lokasi area sekolah?',
+          confirmText: 'Gunakan Lokasi Sekolah',
           cancelText: 'Batal',
           onConfirm: () => {
             const fallbackLat = Number(unitLocation.latitude || 0);
@@ -1613,7 +1613,7 @@ export default function TeacherQrAttendanceHub({
         visible: true,
         type: 'success',
         title: 'Presensi Masuk Berhasil',
-        message: 'Presensi masuk Anda berhasil dicatat di server sekolah.',
+        message: 'Presensi masuk Anda berhasil tercatat.',
       });
       await fetchEmployeeAttendance();
     } catch (err: any) {
@@ -1676,7 +1676,7 @@ export default function TeacherQrAttendanceHub({
         visible: true,
         type: 'success',
         title: 'Presensi Pulang Berhasil',
-        message: 'Presensi pulang Anda berhasil dicatat di server sekolah.',
+        message: 'Presensi pulang Anda berhasil tercatat.',
       });
       await fetchEmployeeAttendance();
     } catch (err: any) {
@@ -3048,7 +3048,7 @@ export default function TeacherQrAttendanceHub({
               );
             })()}
 
-            {/* Bottom Summary Card (Total Hadir Kelas + Sinkronisasi Otomatis) */}
+            {/* Bottom Summary Card (Total Hadir Kelas + Tersimpan Otomatis) */}
             <View style={s.scanBottomSummaryCard}>
               <View style={s.scanBottomSummaryCol}>
                 <View style={s.kbmCleanIconBox}>
@@ -3069,9 +3069,9 @@ export default function TeacherQrAttendanceHub({
                   <MaterialCommunityIcons name="sync" size={16} color="#059669" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.scanSyncTitle}>Sinkronisasi Otomatis</Text>
+                  <Text style={s.scanSyncTitle}>Tersimpan Otomatis</Text>
                   <Text style={s.scanSyncSub} numberOfLines={1}>
-                    Terakhir: {recentScans[0]?.time || 'Realtime'}
+                    Terakhir: {recentScans[0]?.time || 'Langsung'}
                   </Text>
                 </View>
               </View>

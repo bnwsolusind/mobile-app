@@ -305,7 +305,7 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
     ].filter((result) => result.status === 'rejected');
 
     if (failures.length === 6 && !cached) {
-      setError('Portal guru tidak dapat terhubung. Pastikan koneksi dan sinkronisasi hak akses guru aktif.');
+      setError('Portal guru belum dapat terhubung. Pastikan koneksi internet stabil dan akun guru aktif.');
     } else if (failures.length < 6) {
       void offlineCache.set(cacheKey, {
         dashboard: freshDash,
@@ -664,7 +664,7 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
           visible: true,
           type: 'success',
           title: 'Catatan Siswa Tersimpan! 📝',
-          message: 'Catatan evaluasi perkembangan santri berhasil disimpan ke sistem terpadu sekolah.',
+          message: 'Catatan evaluasi perkembangan santri berhasil disimpan.',
         });
         await load();
       } else {
@@ -1877,7 +1877,7 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
               <EmptyStateCard
                 icon="calendar-remove-outline"
                 title="Belum Ada Jadwal Tersedia"
-                description="Server belum mengalokasikan jadwal mengajar untuk akun Anda. Silakan hubungi bagian kurikulum atau tata usaha."
+                description="Jadwal mengajar Anda belum diatur. Silakan hubungi bagian kurikulum atau tata usaha."
               />
             ) : (
               [...schedules]
@@ -3597,7 +3597,7 @@ export default function TeacherPortalScreen({ route, navigation }: any) {
                   <Text style={styles.rppSubContent}>
                     {selectedDetailModulAjar?.tujuan_pembelajaran ||
                       selectedDetailModulAjar?.tujuan_pembelajaran_detail?.nama_tp ||
-                      'Menguasai kompetensi dasar materi secara komprehensif dan aplikatif.'}
+                      'Menguasai kompetensi dasar materi dengan baik.'}
                   </Text>
                 </View>
               </View>

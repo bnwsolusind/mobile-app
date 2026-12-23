@@ -1154,7 +1154,7 @@ export default function TuScheduleWorkspace({ navigation, user }: TuScheduleWork
               {workspaceTab === 'schedule' ? 'Jadwal Pelajaran & KBM' : 'Jadwal Ujian (PTS/PAS/PAT)'}
             </Text>
             <Text style={styles.headerSubtitle} numberOfLines={1}>
-              {workspaceTab === 'schedule' ? 'Monitoring KBM, Ruang, & Guru Unit' : 'Monitoring Pengawas, Sesi, & Ruang'}
+              {workspaceTab === 'schedule' ? 'Pantauan KBM, Ruang, & Guru' : 'Pantauan Pengawas, Sesi, & Ruang'}
             </Text>
           </View>
 
@@ -3568,7 +3568,7 @@ export default function TuScheduleWorkspace({ navigation, user }: TuScheduleWork
                   <Text style={styles.paperKopOrgName}>YAYASAN PENDIDIKAN ISLAM TERPADU</Text>
                   <Text style={styles.paperKopSchoolUnit}>{unitName.toUpperCase()}</Text>
                   <Text style={styles.paperKopAddress}>
-                    Sistem Manajemen Pendidikan & Akademik Terpadu SIT • Program: {programType === 'boarding' ? 'Boarding School (Pesantren)' : 'Full Day School'}
+                    Sistem Pendidikan & Akademik • Program: {programType === 'boarding' ? 'Boarding School (Pesantren)' : 'Full Day School'}
                   </Text>
                 </View>
                 <View style={styles.paperKopLogoBox}>
@@ -3640,7 +3640,7 @@ export default function TuScheduleWorkspace({ navigation, user }: TuScheduleWork
                       {/* Matrix Rows */}
                       {matrixPrintData.rows.length === 0 ? (
                         <View style={{ padding: 16, alignItems: 'center' }}>
-                          <Text style={{ fontSize: 10, color: '#64748B' }}>Belum ada jadwal yang terdaftar di database.</Text>
+                          <Text style={{ fontSize: 10, color: '#64748B' }}>Belum ada jadwal yang terdaftar.</Text>
                         </View>
                       ) : (
                         matrixPrintData.rows.map((row, rIdx) => {

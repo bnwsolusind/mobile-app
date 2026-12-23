@@ -267,9 +267,9 @@ export default function MoreScreen({ navigation }: any) {
       });
       list.push({
         id: 'tugas_lms',
-        label: (isPrincipal || isDivisi) ? 'Monitoring Tugas Siswa' : 'Tugas & PR',
+        label: (isPrincipal || isDivisi) ? 'Pantauan Tugas Siswa' : 'Tugas & PR',
         desc: (isPrincipal || isDivisi) ? 'Pantau distribusi dan pengumpulan tugas belajar santri' : 'Distribusi tugas, pemantauan pengumpulan, dan penilaian PR',
-        tag: (isPrincipal || isDivisi) ? 'Monitoring' : 'Tugas',
+        tag: (isPrincipal || isDivisi) ? 'Pantauan' : 'Tugas',
         icon: 'clipboard-text',
         color: '#F59E0B',
         bg: '#FEF9EC',
@@ -513,8 +513,8 @@ export default function MoreScreen({ navigation }: any) {
     if (allowDataMasterByPerm && !isTeacher && !isMusyrif) {
       list.push({
         id: 'data_master',
-        label: 'Data Master Pendidikan',
-        desc: 'Database rombel, data santri, identitas pegawai, dan statistik sekolah',
+        label: 'Data Pokok Pendidikan',
+        desc: 'Data rombel, santri, pegawai, dan statistik sekolah',
         tag: 'Master Data',
         icon: 'database-cog-outline',
         color: '#7C3AED',

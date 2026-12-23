@@ -254,7 +254,7 @@ export const DEFAULT_MOBILE_CONFIG: MobileAppConfig = {
       {
         id: 1,
         title: 'Sistem Sekolah Terpadu',
-        description: 'Akses seluruh informasi akademik, jadwal pelajaran, dan kegiatan harian siswa dalam satu aplikasi terintegrasi.',
+        description: 'Akses informasi akademik, jadwal pelajaran, dan kegiatan harian siswa dalam satu aplikasi.',
         image_url: null,
       },
       {

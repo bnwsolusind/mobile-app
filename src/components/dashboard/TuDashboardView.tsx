@@ -336,7 +336,7 @@ export default function TuDashboardView({ dashboard, navigation }: TuDashboardVi
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.sectionTitle}>Presensi & Kehadiran</Text>
-            <Text style={styles.sectionSubtitle}>Monitoring kehadiran & terminal gerbang</Text>
+            <Text style={styles.sectionSubtitle}>Pantauan kehadiran & gerbang</Text>
           </View>
         </View>
         <View style={styles.qBtnGrid}>
@@ -380,7 +380,7 @@ export default function TuDashboardView({ dashboard, navigation }: TuDashboardVi
           </View>
         </View>
         <View style={styles.qBtnGrid}>
-          <QBtn icon="database-outline"       iconBg="#059669" label="Data Master"      onPress={() => navigation?.navigate('Data')} />
+          <QBtn icon="database-outline"       iconBg="#059669" label="Data Pokok"      onPress={() => navigation?.navigate('Data')} />
           <QBtn icon="school"                 iconBg="#D97706" label="Kelola Alumni"    onPress={() => navigation?.navigate('MutasiSiswa')} />
           <QBtn icon="cash-multiple"          iconBg="#E11D48" label="Tagihan Siswa"    onPress={() => navigation?.navigate('Tagihan')} />
           <QBtn icon="book-open-page-variant" iconBg="#8B5CF6" label="Catatan Siswa"    onPress={() => navigation?.navigate('Komentar')} />

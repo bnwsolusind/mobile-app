@@ -368,7 +368,7 @@ export default function ProfilScreen({ navigation }: any) {
         {
           id: 'biodata',
           title: 'Kepala Sekolah',
-          subtitle: 'Pimpinan eksekutif unit',
+          subtitle: 'Pimpinan unit sekolah',
           icon: 'shield-check-outline',
           iconColor: '#059669',
           iconBg: '#DCFCE7',
@@ -1066,7 +1066,7 @@ export default function ProfilScreen({ navigation }: any) {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.childSelectorTitle}>Pilih Ananda Tercinta</Text>
                     <Text style={styles.childSelectorSub}>
-                      Pilih santri untuk sinkronisasi data & melihat biodata
+                      Pilih santri untuk melihat biodata
                     </Text>
                   </View>
                 </View>
@@ -1811,7 +1811,7 @@ export default function ProfilScreen({ navigation }: any) {
                 <View style={styles.infoRowsContainer}>
                   <InfoRow icon="shield-account" iconBg="#DCFCE7" iconColor="#059669" label="Hak Akses Sistem" value={roleLabel(roles)} />
                   <InfoRow icon="calendar-check" iconBg="#EFF6FF" iconColor="#2563EB" label="Tahun Ajaran Aktif" value={activeAcademicPeriod} />
-                  <InfoRow icon="cellphone" iconBg="#F5F3FF" iconColor="#7C3AED" label="Platform Perangkat" value={`${Platform.OS.toUpperCase()} Native App`} />
+                  <InfoRow icon="cellphone" iconBg="#F5F3FF" iconColor="#7C3AED" label="Aplikasi Perangkat" value={Platform.OS === 'ios' ? 'Aplikasi iOS' : 'Aplikasi Android'} />
                   <InfoRow icon="clock-outline" iconBg="#FEF3C7" iconColor="#D97706" label="Sesi Terverifikasi" value="Aktif (Terhubung Aman)" isLast />
                 </View>
               </View>

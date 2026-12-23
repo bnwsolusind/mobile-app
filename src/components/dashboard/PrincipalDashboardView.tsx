@@ -403,7 +403,7 @@ export default function PrincipalDashboardView({
         visible: true,
         type: 'info',
         title: 'Fitur Sedang Dipersiapkan',
-        message: `Modul ${screenName} sedang dalam sinkronisasi dengan hak akses akun Anda.`,
+        message: `Menu ${screenName} sedang disiapkan untuk akun Anda.`,
       });
     }
   };
@@ -758,7 +758,7 @@ export default function PrincipalDashboardView({
               </View>
             </View>
             <View style={styles.qBtnGrid}>
-              <QBtn icon="database-outline"           iconBg="#0284C7" label="Data Master"     onPress={() => safeNavigate('Data')} />
+              <QBtn icon="database-outline"           iconBg="#0284C7" label="Data Pokok"     onPress={() => safeNavigate('Data')} />
               <QBtn icon="file-document-edit-outline" iconBg="#0D9488" label="Input Laporan"   onPress={() => setIsReportModalOpen(true)} />
               <QBtn icon="human-male-board"           iconBg="#0F766E" label="Supervisi Guru"  onPress={() => setIsTeacherMonitoringModalOpen(true)} />
               <QBtn icon="trophy-award"               iconBg="#D97706" label="Prestasi Siswa"  onPress={() => setIsAchievementModalOpen(true)} />
@@ -776,7 +776,7 @@ export default function PrincipalDashboardView({
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.sectionTitle}>Presensi & Kehadiran</Text>
-                <Text style={styles.sectionSubtitle}>Monitoring kehadiran siswa, guru & gerbang</Text>
+                <Text style={styles.sectionSubtitle}>Pantauan kehadiran siswa, guru & gerbang</Text>
               </View>
             </View>
             <View style={styles.qBtnGrid}>
@@ -802,7 +802,7 @@ export default function PrincipalDashboardView({
             <View style={styles.qBtnGrid}>
               <QBtn icon="calendar-clock"   iconBg="#7C3AED" label="Jadwal Pelajaran" onPress={() => safeNavigate('Jadwal')} />
               <QBtn icon="book-open-page-variant" iconBg="#0D9488" label="Supervisi Materi" onPress={() => safeNavigate('Materi')} />
-              <QBtn icon="clipboard-text"   iconBg="#F59E0B" label="Monitoring Tugas"    onPress={() => safeNavigate('Tugas')} />
+              <QBtn icon="clipboard-text"   iconBg="#F59E0B" label="Pantauan Tugas"    onPress={() => safeNavigate('Tugas')} />
               <QBtn icon="card-account-details-star-outline" iconBg="#10B981" label="Penilaian & Rapor" onPress={() => safeNavigate('Nilai')} />
               <QBtn icon="calendar-month"   iconBg="#2563EB" label="Kalender Akademik" onPress={() => safeNavigate('Kalender')} />
             </View>
@@ -1178,7 +1178,7 @@ export default function PrincipalDashboardView({
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Text style={styles.sectionTitleBold}>Presensi Siswa Hari Ini</Text>
                     <View style={styles.todayPill}>
-                      <Text style={styles.todayPillText}>Real-Time</Text>
+                      <Text style={styles.todayPillText}>Langsung</Text>
                     </View>
                   </View>
                   <Text style={styles.sectionSubtitleText}>Kesiswaan unit {unitName}</Text>

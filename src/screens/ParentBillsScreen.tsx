@@ -270,7 +270,7 @@ export default function ParentBillsScreen({ route, navigation }: any) {
         setPayError(response?.message || 'Gagal menerbitkan Virtual Account dari SIPDEI.');
       }
     } catch (err: any) {
-      setPayError(getApiErrorMessage(err, 'Terjadi kendala saat menghubungi server SIPDEI.'));
+      setPayError(getApiErrorMessage(err, 'Terjadi kendala saat menghubungi layanan SIPDEI. Silakan coba lagi.'));
     } finally {
       setProcessingVa(false);
     }

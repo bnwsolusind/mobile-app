@@ -1217,7 +1217,7 @@ export default function AssignmentScreen({ route, navigation }: any) {
         visible: true,
         type: 'error',
         title: 'Gagal Mengumpulkan Tugas',
-        message: err?.message || 'Pengumpulan tugas/kuis belum berhasil disimpan ke server sekolah.',
+        message: err?.message || 'Pengumpulan tugas/kuis belum berhasil disimpan. Silakan coba lagi.',
       });
     } finally {
       setSubmitting(false);

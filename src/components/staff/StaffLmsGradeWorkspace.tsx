@@ -369,7 +369,7 @@ export default function StaffLmsGradeWorkspace({
         visible: true,
         type: 'success',
         title: 'Draf Rapor Diterbitkan',
-        message: res?.message || 'Sinkronisasi nilai ke draf rapor kelas berhasil diselesaikan.',
+        message: res?.message || 'Nilai berhasil dimasukkan ke draf rapor kelas.',
       });
       await fetchRaporData();
     } catch (err: any) {

@@ -52,7 +52,7 @@ const TABS: TabItem[] = [
   { id: 'bahasa', label: 'Pembiasaan Bahasa', icon: 'translate', color: '#0D9488', bg: '#F0FDFA' },
   { id: 'pelatihan', label: 'Pelatihan 32 JP', icon: 'certificate-outline', color: '#7C3AED', bg: '#FAF5FF' },
   { id: 'laporan', label: 'Laporan Kepsek', icon: 'file-document-edit-outline', color: '#0284C7', bg: '#F0F9FF' },
-  { id: 'akreditasi', label: 'Radar Akreditasi', icon: 'shield-star-outline', color: '#E11D48', bg: '#FFF1F2' },
+  { id: 'akreditasi', label: 'Status Akreditasi', icon: 'shield-star-outline', color: '#E11D48', bg: '#FFF1F2' },
 ];
 
 export default function DivisiWorkspaceScreen({ navigation }: any) {
@@ -287,7 +287,7 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
     return [];
   }, [monthlyReports]);
 
-  // ── 7. Data Radar Akreditasi (100% Dinamis dari /divisi/radar-akreditasi) ──
+  // ── 7. Data Status Akreditasi (100% Dinamis dari /divisi/radar-akreditasi) ──
   const akreditasiList = useMemo<any[]>(() => {
     return akreditasiData.map((a: any, idx: number) => ({
       no: idx + 1,
@@ -1067,7 +1067,7 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
                   <MaterialCommunityIcons name="shield-star" size={18} color="#E11D48" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardHeaderTitle}>Radar Akreditasi 8 SNP + JSIT</Text>
+                  <Text style={styles.cardHeaderTitle}>Status Akreditasi 8 SNP + JSIT</Text>
                   <Text style={styles.cardHeaderSubtitle}>
                     Tingkat pemenuhan instrumen standar nasional dan kekhasan JSIT
                   </Text>
@@ -1113,7 +1113,7 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
                         style={[styles.actionBtn, { backgroundColor: '#E11D48' }]}
                       >
                         <MaterialCommunityIcons name="file-check-outline" size={16} color="#FFFFFF" />
-                        <Text style={styles.actionBtnText}>Audit Bukti Fisik</Text>
+                        <Text style={styles.actionBtnText}>Periksa Bukti Fisik</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -1150,7 +1150,7 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
                   {activeModal?.type === 'bahasa' && 'Input Jurnal Pembiasaan Bahasa'}
                   {activeModal?.type === 'pelatihan' && 'Pendaftaran Pelatihan 32 JP'}
                   {activeModal?.type === 'laporan' && 'Telaah Laporan Bulanan Kepsek'}
-                  {activeModal?.type === 'akreditasi' && 'Audit Dokumen 8 SNP'}
+                  {activeModal?.type === 'akreditasi' && 'Pemeriksaan Dokumen 8 SNP'}
                 </Text>
               </View>
               <TouchableOpacity

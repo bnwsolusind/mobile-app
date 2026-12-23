@@ -188,7 +188,7 @@ export default function StaffStudentBillsScreen({ navigation }: any) {
               Tagihan & SPP Siswa
             </Text>
             <Text style={s.headerSubtitle} numberOfLines={1}>
-              Monitoring Keuangan Siswa Unit Sekolah
+              Pantauan Keuangan Siswa Unit Sekolah
             </Text>
           </View>
           <TouchableOpacity

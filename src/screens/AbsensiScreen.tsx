@@ -1884,7 +1884,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
         visible: true,
         type: 'success',
         title: 'Presensi Masuk Berhasil',
-        message: 'Presensi masuk Anda sudah tercatat di server sekolah.',
+        message: 'Presensi masuk Anda sudah tercatat.',
       });
       await loadAttendanceData();
     } catch (err) {
@@ -1912,7 +1912,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
         visible: true,
         type: 'success',
         title: 'Presensi Pulang Berhasil',
-        message: 'Presensi pulang Anda sudah tercatat di server sekolah.',
+        message: 'Presensi pulang Anda sudah tercatat.',
       });
       await loadAttendanceData();
     } catch (err) {
@@ -8438,7 +8438,7 @@ export default function AbsensiScreen({ route, navigation }: any) {
                 </View>
 
                 <Text style={styles.formHelpNote}>
-                  Pengajuan akan diteruskan langsung ke sistem Wali Kelas dan tercatat otomatis pada database presensi.
+                  Pengajuan akan diteruskan langsung ke sistem Wali Kelas dan tercatat otomatis pada data presensi.
                 </Text>
               </View>
             </ScrollView>

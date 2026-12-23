@@ -353,7 +353,7 @@ export default function PrincipalReportEscalationCard({ unitId, unitName }: Prop
                   {editingItem ? 'Perbaiki & Kirim Ulang' : 'Kirim Laporan / Eskalasi'}
                 </Text>
                 <Text style={styles.modalSub}>
-                  Terkirim langsung ke database & notifikasi Divisi / Yayasan
+                  Terkirim langsung ke Divisi / Yayasan
                 </Text>
               </View>
               <TouchableOpacity onPress={() => !saving && setFormOpen(false)} style={styles.closeIconBtn}>

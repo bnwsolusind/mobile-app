@@ -301,7 +301,7 @@ export default function PrincipalKpiDrilldownModal({
       searchPlaceholder: 'Cari nama rombel, tingkat, atau wali kelas...',
     },
     setoran_tahfizh: {
-      title: 'Monitoring Setoran Tahfizh Unit',
+      title: 'Pantauan Setoran Tahfizh Unit',
       subtitle: 'Rekapitulasi setoran hafalan santri dalam unit sekolah',
       icon: 'book-open-page-variant',
       gradient: ['#065F46', '#059669', '#10B981'] as [string, string, string],
@@ -421,7 +421,7 @@ export default function PrincipalKpiDrilldownModal({
               {loadingRemote && (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <ActivityIndicator size="small" color={config.badgeColor} />
-                  <Text style={{ fontSize: 11, fontWeight: '600', color: config.badgeColor }}>Sinkronisasi...</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: config.badgeColor }}>Memperbarui...</Text>
                 </View>
               )}
             </View>

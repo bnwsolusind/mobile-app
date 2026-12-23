@@ -150,7 +150,7 @@ export default function PrincipalMonthlyReportModal({
         visible: true,
         type: 'error',
         title: 'Gagal Mengirim Laporan',
-        message: err?.response?.data?.message || err?.message || 'Terjadi kesalahan saat menyimpan laporan bulanan ke server.',
+        message: err?.response?.data?.message || err?.message || 'Terjadi kendala saat menyimpan laporan bulanan. Silakan coba lagi.',
         actionLabel: 'Coba Lagi',
       });
     } finally {
@@ -363,7 +363,7 @@ export default function PrincipalMonthlyReportModal({
                     <Text style={styles.charCountText}>{kendalaRekomendasi.length} karakter</Text>
                   </View>
                   <Text style={styles.inputHint}>
-                    Usulan strategis, permohonan persetujuan program kerja, atau tindak lanjut yang memerlukan keputusan pengurus yayasan.
+                    Usulan, permohonan persetujuan program kerja, atau tindak lanjut untuk pengurus yayasan.
                   </Text>
                   <TextInput
                     style={styles.textArea}

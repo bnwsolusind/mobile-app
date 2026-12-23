@@ -449,7 +449,7 @@ export default function MusyrifHomeScreenView({
         { label: 'Izin Santri', icon: 'card-account-details-outline' as const, color: '#EF4444', bg: '#FEF2F2', route: 'Absensi', tab: 'boarding', desc: 'Izin kepulangan, keluar darurat & sakit' },
         { label: 'Mutaba\'ah Asrama', icon: 'clipboard-check-outline' as const, color: '#D97706', bg: '#FEF9EC', route: 'Mutabaah', desc: 'Pemantauan ibadah & kebersihan kamar santri' },
         { label: 'Setoran Tahfizh', icon: 'book-open-variant' as const, color: '#2563EB', bg: '#EFF6FF', route: 'Tahfizh', desc: 'Pencatatan setoran hafalan & ujian tasmi\'' },
-        { label: 'Target Tahfizh', icon: 'bullseye-arrow' as const, color: '#0284C7', bg: '#E0F2FE', route: '__OPEN_TAHFIZH_TARGET_MODAL__', desc: 'Standar target KPI hafalan Al-Qur\'an' },
+        { label: 'Target Tahfizh', icon: 'bullseye-arrow' as const, color: '#0284C7', bg: '#E0F2FE', route: '__OPEN_TAHFIZH_TARGET_MODAL__', desc: 'Target hafalan Al-Qur\'an' },
         { label: 'Poin Kedisiplinan', icon: 'shield-alert-outline' as const, color: '#EA580C', bg: '#FFF7ED', route: '__OPEN_DISCIPLINE_MODAL__', desc: 'Pencatatan sanksi pelanggaran & prestasi santri' },
       ],
     },
@@ -724,7 +724,7 @@ export default function MusyrifHomeScreenView({
         {/* ── SECTION: CAROUSEL KPI METRIK KESANTRIAN ── */}
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleCol}>
-            <Text style={styles.sectionTitle}>Indikator Kunci Kesantrian</Text>
+            <Text style={styles.sectionTitle}>Ringkasan Data Asrama</Text>
             <Text style={styles.sectionSubtitle}>{tahunAjaran}</Text>
           </View>
 
@@ -918,7 +918,7 @@ export default function MusyrifHomeScreenView({
               <Text style={styles.analyticsSubtitle}>Kehadiran sholat 5 waktu santri asrama</Text>
             </View>
             <View style={styles.analyticsPill}>
-              <Text style={styles.analyticsPillText}>Realtime</Text>
+              <Text style={styles.analyticsPillText}>Langsung</Text>
             </View>
           </View>
 

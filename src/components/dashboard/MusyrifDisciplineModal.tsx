@@ -578,7 +578,7 @@ export default function MusyrifDisciplineModal({
                 <MaterialCommunityIcons name="clipboard-text-outline" size={48} color="#CBD5E1" />
                 <Text style={styles.emptyTitle}>Belum Ada Catatan Poin</Text>
                 <Text style={styles.emptySubtitle}>
-                  Transaksi pelanggaran & prestasi santri yang dicatat akan muncul di sini secara real-time.
+                  Transaksi pelanggaran & prestasi santri yang dicatat akan muncul di sini secara langsung.
                 </Text>
               </View>
             ) : (

@@ -115,7 +115,7 @@ export default function StaffDashboardView({
               </Text>
             </View>
             <Text style={styles.kpiLabel}>Presensi Harian</Text>
-            <Text style={styles.kpiSub}>Monitoring gerbang</Text>
+            <Text style={styles.kpiSub}>Pantauan gerbang</Text>
           </LinearGradient>
         </TouchableOpacity>
 
@@ -161,7 +161,7 @@ export default function StaffDashboardView({
             <View style={[styles.actionIconBox, { backgroundColor: '#CCFBF1' }]}>
               <MaterialCommunityIcons name="database-outline" size={22} color="#0D9488" />
             </View>
-            <Text style={styles.actionBtnLabel}>Data Master</Text>
+            <Text style={styles.actionBtnLabel}>Data Pokok</Text>
           </TouchableOpacity>
 
           <TouchableOpacity

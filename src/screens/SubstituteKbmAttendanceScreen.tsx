@@ -372,7 +372,7 @@ export default function SubstituteKbmAttendanceScreen({ navigation, route }: any
         visible: true,
         type: 'warning',
         title: 'Catatan Jurnal KBM Diperlukan',
-        message: 'Mohon isi ringkasan catatan materi atau kegiatan KBM pengganti (minimal 8 karakter) untuk akuntabilitas operasional.',
+        message: 'Mohon isi ringkasan catatan materi atau kegiatan KBM pengganti (minimal 8 karakter) sebagai catatan pembelajaran.',
       });
       return;
     }

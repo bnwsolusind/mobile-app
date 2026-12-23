@@ -156,7 +156,7 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
   const userRoles = useMemo(() => (roles?.length ? roles : user?.roles || []), [roles, user?.roles]);
   const isTu = isTuRole(userRoles);
   const pageTitle = isTu ? 'Kelola Ujian CBT' : 'Ujian CBT Guru';
-  const pageSubtitle = isTu ? 'Pusat Evaluasi & Monitoring CBT Sekolah' : 'Pusat Evaluasi & Monitoring CBT';
+  const pageSubtitle = isTu ? 'Pusat Evaluasi Ujian CBT Sekolah' : 'Pusat Evaluasi Ujian CBT';
   const unreadNotificationCount = useNotificationBadgeStore((state) => state.unreadNotificationCount);
   const { scrollY, handleMainScroll } = useStickyScroll();
 
@@ -1708,7 +1708,7 @@ export default function TeacherCbtWorkspace({ navigation: propNavigation, route 
               </TouchableOpacity>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text numberOfLines={1} style={styles.coloredModalTitle}>
-                  Monitoring: {monitoringModal.exam?.judul_ujian}
+                  Pantauan: {monitoringModal.exam?.judul_ujian}
                 </Text>
                 <Text numberOfLines={1} style={styles.coloredModalSub}>
                   {monitoringModal.exam?.kisi_kisi?.mata_pelajaran || 'Mata Pelajaran'} · KKM: {monitoringModal.exam?.nilai_kkm != null ? monitoringModal.exam.nilai_kkm : '-'}

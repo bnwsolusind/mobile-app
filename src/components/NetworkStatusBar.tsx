@@ -31,7 +31,7 @@ export default function NetworkStatusBar() {
 
   useEffect(() => {
     if (!isOnline) {
-      // Masuk ke Mode Offline: Tampilkan badge kecil MERAH
+      // Masuk ke Tidak Ada Koneksi: Tampilkan badge kecil MERAH
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
       setVisible(true);
       Animated.spring(translateY, {
@@ -97,7 +97,7 @@ export default function NetworkStatusBar() {
           color="#FFFFFF"
         />
         <Text numberOfLines={1} style={styles.pillText}>
-          {isRed ? 'Mode Offline' : 'Online'}
+          {isRed ? 'Tidak Ada Koneksi' : 'Online'}
         </Text>
         {isRed && (
           <TouchableOpacity

@@ -254,7 +254,7 @@ export default function FoundationDashboardView({
         contentContainerStyle={styles.scrollBody}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Kartu Konsolidasi Yayasan Terpadu (Putih Solid + Top Accent Bar) */}
+        {/* 1. Kartu Ringkasan Yayasan (Putih Solid + Top Accent Bar) */}
         <View style={styles.sectionCard}>
           <LinearGradient
             colors={['#059669', '#10B981', '#34D399']}
@@ -270,10 +270,10 @@ export default function FoundationDashboardView({
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={styles.sectionTitleBold}>
-                    Konsolidasi Yayasan Terpadu
+                    Ringkasan Yayasan
                   </Text>
                   <Text numberOfLines={1} style={styles.sectionSubtitleText}>
-                    Monitoring lintas unit & tata kelola pendidikan
+                    Pantauan seluruh unit sekolah
                   </Text>
                 </View>
               </View>
@@ -366,7 +366,7 @@ export default function FoundationDashboardView({
                   {formatMetric(totalClasses)}
                 </Text>
                 <Text numberOfLines={1} style={styles.kpiLabel}>Rombel & Asrama</Text>
-                <Text numberOfLines={1} style={styles.kpiSub}>Kapasitas terkelola</Text>
+                <Text numberOfLines={1} style={styles.kpiSub}>Kelas & kamar aktif</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -391,7 +391,7 @@ export default function FoundationDashboardView({
                     Layanan & Operasional
                   </Text>
                   <Text numberOfLines={1} style={styles.sectionSubtitleText}>
-                    Akses cepat monitoring, absensi, data & informasi
+                    Akses cepat pantauan, absensi, data & informasi
                   </Text>
                 </View>
               </View>
@@ -458,7 +458,7 @@ export default function FoundationDashboardView({
             </View>
           </View>
           <View style={styles.disciplineCtaBtn}>
-            <Text style={styles.disciplineCtaText}>Audit</Text>
+            <Text style={styles.disciplineCtaText}>Periksa</Text>
             <MaterialCommunityIcons name="chevron-right" size={14} color="#FFFFFF" />
           </View>
         </TouchableOpacity>

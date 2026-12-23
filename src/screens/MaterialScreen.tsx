@@ -4034,7 +4034,7 @@ export default function MaterialScreen({ route, navigation }: any) {
                       <Text style={[styles.inAppPreviewHeading, { color: '#C2410C' }]}>Sinopsis & Pembahasan Video:</Text>
                     </View>
                     <Text style={styles.inAppPreviewText}>
-                      {activeAttachment?.deskripsi || 'Video tutorial penjelasan bab 1 oleh tim pengajar SIT.'}
+                      {activeAttachment?.deskripsi || 'Video tutorial penjelasan bab 1 oleh tim pengajar.'}
                     </Text>
                   </View>
 
@@ -4171,7 +4171,7 @@ export default function MaterialScreen({ route, navigation }: any) {
                     style={{ marginRight: 4 }}
                   />
                   <Text style={styles.modalHeaderSubjectBadgeText}>
-                    {isTu ? `TATA USAHA · ${currentUserUnitName.toUpperCase()}` : 'PORTAL GURU SIT'}
+                    {isTu ? `TATA USAHA · ${currentUserUnitName.toUpperCase()}` : 'PORTAL GURU'}
                   </Text>
                 </View>
                 <Text style={styles.modalTitleWhite}>

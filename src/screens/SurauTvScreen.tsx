@@ -83,7 +83,7 @@ export default function SurauTvScreen({ navigation }: any) {
         setIsBuffering(true);
       } else if (status === 'error') {
         setIsBuffering(false);
-        setStreamError(payload?.error?.message || 'Siaran sedang offline atau tidak dapat diputar.');
+        setStreamError(payload?.error?.message || 'Siaran sedang tidak aktif atau belum dapat diputar.');
       }
     });
     return () => {
@@ -98,7 +98,7 @@ export default function SurauTvScreen({ navigation }: any) {
       player.play();
     }).catch(() => {
       setIsBuffering(false);
-      setStreamError('Tidak dapat menyambung ke server siaran.');
+      setStreamError('Tidak dapat menyambung ke layanan siaran.');
     });
   };
 

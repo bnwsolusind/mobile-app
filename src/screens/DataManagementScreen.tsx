@@ -140,7 +140,7 @@ const EMPLOYEE_ACTIVE_STATUS_OPTIONS = [
 ];
 
 const JABATAN_LEVEL_OPTIONS = [
-  { id: '3', name: 'Level 3 - Kepala Sekolah', subtitle: 'Pimpinan Eksekutif Unit Sekolah' },
+  { id: '3', name: 'Level 3 - Kepala Sekolah', subtitle: 'Pimpinan Unit Sekolah' },
   { id: '4', name: 'Level 4 - Wakil Kepala Sekolah', subtitle: 'Waka Kurikulum / Kesiswaan / Humas' },
   { id: '5', name: 'Level 5 - Koordinator / Kaur', subtitle: 'Koordinator Bidang / Program' },
   { id: '6', name: 'Level 6 - Wali Kelas / Musyrif', subtitle: 'Pembina Kelas & Pengasuh Santri' },
@@ -1591,8 +1591,8 @@ export default function DataManagementScreen({ route, navigation: propNavigation
             type: 'error',
             title: isForbidden ? 'Akses Ditolak' : 'Gagal Menghapus Data',
             message: isForbidden
-              ? 'Tindakan ini memerlukan izin khusus pada server.'
-              : getApiErrorMessage(requestError, 'Data belum berhasil dihapus dari server.'),
+              ? 'Tindakan ini memerlukan izin khusus.'
+              : getApiErrorMessage(requestError, 'Data belum berhasil dihapus. Silakan coba lagi.'),
           });
         }
       },
@@ -3213,7 +3213,7 @@ export default function DataManagementScreen({ route, navigation: propNavigation
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.formSectionTitle}>3. Data Orang Tua Siswa</Text>
-                  <Text style={styles.formSectionSubTitle}>Kontak terintegrasi sistem notifikasi WhatsApp</Text>
+                  <Text style={styles.formSectionSubTitle}>Kontak terhubung ke notifikasi WhatsApp</Text>
                 </View>
                 <View style={styles.formSectionBadge}>
                   <Text style={styles.formSectionBadgeText}>Keluarga</Text>
@@ -4265,7 +4265,7 @@ export default function DataManagementScreen({ route, navigation: propNavigation
           <View style={styles.headerTitleWrap}>
             <View style={styles.headerBadge}>
               <MaterialCommunityIcons name="database-check" size={12} color="#047857" />
-              <Text style={styles.headerBadgeText}>PUSAT DATA MASTER TERPADU</Text>
+              <Text style={styles.headerBadgeText}>PUSAT DATA POKOK</Text>
             </View>
             <Text style={styles.headerMainTitle} numberOfLines={1}>
               Data {resourceLabels[resource]}
@@ -6416,7 +6416,7 @@ export default function DataManagementScreen({ route, navigation: propNavigation
 
               <View style={styles.paperDocHeader}>
                 <Text style={styles.paperDocTitle}>
-                  LAPORAN DATA MASTER {resourceLabels[resource].toUpperCase()}
+                  LAPORAN DATA POKOK {resourceLabels[resource].toUpperCase()}
                 </Text>
                 <Text style={styles.paperDocSub}>
                   {activeFilterDescription.toUpperCase()} • TAHUN AJARAN {currentAyName}
@@ -6799,7 +6799,7 @@ export default function DataManagementScreen({ route, navigation: propNavigation
                 <View style={{ padding: 24, alignItems: 'center', justifyContent: 'center' }}>
                   <MaterialCommunityIcons name="database-off-outline" size={32} color="#94A3B8" />
                   <Text style={{ marginTop: 8, fontSize: 13, color: '#64748B', textAlign: 'center', fontWeight: '600' }}>
-                    Belum ada pilihan master di database.
+                    Belum ada pilihan data.
                   </Text>
                   <Text style={{ marginTop: 4, fontSize: 11, color: '#94A3B8', textAlign: 'center' }}>
                     Silakan kelola opsi di menu Pengaturan Opsi Bisnis.
@@ -7089,7 +7089,7 @@ export default function DataManagementScreen({ route, navigation: propNavigation
                   <View style={styles.emptyIncomingCallout}>
                     <MaterialCommunityIcons name="information-outline" size={18} color="#0D9488" style={{ marginTop: 1 }} />
                     <Text style={styles.emptyIncomingCalloutText}>
-                      Permohonan perpindahan dari unit asal akan otomatis masuk ke antrean ini secara real-time dan memicu notifikasi.
+                      Permohonan perpindahan dari unit asal akan otomatis masuk ke antrean ini secara langsung disertai notifikasi.
                     </Text>
                   </View>
 

@@ -678,7 +678,7 @@ export default function TeacherMutabaahWorkspace({
                 <Text style={styles.staticYearText}>T.A {getDynamicAcademicYear(context)}</Text>
               </View>
               <Text style={styles.staticMainTitle} numberOfLines={1}>
-                {isPrincipal ? "Monitoring & Supervisi Mutaba'ah" : "Mutaba'ah Yaumiyyah"}
+                {isPrincipal ? "Pantauan & Supervisi Mutaba'ah" : "Mutaba'ah Yaumiyyah"}
               </Text>
               <Text style={styles.staticSubTitle} numberOfLines={1}>
                 {isPrincipal

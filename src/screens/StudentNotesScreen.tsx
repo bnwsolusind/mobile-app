@@ -911,7 +911,7 @@ export default function StudentNotesScreen({ route }: any) {
         visible: true,
         type: 'success',
         title: 'Tanda Tangan Tersimpan',
-        message: 'Catatan dan persetujuan orang tua berhasil disimpan ke server sekolah.',
+        message: 'Catatan dan persetujuan orang tua berhasil disimpan.',
       });
     } catch (requestError) {
       setFeedbackModal({
@@ -1036,7 +1036,7 @@ export default function StudentNotesScreen({ route }: any) {
                 Buku Penghubung Santri
               </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
-                Monitoring Catatan &amp; Tanda Tangan Wali
+                Pantauan Catatan &amp; Tanda Tangan Wali
               </Text>
             </View>
 

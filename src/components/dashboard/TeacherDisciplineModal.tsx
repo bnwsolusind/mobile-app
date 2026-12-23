@@ -605,7 +605,7 @@ export default function TeacherDisciplineModal({
             <View style={styles.noticeBox}>
               <MaterialCommunityIcons name="information-outline" size={18} color="#D97706" />
               <Text style={styles.noticeText}>
-                Data poin yang dicatat akan langsung terhubung ke buku penghubung orang tua dan buku saku kedisiplinan siswa secara real-time.
+                Data poin yang dicatat akan langsung terhubung ke buku penghubung orang tua dan buku saku kedisiplinan siswa secara langsung.
               </Text>
             </View>
           </ScrollView>
