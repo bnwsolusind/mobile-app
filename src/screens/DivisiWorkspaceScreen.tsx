@@ -327,7 +327,7 @@ export default function DivisiWorkspaceScreen({ navigation }: any) {
 
     appFeedback.success(
       'Konfirmasi Berhasil',
-      `Data telaah ${activeModal?.type} berhasil disimpan dan disinkronkan ke server.`,
+      `Data telaah ${activeModal?.type} berhasil disimpan.`,
       { onConfirm: () => setActiveModal(null) }
     );
   };

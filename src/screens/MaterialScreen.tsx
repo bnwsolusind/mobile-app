@@ -3981,7 +3981,7 @@ export default function MaterialScreen({ route, navigation }: any) {
                     </View>
                     <Text style={styles.pdfHeroTitle}>{activeAttachment?.nama_file || 'Dokumen Panduan PDF'}</Text>
                     <Text style={styles.pdfHeroSize}>
-                      {activeAttachment?.ukuran_bytes ? `Ukuran Berkas: ${(activeAttachment.ukuran_bytes / (1024 * 1024)).toFixed(2)} MB` : 'Format Dokumen Terverifikasi SIT'}
+                      {activeAttachment?.ukuran_bytes ? `Ukuran Berkas: ${(activeAttachment.ukuran_bytes / (1024 * 1024)).toFixed(2)} MB` : 'Format Dokumen PDF'}
                     </Text>
                   </View>
 

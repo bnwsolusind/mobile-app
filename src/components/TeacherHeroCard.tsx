@@ -93,7 +93,7 @@ export function TeacherHeroCard({
     (user as any)?.jabatan ||
     (user?.metadata as any)?.specialty ||
     (user?.metadata as any)?.mapel ||
-    (isTu ? 'Administrasi Sekolah' : 'Guru Pengampu SIT');
+    (isTu ? 'Administrasi Sekolah' : 'Guru Pengampu');
 
   return (
     <View style={[styles.cardOuterContainer, style]}>

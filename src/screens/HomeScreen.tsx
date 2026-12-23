@@ -240,7 +240,7 @@ const MENU_SUBTITLES: Record<string, string> = {
   'Monitoring': 'Pantauan kegiatan',
   'Data Pokok': 'Kelola data pokok',
   'Data Siswa': 'Kelola siswa',
-  'Buku Induk Siswa': 'Database santri unit',
+  'Buku Induk Siswa': 'Data santri unit',
   'Data SDM Guru & Staf': 'Pendidik & pegawai',
   'Pantau Kelas & Rombel': 'Supervisi kelas aktif',
   'Izin & Cuti Sekolah': 'Persetujuan izin & cuti',
@@ -1913,7 +1913,7 @@ export default function HomeScreen({ navigation, route }: any) {
         ['Absensi Gerbang', 'door-open', '#0D9488', '#E6FFFA', 'AbsensiGerbangTerminal'],
         ['Verifikasi Izin', 'file-document-edit', '#D97706', '#FEF3C7', 'Absensi', 'permissions'],
         ['Rekap Siswa', 'clipboard-list-outline', '#0284C7', '#E0F2FE', 'RekapPresensiSiswa'],
-        ['Data Master', 'database-outline', '#059669', '#E6F4EA', 'Data'],
+        ['Data Pokok', 'database-outline', '#059669', '#E6F4EA', 'Data'],
         ['Kelola Alumni', 'school', '#7C3AED', '#F5F3FF', 'MutasiSiswa'],
         ['Jadwal Pelajaran', 'calendar-clock', '#7C3AED', '#F5F3FF', 'Jadwal'],
         ['Kalender Akademik', 'calendar-month', '#2563EB', '#EFF6FF', 'Kalender'],
@@ -8636,7 +8636,7 @@ export default function HomeScreen({ navigation, route }: any) {
                     },
                     {
                       q: 'Bagaimana jika nama anak atau nomor WhatsApp salah?',
-                      a: 'Silakan hubungi staf Tata Usaha unit sekolah ananda melalui kontak WhatsApp di atas untuk pembaruan biodata pada database pokok sekolah.',
+                      a: 'Silakan hubungi staf Tata Usaha unit sekolah ananda melalui kontak WhatsApp di atas untuk pembaruan biodata sekolah.',
                     },
                   ].map((faq, fIdx) => (
                     <View

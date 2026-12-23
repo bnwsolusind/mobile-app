@@ -89,13 +89,13 @@ export const canAccessScreen = (
 
     case 'notifications':
       if (features && features.notifications === false) {
-        return { allowed: false, reason: 'Fitur notifikasi dinonaktifkan dari pengaturan server.' };
+        return { allowed: false, reason: 'Fitur notifikasi sedang dinonaktifkan oleh sekolah.' };
       }
       return { allowed: true };
 
     case 'qr':
       if (features && !features.qr_login && !features.qr_attendance) {
-        return { allowed: false, reason: 'Fitur QR dinonaktifkan dari pengaturan server.' };
+        return { allowed: false, reason: 'Fitur QR sedang dinonaktifkan oleh sekolah.' };
       }
       return { allowed: true };
 
@@ -128,7 +128,7 @@ export const canAccessScreen = (
       if (hasDataRole || hasDataPermission) {
         return { allowed: true };
       }
-      return { allowed: false, reason: 'Akun Anda tidak memiliki izin untuk mengelola data master.' };
+      return { allowed: false, reason: 'Akun Anda tidak memiliki izin untuk mengelola data pokok.' };
     }
 
     case 'teacher': {
@@ -257,7 +257,7 @@ export const canAccessScreen = (
       if (isSuperAdmin || isPrincipalRole(roles) || isDivisiRole(roles) || isFoundationRole(roles) || isTuRole(roles) || can(user, 'divisi.monitoring', 'kehadiran.siswa.monitoring')) {
         return { allowed: true };
       }
-      return { allowed: false, reason: 'Monitoring siswa hanya dapat diakses oleh Kepala Sekolah, Divisi Pendidikan, dan Staf Berwenang.' };
+      return { allowed: false, reason: 'Pantauan siswa hanya dapat diakses oleh Kepala Sekolah, Divisi Pendidikan, dan Staf Berwenang.' };
     }
 
     case 'alumniTracer': {
