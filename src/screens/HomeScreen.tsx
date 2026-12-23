@@ -427,6 +427,7 @@ export default function HomeScreen({ navigation, route }: any) {
   const teacher = isTeacherRole(roles);
   const parent = isParentRole(roles);
   const student = isStudentRole(roles);
+  const isFamilyHome = parent || student;
   const tu = isTuRole(roles);
   const operator = isOperatorRole(roles);
   const staff = tu || operator;
@@ -1999,7 +2000,26 @@ export default function HomeScreen({ navigation, route }: any) {
         return;
       }
       const isGeneralIslamic = route === 'Quran' || route === 'DoaDzikir' || route === 'SurauTv';
-      const activeStudent = parentChildren[activeChildIndex];
+      const activeStudent =
+    parentChildren[activeChildIndex] ||
+    (student && !parent && user
+      ? (() => {
+          const sData = (user as any)?.student || user;
+          return {
+            id: sData?.id || sData?.student_id || user?.id,
+            student_id: sData?.student_id || sData?.id || user?.id,
+            name: sData?.nama_lengkap || sData?.name || user?.name || 'Siswa',
+            full_name: sData?.nama_lengkap || sData?.name || user?.name || 'Siswa',
+            nama_lengkap: sData?.nama_lengkap || sData?.name || user?.name || 'Siswa',
+            nis: sData?.nis || (user as any)?.nis || '-',
+            kelas: sData?.kelas || (user as any)?.kelas || (user as any)?.class_name || '-',
+            education_unit: sData?.education_unit || (user as any)?.education_unit || (user as any)?.unit || null,
+            unit_name: sData?.unit_name || (user as any)?.unit_name || (user as any)?.education_unit?.name || 'Unit Pendidikan',
+            gender: sData?.gender || sData?.jenis_kelamin || (user as any)?.gender || 'L',
+            attendance_today: sData?.attendance_today || null,
+          };
+        })()
+      : undefined);
       const activeChildId = activeStudent?.id || activeStudent?.student_id;
 
       const navParams: Record<string, any> = {};
@@ -2103,7 +2123,26 @@ export default function HomeScreen({ navigation, route }: any) {
     return url ? { uri: url } : DEFAULT_BRAND_LOGO;
   }, [mobileConfig?.branding?.logo_url, mobileConfig?.branding?.fallback_logo_url]);
 
-  const activeStudent = parentChildren[activeChildIndex];
+  const activeStudent =
+    parentChildren[activeChildIndex] ||
+    (student && !parent && user
+      ? (() => {
+          const sData = (user as any)?.student || user;
+          return {
+            id: sData?.id || sData?.student_id || user?.id,
+            student_id: sData?.student_id || sData?.id || user?.id,
+            name: sData?.nama_lengkap || sData?.name || user?.name || 'Siswa',
+            full_name: sData?.nama_lengkap || sData?.name || user?.name || 'Siswa',
+            nama_lengkap: sData?.nama_lengkap || sData?.name || user?.name || 'Siswa',
+            nis: sData?.nis || (user as any)?.nis || '-',
+            kelas: sData?.kelas || (user as any)?.kelas || (user as any)?.class_name || '-',
+            education_unit: sData?.education_unit || (user as any)?.education_unit || (user as any)?.unit || null,
+            unit_name: sData?.unit_name || (user as any)?.unit_name || (user as any)?.education_unit?.name || 'Unit Pendidikan',
+            gender: sData?.gender || sData?.jenis_kelamin || (user as any)?.gender || 'L',
+            attendance_today: sData?.attendance_today || null,
+          };
+        })()
+      : undefined);
   const activeChildId = activeStudent ? String(activeStudent.id || activeStudent.student_id || '') : undefined;
   const studentFallbackId =
     dashboard?.student?.id || (user as any)?.student?.id || (user as any)?.student_id;
@@ -3320,7 +3359,7 @@ export default function HomeScreen({ navigation, route }: any) {
       )}
 
       {/* 1. STICKY RICH APP BAR — Contextual per role, muncul saat halaman di-scroll ke bawah (parent memakai 1 header tunggal di atas ScrollView) */}
-      {(!parent && !(isDualRole && !isDualRoleWorkspaceActive)) && (
+      {(!isFamilyHome && !(isDualRole && !isDualRoleWorkspaceActive)) && (
       <Animated.View
         pointerEvents={isStickyActive ? 'box-none' : 'none'}
         style={[
@@ -3734,8 +3773,8 @@ export default function HomeScreen({ navigation, route }: any) {
       </Animated.View>
       )}
 
-      {/* 1B. HEADER & PROFIL SISWA TUNGGAL DIAM DI ATAS (KHUSUS PARENT ANAK AKTIF — TANPA DUPLIKAT STICKY) */}
-      {parent && activeStudent && isChildViewActive && (
+      {/* 1B. HEADER & PROFIL SISWA TUNGGAL DIAM DI ATAS (ORANG TUA ANAK AKTIF & SISWA — TANPA DUPLIKAT STICKY) */}
+      {isFamilyHome && activeStudent && (student || isChildViewActive) && (
         <View
           onLayout={(e) => {
             const h = Math.round(e.nativeEvent.layout.height);
@@ -3757,16 +3796,27 @@ export default function HomeScreen({ navigation, route }: any) {
             pointerEvents="none"
           />
 
-          {/* 1. Baris Tombol Navigasi: Tombol Back di Kiri & Pengaturan di Kanan */}
+          {/* 1. Baris Tombol Navigasi: Kiri (Kembali utk Ortu / QR utk Siswa) & Kanan (Pengaturan) */}
           <View style={styles.parentActiveTopBar}>
-            <TouchableOpacity
-              activeOpacity={0.75}
-              onPress={() => setIsChildViewActive(false)}
-              style={styles.parentActiveBackBtn}
-              accessibilityLabel="Kembali"
-            >
-              <MaterialCommunityIcons name="arrow-left" size={24} color="#004D32" />
-            </TouchableOpacity>
+            {student && !parent ? (
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => navigation.navigate('QR Code')}
+                style={styles.parentActiveBackBtn}
+                accessibilityLabel="Kode QR Siswa"
+              >
+                <MaterialCommunityIcons name="qrcode-scan" size={21} color="#004D32" />
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => setIsChildViewActive(false)}
+                style={styles.parentActiveBackBtn}
+                accessibilityLabel="Kembali"
+              >
+                <MaterialCommunityIcons name="arrow-left" size={24} color="#004D32" />
+              </TouchableOpacity>
+            )}
 
             <TouchableOpacity
               activeOpacity={0.8}
@@ -3778,13 +3828,19 @@ export default function HomeScreen({ navigation, route }: any) {
             </TouchableOpacity>
           </View>
 
-          {/* 2. Data Anak (Tepat di Bawah Tombol Back) */}
+          {/* 2. Data Anak / Siswa (Tepat di Bawah Baris Atas) */}
           <View style={[styles.parentActiveChildDataRow, { marginBottom: 10 }]}>
             <TouchableOpacity
               activeOpacity={0.75}
-              onPress={() => setShowChildSelectorModal(true)}
+              onPress={() => {
+                if (student && !parent) {
+                  navigation.navigate('Profil');
+                } else {
+                  setShowChildSelectorModal(true);
+                }
+              }}
               style={{ position: 'relative' }}
-              accessibilityLabel="Pilih Anak / Santri"
+              accessibilityLabel={student && !parent ? 'Profil Siswa' : 'Pilih Anak / Santri'}
             >
               <View style={styles.parentActiveAvatarWrap}>
                 <Image
@@ -3793,32 +3849,40 @@ export default function HomeScreen({ navigation, route }: any) {
                   resizeMode="cover"
                 />
               </View>
-              <View
-                style={{
-                  position: 'absolute',
-                  right: -2,
-                  bottom: -2,
-                  width: 22,
-                  height: 22,
-                  borderRadius: 11,
-                  backgroundColor: '#059669',
-                  borderWidth: 2,
-                  borderColor: '#FFFFFF',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <MaterialCommunityIcons name="swap-horizontal" size={13} color="#FFFFFF" />
-              </View>
+              {parent && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    right: -2,
+                    bottom: -2,
+                    width: 22,
+                    height: 22,
+                    borderRadius: 11,
+                    backgroundColor: '#059669',
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <MaterialCommunityIcons name="swap-horizontal" size={13} color="#FFFFFF" />
+                </View>
+              )}
             </TouchableOpacity>
 
             <View style={styles.parentActiveInfoCol}>
               <TouchableOpacity
                 activeOpacity={0.75}
-                onPress={() => setShowChildSelectorModal(true)}
+                onPress={() => {
+                  if (student && !parent) {
+                    navigation.navigate('Profil');
+                  } else {
+                    setShowChildSelectorModal(true);
+                  }
+                }}
               >
                 <Text numberOfLines={1} style={styles.parentActiveChildName}>
-                  {activeStudent.full_name || activeStudent.nama_lengkap || activeStudent.name || 'Ananda'}
+                  {activeStudent.full_name || activeStudent.nama_lengkap || activeStudent.name || (student ? 'Siswa' : 'Ananda')}
                 </Text>
               </TouchableOpacity>
 
@@ -3864,8 +3928,8 @@ export default function HomeScreen({ navigation, route }: any) {
       {/* 2. MAIN SCROLLABLE DASHBOARD BODY */}
       <Animated.ScrollView
         ref={mainScrollViewRef}
-        style={[styles.screen, parent ? { backgroundColor: '#ECFDF5' } : (isTuOnly || teacher || principal || divisi) && { backgroundColor: '#F0FDF4' }]}
-        contentContainerStyle={[styles.mainScrollContent, parent ? { backgroundColor: '#ECFDF5', paddingBottom: bottomInset + 130 } : (isTuOnly || teacher || principal || divisi) && { backgroundColor: '#F0FDF4', paddingBottom: bottomInset + 130 }]}
+        style={[styles.screen, isFamilyHome ? { backgroundColor: '#ECFDF5' } : (isTuOnly || teacher || principal || divisi) && { backgroundColor: '#F0FDF4' }]}
+        contentContainerStyle={[styles.mainScrollContent, isFamilyHome ? { backgroundColor: '#ECFDF5', paddingBottom: bottomInset + 130 } : (isTuOnly || teacher || principal || divisi) && { backgroundColor: '#F0FDF4', paddingBottom: bottomInset + 130 }]}
         onScroll={mainScrollHandler}
         scrollEventThrottle={16}
         nestedScrollEnabled={true}
@@ -3884,16 +3948,16 @@ export default function HomeScreen({ navigation, route }: any) {
         showsVerticalScrollIndicator={false}
       >
         {/* ============================================================ */}
-        {/* HEADER & MENU UTAMA KHUSUS ROLE ORANG TUA (LAYOUT UI/UX BARU)*/}
+        {/* HEADER & MENU UTAMA ROLE ORANG TUA & SISWA (LAYOUT SERAGAM)  */}
         {/* ============================================================ */}
-        {parent ? (
-          <View style={[styles.parentMainContainer, { paddingTop: (activeStudent && isChildViewActive) ? 2 : topInset + 4 }]}>
+        {isFamilyHome ? (
+          <View style={[styles.parentMainContainer, { paddingTop: (activeStudent && (student || isChildViewActive)) ? 2 : topInset + 4 }]}>
             {/* Latar Belakang Gambar Ilustrasi Gedung Sekolah & Masjid (tersambung mulus dengan header atas) */}
             <View
               pointerEvents="none"
               style={{
                 position: 'absolute',
-                top: (activeStudent && isChildViewActive) ? -parentPinnedHeaderHeight : 0,
+                top: (activeStudent && (student || isChildViewActive)) ? -parentPinnedHeaderHeight : 0,
                 left: 0,
                 right: 0,
                 height: 380,
@@ -3912,21 +3976,27 @@ export default function HomeScreen({ navigation, route }: any) {
               />
             </View>
 
-            {activeStudent && isChildViewActive ? (
+            {activeStudent && (student || isChildViewActive) ? (
               /* ============================================================ */
-              /* 1. TAMPILAN DASHBOARD KETIKA ANAK TERPILIH (SESUAI MOCKUP)   */
+              /* 1. TAMPILAN BERANDA ORANG TUA & SISWA (SERAGAM 100%)         */
               /* ============================================================ */
               <>
 
-                {/* Hero Greeting: "Selamat datang kembali Ayah/Bunda 👋" */}
+                {/* Hero Greeting */}
                 <View style={styles.parentActiveHeroBox}>
-                  <Text style={styles.parentActiveSalam}>Selamat datang kembali</Text>
+                  <Text style={styles.parentActiveSalam}>
+                    {student && !parent ? 'Selamat datang kembali' : 'Selamat datang kembali'}
+                  </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Text style={styles.parentActiveAyahBunda}>Ayah/Bunda</Text>
+                    <Text style={styles.parentActiveAyahBunda}>
+                      {student && !parent ? childNickname : 'Ayah/Bunda'}
+                    </Text>
                     <Text style={{ fontSize: 20 }}> 👋</Text>
                   </View>
                   <Text style={styles.parentActiveSummary}>
-                    Berikut ringkasan aktivitas {childNickname} hari ini.
+                    {student && !parent
+                      ? 'Berikut ringkasan aktivitas belajar kamu hari ini.'
+                      : `Berikut ringkasan aktivitas ${childNickname} hari ini.`}
                   </Text>
                 </View>
 
@@ -4388,7 +4458,11 @@ export default function HomeScreen({ navigation, route }: any) {
                     </View>
                     <View style={{ flex: 1, marginLeft: 12 }}>
                       <Text style={styles.parentSchedEmptyTitle}>Tidak ada jadwal hari ini</Text>
-                      <Text style={styles.parentSchedEmptySub}>Jadwal pelajaran ananda belum dimulai atau sedang libur.</Text>
+                      <Text style={styles.parentSchedEmptySub}>
+                        {student && !parent
+                          ? 'Jadwal pelajaran hari ini belum dimulai atau sedang libur.'
+                          : 'Jadwal pelajaran ananda belum dimulai atau sedang libur.'}
+                      </Text>
                     </View>
                   </View>
                 )}
@@ -4956,7 +5030,9 @@ export default function HomeScreen({ navigation, route }: any) {
                     onPress={() => setShowAllNews(true)}
                   >
                     <Text style={[styles.homeWidgetMoreText, { color: '#004D32', fontWeight: '700' }]}>
-                      Lihat semua arsip warta & informasi seluruh unit pendidikan ananda
+                      {student && !parent
+                        ? 'Lihat semua arsip warta & informasi unit pendidikan'
+                        : 'Lihat semua arsip warta & informasi seluruh unit pendidikan ananda'}
                     </Text>
                     <MaterialCommunityIcons name="arrow-right" size={13} color="#004D32" />
                   </TouchableOpacity>
@@ -5361,7 +5437,7 @@ export default function HomeScreen({ navigation, route }: any) {
         {/* SHEET PUTIH/SLATE: Melengkung Dimulai Tepat di Bawah Anak    */}
         {/* Body otomatis bergeser ke bawah saat sticky header aktif      */}
         {/* ============================================================ */}
-        {(!parent && !isTuOnly && !teacher && !principal && !divisi && !foundation && !superAdmin && !(isDualRole && !isDualRoleWorkspaceActive)) && (
+        {(!isFamilyHome && !isTuOnly && !teacher && !principal && !divisi && !foundation && !superAdmin && !(isDualRole && !isDualRoleWorkspaceActive)) && (
           <Animated.View style={styles.curvedSheetBody}>
 
         {tu && !principal && !foundation && !superAdmin && !divisi ? (
