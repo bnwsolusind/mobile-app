@@ -27,141 +27,131 @@ export default function FoundationDashboardView({
 
   return (
     <View style={styles.container}>
-      {/* 1. Hub Yayasan */}
-      <View style={styles.hubHeaderRow}>
-        <View style={styles.hubHeaderLeft}>
-          <View style={styles.hubPulseBox}>
-            <View style={styles.pulseDot} />
-            <MaterialCommunityIcons name="domain" size={17} color="#059669" />
+      {/* 1 & 2. Wadah Kartu Putih Solid: Konsolidasi Yayasan + 4 KPI */}
+      <View style={styles.sectionCard}>
+        <View style={styles.hubHeaderRow}>
+          <View style={styles.hubHeaderLeft}>
+            <View style={styles.hubPulseBox}>
+              <View style={styles.pulseDot} />
+              <MaterialCommunityIcons name="domain" size={17} color="#059669" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.hubTitle}>Konsolidasi Yayasan Terpadu</Text>
+              <Text style={styles.hubSubtitle}>
+                Monitoring lintas unit & tata kelola pendidikan
+              </Text>
+            </View>
           </View>
-          <View>
-            <Text style={styles.hubTitle}>Konsolidasi Yayasan Terpadu</Text>
-            <Text style={styles.hubSubtitle}>
-              Monitoring lintas unit & tata kelola pendidikan
-            </Text>
-          </View>
+
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => navigation?.navigate('Data')}
+            style={styles.portalPillBtn}
+          >
+            <Text style={styles.portalPillText}>Pusat Data</Text>
+            <MaterialCommunityIcons name="chevron-right" size={14} color="#065F46" />
+          </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => navigation?.navigate('Data')}
-          style={styles.portalPillBtn}
-        >
-          <Text style={styles.portalPillText}>Pusat Data</Text>
-          <MaterialCommunityIcons name="chevron-right" size={14} color="#065F46" />
-        </TouchableOpacity>
+        {/* 2. 4 KPI Foundation Cards (Seragam Putih Solid Bersih) */}
+        <View style={styles.kpiGrid}>
+          {/* KPI 1: Total Santri Seluruh Unit */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => navigation?.navigate('Data')}
+            style={styles.kpiCard}
+          >
+            <View style={styles.kpiGradient}>
+              <View style={styles.kpiTopRow}>
+                <View style={[styles.kpiIconWrap, { backgroundColor: '#059669' }]}>
+                  <MaterialCommunityIcons name="account-group" size={18} color="#FFFFFF" />
+                </View>
+                <Text style={[styles.kpiCount, { color: '#047857' }]}>
+                  {totalStudents}
+                </Text>
+              </View>
+              <Text style={styles.kpiLabel}>Total Peserta Didik</Text>
+              <Text style={styles.kpiSub}>Semua unit terpadu</Text>
+            </View>
+          </TouchableOpacity>
+
+          {/* KPI 2: Total SDM Pendidik & Staf */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => navigation?.navigate('Data')}
+            style={styles.kpiCard}
+          >
+            <View style={styles.kpiGradient}>
+              <View style={styles.kpiTopRow}>
+                <View style={[styles.kpiIconWrap, { backgroundColor: '#0284C7' }]}>
+                  <MaterialCommunityIcons name="briefcase-account" size={18} color="#FFFFFF" />
+                </View>
+                <Text style={[styles.kpiCount, { color: '#0369A1' }]}>
+                  {totalEmployees}
+                </Text>
+              </View>
+              <Text style={styles.kpiLabel}>SDM & Pendidik</Text>
+              <Text style={styles.kpiSub}>Guru dan tenaga TU</Text>
+            </View>
+          </TouchableOpacity>
+
+          {/* KPI 3: Unit Pendidikan */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => navigation?.navigate('Data')}
+            style={styles.kpiCard}
+          >
+            <View style={styles.kpiGradient}>
+              <View style={styles.kpiTopRow}>
+                <View style={[styles.kpiIconWrap, { backgroundColor: '#D97706' }]}>
+                  <MaterialCommunityIcons name="domain" size={18} color="#FFFFFF" />
+                </View>
+                <Text style={[styles.kpiCount, { color: '#B45309' }]}>
+                  {totalUnits}
+                </Text>
+              </View>
+              <Text style={styles.kpiLabel}>Unit Pendidikan</Text>
+              <Text style={styles.kpiSub}>TK, SD, SMP, SMA, Ponpes</Text>
+            </View>
+          </TouchableOpacity>
+
+          {/* KPI 4: Rombel & Asrama */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => navigation?.navigate('Data')}
+            style={styles.kpiCard}
+          >
+            <View style={styles.kpiGradient}>
+              <View style={styles.kpiTopRow}>
+                <View style={[styles.kpiIconWrap, { backgroundColor: '#7C3AED' }]}>
+                  <MaterialCommunityIcons name="door-open" size={18} color="#FFFFFF" />
+                </View>
+                <Text style={[styles.kpiCount, { color: '#6D28D9' }]}>
+                  {totalClasses}
+                </Text>
+              </View>
+              <Text style={styles.kpiLabel}>Rombel & Asrama</Text>
+              <Text style={styles.kpiSub}>Kapasitas terkelola</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* 2. 4 KPI Foundation Cards */}
-      <View style={styles.kpiGrid}>
-        {/* KPI 1: Total Santri Seluruh Unit */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => navigation?.navigate('Data')}
-          style={[styles.kpiCard, { borderColor: '#A7F3D0' }]}
-        >
-          <LinearGradient
-            colors={['#ECFDF5', '#F0FDF4']}
-            style={styles.kpiGradient}
-          >
-            <View style={styles.kpiTopRow}>
-              <View style={[styles.kpiIconWrap, { backgroundColor: '#059669' }]}>
-                <MaterialCommunityIcons name="account-group" size={18} color="#FFFFFF" />
-              </View>
-              <Text style={[styles.kpiCount, { color: '#047857' }]}>
-                {totalStudents}
-              </Text>
-            </View>
-            <Text style={styles.kpiLabel}>Total Peserta Didik</Text>
-            <Text style={styles.kpiSub}>Semua unit terpadu</Text>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        {/* KPI 2: Total SDM Pendidik & Staf */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => navigation?.navigate('Data')}
-          style={[styles.kpiCard, { borderColor: '#BAE6FD' }]}
-        >
-          <LinearGradient
-            colors={['#F0F9FF', '#E0F2FE']}
-            style={styles.kpiGradient}
-          >
-            <View style={styles.kpiTopRow}>
-              <View style={[styles.kpiIconWrap, { backgroundColor: '#0284C7' }]}>
-                <MaterialCommunityIcons name="briefcase-account" size={18} color="#FFFFFF" />
-              </View>
-              <Text style={[styles.kpiCount, { color: '#0369A1' }]}>
-                {totalEmployees}
-              </Text>
-            </View>
-            <Text style={styles.kpiLabel}>SDM & Pendidik</Text>
-            <Text style={styles.kpiSub}>Guru dan tenaga TU</Text>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        {/* KPI 3: Unit Pendidikan */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => navigation?.navigate('Data')}
-          style={[styles.kpiCard, { borderColor: '#FDE68A' }]}
-        >
-          <LinearGradient
-            colors={['#FFFBEB', '#FEF3C7']}
-            style={styles.kpiGradient}
-          >
-            <View style={styles.kpiTopRow}>
-              <View style={[styles.kpiIconWrap, { backgroundColor: '#D97706' }]}>
-                <MaterialCommunityIcons name="domain" size={18} color="#FFFFFF" />
-              </View>
-              <Text style={[styles.kpiCount, { color: '#B45309' }]}>
-                {totalUnits}
-              </Text>
-            </View>
-            <Text style={styles.kpiLabel}>Unit Pendidikan</Text>
-            <Text style={styles.kpiSub}>TK, SD, SMP, SMA, Ponpes</Text>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        {/* KPI 4: Rombel & Asrama */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => navigation?.navigate('Data')}
-          style={[styles.kpiCard, { borderColor: '#DDD6FE' }]}
-        >
-          <LinearGradient
-            colors={['#F5F3FF', '#EDE9FE']}
-            style={styles.kpiGradient}
-          >
-            <View style={styles.kpiTopRow}>
-              <View style={[styles.kpiIconWrap, { backgroundColor: '#7C3AED' }]}>
-                <MaterialCommunityIcons name="door-open" size={18} color="#FFFFFF" />
-              </View>
-              <Text style={[styles.kpiCount, { color: '#6D28D9' }]}>
-                {totalClasses}
-              </Text>
-            </View>
-            <Text style={styles.kpiLabel}>Rombel & Asrama</Text>
-            <Text style={styles.kpiSub}>Kapasitas terkelola</Text>
-          </LinearGradient>
-        </TouchableOpacity>
-      </View>
-
-      {/* 2.5 Executive Disiplin & SP Alert/Card */}
+      {/* 2.5 Executive Disiplin & SP Alert/Card (Seragam Putih Solid) */}
       <TouchableOpacity
         activeOpacity={0.88}
         onPress={() => setIsDisciplineModalOpen(true)}
         style={{
-          backgroundColor: '#FFFBEB',
+          backgroundColor: '#FFFFFF',
           borderRadius: 20,
-          borderWidth: 1.5,
-          borderColor: '#FDE68A',
+          borderWidth: 1,
+          borderColor: '#E2E8F0',
           padding: 14,
           marginBottom: 16,
-          shadowColor: '#D97706',
+          shadowColor: '#0F172A',
           shadowOffset: { width: 0, height: 3 },
-          shadowOpacity: 0.08,
-          shadowRadius: 6,
+          shadowOpacity: 0.06,
+          shadowRadius: 8,
           elevation: 2,
         }}
       >
@@ -344,18 +334,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginBottom: 16,
   },
   kpiCard: {
-    width: '48.5%',
-    borderRadius: 18,
-    borderWidth: 1.5,
+    width: '48.2%',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     overflow: 'hidden',
-    shadowColor: '#059669',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2,
   },
   kpiGradient: {
     padding: 13,
@@ -397,14 +383,14 @@ const styles = StyleSheet.create({
   },
   sectionCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 22,
+    borderRadius: 20,
     padding: 15,
     marginBottom: 16,
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
-    shadowColor: '#059669',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 3,
   },

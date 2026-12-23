@@ -243,12 +243,8 @@ export default function EmployeeHeaderCard({
     ];
   })();
 
-  // Seragamkan seluruh kartu non-teacher (termasuk Yayasan, Super Admin & Alumni) ke gradasi Emerald resmi
-  const cardGradient: [string, string, string] = principal || isDivisi || foundation || superAdmin
-    ? ['#065F46', '#047857', '#10B981']
-    : alumni
-    ? ['#047857', '#059669', '#10B981']
-    : ['#0D6B42', '#18A165', '#2BD988'];
+  // Seragamkan seluruh kartu non-teacher (Yayasan, Super Admin, Alumni, Pegawai) ke satu gradasi Emerald resmi
+  const cardGradient: [string, string, string] = ['#0D6B42', '#18A165', '#2BD988'];
 
   const roleIcon = principal || isDivisi
     ? 'shield-check'
@@ -609,10 +605,10 @@ const styles = StyleSheet.create({
   },
   bodyOverlapBackdrop: {
     position: 'absolute',
-    left: 0,
-    right: 0,
+    left: -16,
+    right: -16,
     bottom: -24,
-    height: 72,
+    height: 76,
     justifyContent: 'flex-end',
     zIndex: 0,
     pointerEvents: 'none',

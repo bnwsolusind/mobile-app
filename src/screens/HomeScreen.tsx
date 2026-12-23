@@ -14510,8 +14510,9 @@ const styles = StyleSheet.create({
     shadowColor: '#4F46E5',
   },
   homeWidgetCardContainerEmerald: {
-    borderColor: '#A7F3D0',
-    shadowColor: '#059669',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
   },
   homeWidgetCardHeaderRow: {
     flexDirection: 'row',
