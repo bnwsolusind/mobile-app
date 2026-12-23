@@ -9,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  ToastAndroid,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -714,6 +713,14 @@ export default function BottomTabs() {
   }, [navigationRef]);
 
   const lastBackPressRef = useRef<number>(0);
+  const exitToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [exitToastVisible, setExitToastVisible] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (exitToastTimerRef.current) clearTimeout(exitToastTimerRef.current);
+    };
+  }, []);
 
   // Android hardware back button handler
   useEffect(() => {
@@ -728,7 +735,9 @@ export default function BottomTabs() {
           lastBackPressRef.current = now;
           if (Platform.OS === 'android') {
             appHaptics.warning();
-            ToastAndroid.show('Tekan sekali lagi untuk keluar dari aplikasi', ToastAndroid.SHORT);
+            setExitToastVisible(true);
+            if (exitToastTimerRef.current) clearTimeout(exitToastTimerRef.current);
+            exitToastTimerRef.current = setTimeout(() => setExitToastVisible(false), 2000);
           }
           return true; // Cegah keluar instan
         }
@@ -1297,6 +1306,39 @@ export default function BottomTabs() {
           }}
         />
       </Tab.Navigator>
+      {exitToastVisible && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 24,
+            right: 24,
+            bottom: Math.max(insets.bottom, 16) + 82,
+            alignItems: 'center',
+            zIndex: 9999,
+          }}
+        >
+          <View
+            style={{
+              backgroundColor: '#064E3B',
+              paddingHorizontal: 18,
+              paddingVertical: 11,
+              borderRadius: 999,
+              borderWidth: 1,
+              borderColor: 'rgba(16, 185, 129, 0.45)',
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.2,
+              shadowRadius: 8,
+              elevation: 8,
+            }}
+          >
+            <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }}>
+              Tekan sekali lagi untuk keluar dari aplikasi
+            </Text>
+          </View>
+        </View>
+      )}
       <InAppNotificationBanner
         onPressNotification={(data: any) => {
           try {

@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { getDynamicSemesterOptions } from '../../utils/academicYear';
 import {
-  Alert,
   Dimensions,
   Linking,
   Modal,
