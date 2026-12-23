@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
-const BIOMETRIC_STORAGE_KEY = '@simsit_biometric_session';
+const BIOMETRIC_STORAGE_KEY = '@darelimanedu_biometric_session';
 
 export interface BiometricSessionData {
   identifier: string;

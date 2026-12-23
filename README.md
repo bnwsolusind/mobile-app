@@ -1,6 +1,6 @@
-# Panduan Pengembangan SIMSIT Mobile (Android)
+# Panduan Pengembangan DARELIMANEDU Mobile (Android)
 
-Panduan lengkap instalasi dan konfigurasi aplikasi mobile SIMSIT berbasis **React Native (Expo Dev Client)**, mulai dari cloning/pulling project dari repository, konfigurasi environment, hingga menjalankan aplikasi di **Emulator Android** maupun **HP Fisik Android**.
+Panduan lengkap instalasi dan konfigurasi aplikasi mobile DARELIMANEDU berbasis **React Native (Expo Dev Client)**, mulai dari cloning/pulling project dari repository, konfigurasi environment, hingga menjalankan aplikasi di **Emulator Android** maupun **HP Fisik Android**.
 
 ---
 

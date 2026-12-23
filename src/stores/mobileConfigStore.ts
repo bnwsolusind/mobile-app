@@ -172,7 +172,7 @@ export const DEFAULT_MOBILE_CONFIG: MobileAppConfig = {
     font_scale: 'normal',
     button_radius: 14,
     card_radius: 18,
-    welcome_text: 'Ahlan wa Sahlan di SIMSIT',
+    welcome_text: 'Ahlan wa Sahlan di DARELIMANEDU',
     login_banner_url: null,
     has_dedicated_login_banner: false,
     news_gradient_start: '#FFFFFF',
@@ -245,7 +245,7 @@ export const DEFAULT_MOBILE_CONFIG: MobileAppConfig = {
     maintenance_message:
       'Sistem sedang dalam pemeliharaan rutin. Silakan coba beberapa saat lagi.',
     force_update: false,
-    update_url: 'https://play.google.com/store/apps/details?id=id.sch.dareliman.simsit',
+    update_url: 'https://play.google.com/store/apps/details?id=id.sch.dareliman.darelimanedu',
     mapbox_token: '',
   },
   onboarding: {

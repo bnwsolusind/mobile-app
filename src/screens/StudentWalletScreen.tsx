@@ -21,11 +21,13 @@ import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native'
 import { mobileApiService, unwrapApiData } from '../services/mobileApiService';
 import { getActiveBaseUrl } from '../services/api';
 import { useActiveChildStore } from '../stores/activeChildStore';
+import { useAuthStore } from '../stores/authStore';
 import { useWalletStore } from '../stores/walletStore';
 import ChildSelectorModal from '../components/ChildSelectorModal';
 import { AppFeedbackModal, FeedbackType } from '../components/AppFeedbackModal';
 import { getStudentAvatarSource } from '../utils/profile';
 import { getStudentAttendanceStatus } from '../utils/studentAttendanceHelper';
+import { subscribeRealtime } from '../services/realtimeClient';
 
 const PARENT_HOME_BG = require('../../assets/parent_home_bg.jpg');
 const NOMINAL_PRESETS = [50000, 100000, 150000, 200000, 250000];
@@ -68,8 +70,23 @@ export default function StudentWalletScreen() {
   const sId = student?.id || student?.student_id;
   const attendanceStatus = useMemo(() => getStudentAttendanceStatus(student), [student]);
 
+  const authUser = useAuthStore((s) => s.user);
+  const isStudentAccount = useMemo(() => {
+    const rawRoles: any[] = Array.isArray(authUser?.roles)
+      ? authUser.roles
+      : authUser?.role
+        ? [authUser.role]
+        : [];
+    const normalized = rawRoles.map((r) => String(typeof r === 'string' ? r : r?.name || '').trim().toLowerCase());
+    const hasParentOrAdmin = normalized.some((r) =>
+      ['orang tua', 'orang_tua', 'orang-tua', 'orangtua', 'wali murid', 'parent', 'wali', 'super admin', 'super_admin', 'admin'].includes(r)
+    );
+    const hasStudent = normalized.some((r) => ['siswa', 'student'].includes(r));
+    return hasStudent && !hasParentOrAdmin;
+  }, [authUser]);
+
   const [showChildSelectorModal, setShowChildSelectorModal] = useState(false);
-  const [activeTab, setActiveTab] = useState<'mutasi' | 'topup' | 'limit'>(
+  const [activeTab, setActiveTab] = useState<'mutasi' | 'topup' | 'limit' | 'pin'>(
     route?.params?.initialTab || 'topup'
   );
   const [loading, setLoading] = useState(true);
@@ -111,6 +128,13 @@ export default function StudentWalletScreen() {
   const [reqDailyLimit, setReqDailyLimit] = useState('');
   const [reqReason, setReqReason] = useState('');
   const [submittingLimit, setSubmittingLimit] = useState(false);
+
+  // PIN 6-Digit form
+  const [currentPin, setCurrentPin] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [showPinDigits, setShowPinDigits] = useState(false);
+  const [submittingPin, setSubmittingPin] = useState(false);
   const [feedback, setFeedback] = useState<{
     visible: boolean;
     type: FeedbackType;
@@ -159,6 +183,15 @@ export default function StudentWalletScreen() {
       loadWalletData();
     }
   }, [isFocused, loadWalletData]);
+
+  // Refresh instan saat ada broadcast WebSocket dompet/notifikasi
+  useEffect(() => {
+    return subscribeRealtime((event) => {
+      if (event?.module === 'wallet' || event?.module === 'notification') {
+        loadWalletData();
+      }
+    });
+  }, [loadWalletData]);
 
   const effectiveNominal = useMemo(() => {
     if (!isCustomNominal) return selectedNominal;
@@ -264,9 +297,50 @@ export default function StudentWalletScreen() {
 
   const activeTopup = summary?.active_topup;
   const limits = summary?.limits || {};
+  const pinSecurity = summary?.pin_security || {};
   const spentToday = Number(limits.spent_today || 0);
   const dailyLimit = Number(limits.effective_daily_limit || 25000);
   const limitPct = dailyLimit > 0 ? Math.min(100, Math.round((spentToday / dailyLimit) * 100)) : 0;
+  const requiresCurrentPin = Boolean(isStudentAccount && pinSecurity?.has_pin);
+
+  const handleSubmitPin = async () => {
+    const cleanNew = newPin.replace(/\D/g, '');
+    const cleanConfirm = confirmPin.replace(/\D/g, '');
+    const cleanCurrent = currentPin.replace(/\D/g, '');
+
+    if (requiresCurrentPin && cleanCurrent.length !== 6) {
+      showFeedback('warning', 'PIN Lama Wajib Diisi', 'Masukkan PIN lama yang terdiri dari 6 digit angka.');
+      return;
+    }
+    if (cleanNew.length !== 6) {
+      showFeedback('warning', 'Format PIN Tidak Valid', 'PIN baru harus terdiri dari tepat 6 digit angka.');
+      return;
+    }
+    if (cleanNew !== cleanConfirm) {
+      showFeedback('warning', 'Konfirmasi PIN Tidak Cocok', 'Pastikan konfirmasi PIN sama persis dengan PIN baru.');
+      return;
+    }
+
+    try {
+      setSubmittingPin(true);
+      const res = await mobileApiService.setWalletPin({
+        student_id: sId ? String(sId) : undefined,
+        current_pin: requiresCurrentPin ? cleanCurrent : undefined,
+        new_pin: cleanNew,
+        confirm_pin: cleanConfirm,
+      });
+      showFeedback('success', 'PIN Belanja Tersimpan', res?.message || 'PIN 6-digit koperasi berhasil diperbarui.');
+      setCurrentPin('');
+      setNewPin('');
+      setConfirmPin('');
+      await loadWalletData();
+    } catch (e: any) {
+      const msg = e?.response?.data?.message || 'Gagal menyimpan PIN belanja. Periksa kembali input Anda.';
+      showFeedback('error', 'Gagal Menyimpan PIN', msg);
+    } finally {
+      setSubmittingPin(false);
+    }
+  };
 
   // Auto-polling tiap 10 detik saat layar terbuka & masih ada top up MENUNGGU
   useEffect(() => {
@@ -463,9 +537,10 @@ export default function StudentWalletScreen() {
         {/* Segmented Sub-Tabs */}
         <View style={styles.tabBar}>
           {[
-            { id: 'topup', label: 'Top Up VA', icon: 'wallet-plus-outline' },
-            { id: 'mutasi', label: 'List Transaksi', icon: 'format-list-bulleted' },
-            { id: 'limit', label: 'Batas Belanja', icon: 'shield-check-outline' },
+            { id: 'topup', label: 'Top Up', icon: 'wallet-plus-outline' },
+            { id: 'mutasi', label: 'Transaksi', icon: 'format-list-bulleted' },
+            { id: 'limit', label: 'Limit', icon: 'shield-check-outline' },
+            { id: 'pin', label: 'PIN 6-Digit', icon: 'lock-outline' },
           ].map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -476,10 +551,10 @@ export default function StudentWalletScreen() {
               >
                 <MaterialCommunityIcons
                   name={tab.icon as any}
-                  size={16}
+                  size={15}
                   color={active ? '#FFFFFF' : '#475569'}
                 />
-                <Text style={[styles.tabBtnText, active && styles.tabBtnTextActive]}>
+                <Text style={[styles.tabBtnText, active && styles.tabBtnTextActive]} numberOfLines={1}>
                   {tab.label}
                 </Text>
               </TouchableOpacity>
@@ -927,6 +1002,157 @@ export default function StudentWalletScreen() {
                       </View>
                     ))
                   )}
+                </View>
+              </View>
+            )}
+
+            {/* TAB 4: KEAMANAN PIN 6-DIGIT KOPERASI */}
+            {activeTab === 'pin' && (
+              <View style={{ gap: 12 }}>
+                <View style={styles.card}>
+                  <View style={styles.cardHeaderRow}>
+                    <MaterialCommunityIcons name="shield-lock-outline" size={18} color="#059669" />
+                    <Text style={styles.cardTitle}>Keamanan PIN Belanja Koperasi (6 Digit)</Text>
+                  </View>
+
+                  <View style={styles.limitGrid}>
+                    <View style={styles.limitStatBox}>
+                      <Text style={styles.limitStatLabel}>Status PIN</Text>
+                      <Text
+                        style={[
+                          styles.limitStatValue,
+                          {
+                            color: pinSecurity?.is_pin_locked
+                              ? '#DC2626'
+                              : pinSecurity?.has_pin
+                                ? '#059669'
+                                : '#D97706',
+                          },
+                        ]}
+                      >
+                        {pinSecurity?.is_pin_locked
+                          ? 'Terkunci'
+                          : pinSecurity?.has_pin
+                            ? 'Aktif'
+                            : 'Belum Diatur'}
+                      </Text>
+                    </View>
+                    <View style={styles.limitStatBox}>
+                      <Text style={styles.limitStatLabel}>Kebijakan Unit</Text>
+                      <Text style={styles.limitStatValue}>
+                        {pinSecurity?.require_pin === false ? 'Opsional' : 'Wajib PIN'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {pinSecurity?.is_pin_locked && (
+                    <View style={styles.inlineErrorBox}>
+                      <MaterialCommunityIcons name="lock-alert-outline" size={15} color="#DC2626" />
+                      <Text style={styles.inlineErrorText}>
+                        PIN terkunci sementara karena salah memasukkan PIN berulang kali
+                        {pinSecurity?.pin_locked_until ? ` (hingga ${formatDateTime(pinSecurity.pin_locked_until)})` : ''}.
+                        {!isStudentAccount
+                          ? ' Anda dapat langsung mengatur PIN baru di bawah ini untuk membuka kunci.'
+                          : ' Hubungi Orang Tua atau Admin Unit untuk mereset PIN.'}
+                      </Text>
+                    </View>
+                  )}
+
+                  {Number(pinSecurity?.pin_free_max_amount || 0) > 0 && (
+                    <View style={[styles.infoBox, { marginTop: 8 }]}>
+                      <MaterialCommunityIcons name="information-outline" size={18} color="#059669" />
+                      <Text style={styles.infoText}>
+                        Transaksi hingga <Text style={{ fontWeight: '800' }}>{formatRupiah(pinSecurity.pin_free_max_amount)}</Text> tidak memerlukan PIN. Di atas nominal tersebut wajib memasukkan PIN 6 digit.
+                      </Text>
+                    </View>
+                  )}
+
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, marginBottom: 4 }}>
+                    <Text style={[styles.sectionLabel, { marginTop: 0, marginBottom: 0 }]}>
+                      {pinSecurity?.has_pin ? 'Ubah / Reset PIN 6-Digit' : 'Buat PIN Belanja Baru (6 Digit)'}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => setShowPinDigits((v) => !v)}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 }}
+                    >
+                      <MaterialCommunityIcons
+                        name={showPinDigits ? 'eye-off-outline' : 'eye-outline'}
+                        size={15}
+                        color="#059669"
+                      />
+                      <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#059669' }}>
+                        {showPinDigits ? 'Sembunyikan' : 'Lihat PIN'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {requiresCurrentPin && (
+                    <TextInput
+                      value={currentPin}
+                      onChangeText={(t) => setCurrentPin(t.replace(/\D/g, '').slice(0, 6))}
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      secureTextEntry={!showPinDigits}
+                      placeholder="PIN Lama (6 digit angka)"
+                      style={[styles.input, { marginBottom: 8, letterSpacing: showPinDigits ? 4 : 2 }]}
+                    />
+                  )}
+
+                  <TextInput
+                    value={newPin}
+                    onChangeText={(t) => setNewPin(t.replace(/\D/g, '').slice(0, 6))}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    secureTextEntry={!showPinDigits}
+                    placeholder="PIN Baru (6 digit angka)"
+                    style={[styles.input, { letterSpacing: showPinDigits ? 4 : 2 }]}
+                    onFocus={() => {
+                      setTimeout(() => {
+                        scrollRef.current?.scrollTo({ y: 260, animated: true });
+                      }, 180);
+                    }}
+                  />
+
+                  <TextInput
+                    value={confirmPin}
+                    onChangeText={(t) => setConfirmPin(t.replace(/\D/g, '').slice(0, 6))}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    secureTextEntry={!showPinDigits}
+                    placeholder="Konfirmasi PIN Baru (6 digit angka)"
+                    style={[styles.input, { marginTop: 8, letterSpacing: showPinDigits ? 4 : 2 }]}
+                    onFocus={() => {
+                      setTimeout(() => {
+                        scrollRef.current?.scrollTo({ y: 310, animated: true });
+                      }, 180);
+                    }}
+                  />
+
+                  <Text style={{ fontSize: 11, color: '#64748B', marginTop: 6 }}>
+                    {!isStudentAccount
+                      ? 'Sebagai Orang Tua, Anda dapat langsung membuat atau mereset PIN belanja anak tanpa perlu memasukkan PIN lama.'
+                      : `Maksimal ${pinSecurity?.max_pin_attempts || 5}× salah memasukkan PIN di kasir koperasi sebelum dompet terkunci ${pinSecurity?.pin_lock_minutes || 15} menit.`}
+                  </Text>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.primaryBtn,
+                      (submittingPin || newPin.length !== 6 || confirmPin.length !== 6) && { opacity: 0.6 },
+                    ]}
+                    onPress={handleSubmitPin}
+                    disabled={submittingPin || newPin.length !== 6 || confirmPin.length !== 6}
+                  >
+                    {submittingPin ? (
+                      <ActivityIndicator color="#FFF" />
+                    ) : (
+                      <>
+                        <MaterialCommunityIcons name="lock-check-outline" size={18} color="#FFF" />
+                        <Text style={styles.primaryBtnText}>
+                          {pinSecurity?.has_pin ? 'Perbarui PIN 6-Digit' : 'Simpan PIN 6-Digit'}
+                        </Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
                 </View>
               </View>
             )}

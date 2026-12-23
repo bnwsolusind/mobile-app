@@ -89,30 +89,23 @@ export const normalizeApiUrl = (
   return parsed.toString().replace(/\/+$/, '');
 };
 
-/**
- * Hardcoded API Server Endpoint
- * Ubah alamat ini di kode jika ingin mengganti target server mobile-app.
- */
-export const HARDCODED_API_URL = 'https://demoapi.dareliman.sch.id/api';
-
 const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 export const hasConfiguredApiUrl = Boolean(configuredApiUrl);
 
+const getLocalDevFallbackUrl = (): string =>
+  Platform.OS === 'android' ? 'http://10.0.2.2:8000/api' : 'http://127.0.0.1:8000/api';
+
 /**
  * Resolusi base URL yang TIDAK PERNAH throw saat import-time.
- * Alasan: api.ts diimpor di rantai startup (App -> BottomTabs -> mobileApiService -> api).
- * Throw di sini = crash sebelum App.mount = native splash stuck selamanya tanpa pesan error.
- * Kegagalan konfigurasi dilaporkan via console.warn; request yang gagal tetap ditangani
- * oleh interceptor + fallback offline di tiap screen.
+ * Sumber tunggal: EXPO_PUBLIC_API_URL dari file .env.
+ * Alasan tidak throw: api.ts diimpor di rantai startup (App -> BottomTabs -> mobileApiService -> api).
  */
 export const resolveBaseUrlSafe = (): string => {
   try {
     return getBaseUrl();
   } catch (err) {
-    if (__DEV__) {
-      console.log(`[API] Konfigurasi URL bermasalah, pakai fallback: ${(err as Error)?.message}`);
-    }
-    return HARDCODED_API_URL;
+    console.warn(`[API] Konfigurasi EXPO_PUBLIC_API_URL bermasalah: ${(err as Error)?.message}`);
+    return __DEV__ ? getLocalDevFallbackUrl() : '';
   }
 };
 
@@ -120,7 +113,11 @@ export const getBaseUrl = (): string => {
   if (configuredApiUrl) {
     return normalizeApiUrl(configuredApiUrl);
   }
-  return HARDCODED_API_URL;
+  if (__DEV__) {
+    return getLocalDevFallbackUrl();
+  }
+  console.warn('[API] EXPO_PUBLIC_API_URL belum disetel pada .env untuk build non-dev.');
+  return '';
 };
 
 export const API_BASE_URL = resolveBaseUrlSafe();

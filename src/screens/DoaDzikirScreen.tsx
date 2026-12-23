@@ -152,7 +152,7 @@ export default function DoaDzikirScreen({ navigation }: any) {
 
   const handleShare = async (doa: DoaItem) => {
     try {
-      const shareMessage = `*${doa.nama}*\n\n${doa.ar || ''}\n\n_${doa.tr || ''}_\n\nArtinya:\n"${doa.idn || ''}"\n\n${doa.tentang ? `Sumber: ${doa.tentang}` : ''}\n\n— SIMSIT Mobile (Doa & Dzikir Harian)`;
+      const shareMessage = `*${doa.nama}*\n\n${doa.ar || ''}\n\n_${doa.tr || ''}_\n\nArtinya:\n"${doa.idn || ''}"\n\n${doa.tentang ? `Sumber: ${doa.tentang}` : ''}\n\n— DARELIMANEDU Mobile (Doa & Dzikir Harian)`;
       await Share.share({
         title: doa.nama,
         message: shareMessage,

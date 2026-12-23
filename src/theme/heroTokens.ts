@@ -1,5 +1,5 @@
 /**
- * heroTokens.ts - Unified HeroUI Emerald-Teal Design Tokens for SIMSIT Mobile
+ * heroTokens.ts - Unified HeroUI Emerald-Teal Design Tokens for DARELIMANEDU Mobile
  * Shared across Parent/Student screens and Employee dashboards (Guru, Musyrif, TU, Kepsek, Divisi)
  * to guarantee visual consistency without touching business logic.
  */

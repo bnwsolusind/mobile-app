@@ -508,7 +508,7 @@ export default function ProfilScreen({ navigation }: any) {
           syncFormData(profile);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false));
 
     if (isParent) {
@@ -528,7 +528,7 @@ export default function ProfilScreen({ navigation }: any) {
             }
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   };
 
@@ -834,7 +834,7 @@ export default function ProfilScreen({ navigation }: any) {
         setFeedbackModal(null);
         try {
           await mobileApiService.logout();
-        } catch {}
+        } catch { }
         finally {
           clearSession();
         }
@@ -1006,21 +1006,21 @@ export default function ProfilScreen({ navigation }: any) {
                     <Text style={[styles.heroStatValue, { textAlign: 'center' }]} numberOfLines={2}>
                       {isParent && currentChild
                         ? String(
-                            currentChild?.education_unit?.name ||
-                            currentChild?.education_unit?.nama ||
-                            currentChild?.educationUnit?.name ||
-                            currentChild?.educationUnit?.nama ||
-                            currentChild?.kelas?.unit_pendidikan?.name ||
-                            currentChild?.kelas?.unit_pendidikan?.nama ||
-                            currentChild?.kelas?.unitPendidikan?.name ||
-                            currentChild?.kelas?.unitPendidikan?.nama ||
-                            currentChild?.unit_name ||
-                            (typeof currentChild?.unit === 'object' ? (currentChild?.unit?.name || currentChild?.unit?.nama) : currentChild?.unit) ||
-                            unitName ||
-                            'Unit Belajar'
-                          ).replace(/^Unit\s+/i, '')
+                          currentChild?.education_unit?.name ||
+                          currentChild?.education_unit?.nama ||
+                          currentChild?.educationUnit?.name ||
+                          currentChild?.educationUnit?.nama ||
+                          currentChild?.kelas?.unit_pendidikan?.name ||
+                          currentChild?.kelas?.unit_pendidikan?.nama ||
+                          currentChild?.kelas?.unitPendidikan?.name ||
+                          currentChild?.kelas?.unitPendidikan?.nama ||
+                          currentChild?.unit_name ||
+                          (typeof currentChild?.unit === 'object' ? (currentChild?.unit?.name || currentChild?.unit?.nama) : currentChild?.unit) ||
+                          unitName ||
+                          'Unit Belajar'
+                        ).replace(/^Unit\s+/i, '')
                         : isStudent
-                        ? String(
+                          ? String(
                             (user as any)?.student?.education_unit?.name ||
                             (user as any)?.student?.education_unit?.nama ||
                             (user as any)?.student?.educationUnit?.name ||
@@ -1031,7 +1031,7 @@ export default function ProfilScreen({ navigation }: any) {
                             unitName ||
                             'Unit Belajar'
                           ).replace(/^Unit\s+/i, '')
-                        : String(unitName || '').replace(/^Unit\s+/i, '') || 'Dar El-Iman'}
+                          : String(unitName || '').replace(/^Unit\s+/i, '') || 'Dar El-Iman'}
                     </Text>
                     <Text style={styles.heroStatLabel}>{isParent ? 'Unit Belajar' : isStudent ? 'Unit Belajar' : 'Unit Tugas'}</Text>
                   </View>

@@ -32,7 +32,7 @@ const FALLBACK_SLIDE_3 = require('../../assets/onboarding_slide_3.jpg');
 
 const FALLBACK_IMAGES = [FALLBACK_SLIDE_1, FALLBACK_SLIDE_2, FALLBACK_SLIDE_3];
 
-export const ONBOARDING_STORAGE_KEY = '@simsit_onboarding_completed';
+export const ONBOARDING_STORAGE_KEY = '@darelimanedu_onboarding_completed';
 
 type Props = {
   onFinish: () => void;

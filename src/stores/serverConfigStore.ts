@@ -23,7 +23,7 @@ export interface ServerPreset {
   getUrl: () => string;
 }
 
-export const SERVER_STORAGE_KEY = 'simsit_saved_server_config';
+export const SERVER_STORAGE_KEY = 'darelimanedu_saved_server_config';
 
 export const getLocalDevAutoUrl = (): string => {
   const metroHost = getMetroHostIp();
@@ -60,10 +60,11 @@ export const SERVER_PRESETS: ServerPreset[] = [
     badgeColor: '#D97706', // Amber
     icon: 'test-tube',
     getUrl: () => {
-      return (
+      const configured =
         process.env.EXPO_PUBLIC_STAGING_API_URL?.trim() ||
-        'https://demoapi.dareliman.sch.id/api'
-      );
+        process.env.EXPO_PUBLIC_API_URL?.trim() ||
+        '';
+      return configured ? normalizeApiUrl(configured) : '';
     },
   },
   {
@@ -74,10 +75,11 @@ export const SERVER_PRESETS: ServerPreset[] = [
     badgeColor: '#059669', // Emerald
     icon: 'shield-check',
     getUrl: () => {
-      return (
+      const configured =
         process.env.EXPO_PUBLIC_PROD_API_URL?.trim() ||
-        'https://demoapi.dareliman.sch.id/api'
-      );
+        process.env.EXPO_PUBLIC_API_URL?.trim() ||
+        '';
+      return configured ? normalizeApiUrl(configured) : '';
     },
   },
   {

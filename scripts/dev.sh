@@ -3,7 +3,7 @@
 set -u
 
 # ============================================================
-# SIMSIT MOBILE DEVELOPMENT SCRIPT
+# DARELIMANEDU MOBILE DEVELOPMENT SCRIPT
 # ============================================================
 
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -12,8 +12,8 @@ NODE_VERSION="22.23.2"
 NODE_BIN="$HOME/.nvm/versions/node/v$NODE_VERSION/bin"
 
 METRO_PORT="8081"
-PACKAGE="id.sch.dareliman.simsit"
-ACTIVITY="id.sch.dareliman.simsit/.MainActivity"
+PACKAGE="id.sch.dareliman.darelimanedu"
+ACTIVITY="id.sch.dareliman.darelimanedu/.MainActivity"
 ENV_FILE="$PROJECT_DIR/.env.local"
 
 ANDROID_SDK="$HOME/Library/Android/sdk"
@@ -25,7 +25,7 @@ ADB="$ANDROID_SDK/platform-tools/adb"
 
 echo ""
 echo "=========================================="
-echo " SIMSIT MOBILE DEVELOPMENT"
+echo " DARELIMANEDU MOBILE DEVELOPMENT"
 echo "=========================================="
 echo ""
 
@@ -373,7 +373,7 @@ echo "[9/9] Starting Expo Metro Bundler & Launching App..."
 echo ""
 
 echo "=========================================="
-echo " SIMSIT READY"
+echo " DARELIMANEDU READY"
 echo "=========================================="
 echo ""
 echo "Project : $PROJECT_DIR"
@@ -401,7 +401,7 @@ echo ""
     "$ADB" -s "$DEVICE" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
     "$ADB" -s "$DEVICE" shell wm dismiss-keyguard >/dev/null 2>&1 || true
 
-    # Buka Activity aplikasi SIMSIT
+    # Buka Activity aplikasi DARELIMANEDU
     "$ADB" -s "$DEVICE" shell am start -n "$ACTIVITY" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER >/dev/null 2>&1 || true
 
     # Beri sinyal reload React Native dev server
@@ -417,7 +417,7 @@ echo ""
 exec "$NODE_PATH" "$NPX_PATH" expo start \
     --dev-client \
     --clear \
-    --scheme simsit \
+    --scheme darelimanedu \
     --host localhost \
     --port "$METRO_PORT"
 

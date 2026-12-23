@@ -8494,7 +8494,12 @@ export default function HomeScreen({ navigation, route }: any) {
                 <TouchableOpacity
                   activeOpacity={0.85}
                   onPress={() => {
-                    Linking.openURL('https://wa.me/6281212345678?text=Halo%20Admin%20Sekolah%20Terpadu,%20saya%20orang%20tua%20siswa%20ingin%20bertanya%20terkait:');
+                    const rawPhone = String(mobileConfig?.branding?.contact?.phone || '').replace(/\D/g, '').replace(/^0/, '62');
+                    if (!rawPhone) {
+                      navigation?.navigate?.('Bantuan');
+                      return;
+                    }
+                    Linking.openURL(`https://wa.me/${rawPhone}?text=${encodeURIComponent('Assalamu\'alaikum Admin Sekolah Terpadu, saya orang tua siswa ingin bertanya terkait:')}`);
                   }}
                   style={{
                     backgroundColor: '#004D32',

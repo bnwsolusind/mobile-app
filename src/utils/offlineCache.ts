@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const CACHE_PREFIX = 'simsit_cache_';
+const CACHE_PREFIX = 'darelimanedu_cache_';
 const TTL_MS = 2 * 24 * 60 * 60 * 1000; // 2 hari dalam milliseconds (cukup untuk offline, tidak membebani storage)
 const MAX_CACHE_ENTRIES = 25; // Maksimal 25 entri cache aktif
 

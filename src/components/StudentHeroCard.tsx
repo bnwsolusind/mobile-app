@@ -146,7 +146,25 @@ export const StudentHeroCard: React.FC<StudentHeroCardProps> = ({
   let presensiTextColor = '#E2E8F0';
 
   const lowerPresensi = displayPresensi.toLowerCase();
-  if (lowerPresensi.includes('hadir') || lowerPresensi.includes('masuk') || lowerPresensi.includes('present')) {
+  if (lowerPresensi.includes('sudah pulang') || (lowerPresensi.includes('pulang') && !lowerPresensi.includes('izin'))) {
+    presensiDotColor = '#38BDF8'; // Sky Blue (Sudah Pulang)
+    presensiTextColor = '#E0F2FE';
+  } else if (lowerPresensi.includes('izin pulang')) {
+    presensiDotColor = '#60A5FA'; // Soft Blue (Izin Pulang)
+    presensiTextColor = '#DBEAFE';
+  } else if (lowerPresensi.includes('asrama')) {
+    presensiDotColor = '#2DD4BF'; // Teal (Di Asrama)
+    presensiTextColor = '#CCFBF1';
+  } else if (lowerPresensi.includes('kegiatan')) {
+    presensiDotColor = '#A5B4FC'; // Indigo (Kegiatan Sekolah)
+    presensiTextColor = '#E0E7FF';
+  } else if (lowerPresensi.includes('di rumah')) {
+    presensiDotColor = '#CBD5E1'; // Soft Slate (Di Rumah)
+    presensiTextColor = '#F1F5F9';
+  } else if (lowerPresensi.includes('tidak hadir') || lowerPresensi.includes('alpa') || lowerPresensi.includes('alpha') || lowerPresensi.includes('absen') || lowerPresensi.includes('absent')) {
+    presensiDotColor = '#F87171'; // Rose Red (Tidak Hadir)
+    presensiTextColor = '#FEE2E2';
+  } else if (lowerPresensi.includes('hadir') || lowerPresensi.includes('masuk') || lowerPresensi.includes('present')) {
     presensiDotColor = '#34D399'; // Emerald Green (Hadir)
     presensiTextColor = '#DEF7EC';
   } else if (lowerPresensi.includes('terlambat') || lowerPresensi.includes('late')) {
@@ -161,9 +179,6 @@ export const StudentHeroCard: React.FC<StudentHeroCardProps> = ({
   } else if (lowerPresensi.includes('izin') || lowerPresensi.includes('permit')) {
     presensiDotColor = '#60A5FA'; // Soft Blue (Izin)
     presensiTextColor = '#DBEAFE';
-  } else if (lowerPresensi.includes('alpa') || lowerPresensi.includes('alpha') || lowerPresensi.includes('tidak hadir') || lowerPresensi.includes('absen') || lowerPresensi.includes('absent')) {
-    presensiDotColor = '#F87171'; // Rose Red (Tidak Hadir)
-    presensiTextColor = '#FEE2E2';
   } else if (lowerPresensi.includes('belum')) {
     presensiDotColor = '#94A3B8'; // Slate Neutral (Belum Presensi)
     presensiTextColor = '#E2E8F0';

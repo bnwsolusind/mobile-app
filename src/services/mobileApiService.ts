@@ -1598,6 +1598,9 @@ export const mobileApiService = {
   requestWalletLimit: async (payload: { student_id?: string; requested_daily_limit: number; requested_per_tx_limit?: number | null; reason?: string }) => (
     await api.post('/portal/wallet/limit-requests', payload)
   ).data,
+  setWalletPin: async (payload: { student_id?: string; current_pin?: string; new_pin: string; confirm_pin: string }) => (
+    await api.post('/portal/wallet/pin', payload)
+  ).data,
   updateChatPresence: async (status: 'online' | 'busy' | 'offline' = 'online') => (
     await api.post('/chat/presence', { status })
   ).data,

@@ -214,8 +214,8 @@ assert.strictEqual(isSafeRemoteUrl('/storage/internal/path.png'), false);
 console.log('✓ Test 3 Passed: Dangerous URL schemes strictly blocked');
 
 // Test 4: Update store URL safety
-assert.strictEqual(isSafeUpdateUrl('market://details?id=id.sch.dareliman.simsit'), true);
-assert.strictEqual(isSafeUpdateUrl('https://play.google.com/store/apps/details?id=id.sch.dareliman.simsit'), true);
+assert.strictEqual(isSafeUpdateUrl('market://details?id=id.sch.dareliman.darelimanedu'), true);
+assert.strictEqual(isSafeUpdateUrl('https://play.google.com/store/apps/details?id=id.sch.dareliman.darelimanedu'), true);
 assert.strictEqual(isSafeUpdateUrl('javascript:void(0)'), false);
 console.log('✓ Test 4 Passed: Store update URL schemes validated');
 
@@ -256,18 +256,18 @@ assert.strictEqual(lanUrl, 'http://192.168.1.100:8000/api', 'Requirement 3: Expl
 console.log('✓ 6.3 Requirement 3: Explicit LAN URL is unchanged');
 
 // 6.4 Explicit HTTPS domain is unchanged
-const httpsUrl = resolveBaseUrl({ envUrl: 'https://simsit.example.sch.id/api', os: 'android', isDev: false });
-assert.strictEqual(httpsUrl, 'https://simsit.example.sch.id/api', 'Requirement 4: Explicit HTTPS domain must remain unchanged');
+const httpsUrl = resolveBaseUrl({ envUrl: 'https://darelimanedu.example.sch.id/api', os: 'android', isDev: false });
+assert.strictEqual(httpsUrl, 'https://darelimanedu.example.sch.id/api', 'Requirement 4: Explicit HTTPS domain must remain unchanged');
 console.log('✓ 6.4 Requirement 4: Explicit HTTPS domain is unchanged');
 
 // 6.5 Explicit /api/v1 path is preserved
-const v1Url = resolveBaseUrl({ envUrl: 'https://simsit.example.sch.id/api/v1', os: 'android', isDev: false });
-assert.strictEqual(v1Url, 'https://simsit.example.sch.id/api/v1', 'Requirement 5: Explicit /api/v1 path must be preserved');
+const v1Url = resolveBaseUrl({ envUrl: 'https://darelimanedu.example.sch.id/api/v1', os: 'android', isDev: false });
+assert.strictEqual(v1Url, 'https://darelimanedu.example.sch.id/api/v1', 'Requirement 5: Explicit /api/v1 path must be preserved');
 console.log('✓ 6.5 Requirement 5: Explicit /api/v1 path is preserved');
 
 // 6.6 Trailing slash is removed
 assert.strictEqual(normalizeApiUrl('http://127.0.0.1:8000/api/'), 'http://127.0.0.1:8000/api', 'Requirement 6: Trailing slash must be removed');
-assert.strictEqual(normalizeApiUrl('https://simsit.example.sch.id/api/'), 'https://simsit.example.sch.id/api', 'Requirement 6: Trailing slash must be removed');
+assert.strictEqual(normalizeApiUrl('https://darelimanedu.example.sch.id/api/'), 'https://darelimanedu.example.sch.id/api', 'Requirement 6: Trailing slash must be removed');
 console.log('✓ 6.6 Requirement 6: Trailing slash is cleanly removed');
 
 // 6.7 /api/api duplication is prevented
@@ -284,16 +284,16 @@ console.log('✓ 6.8 Requirement 8: All unsafe schemes (javascript, file, data, 
 
 // 6.9 Embedded credentials are rejected
 assert.throws(() => normalizeApiUrl('http://admin:secret@127.0.0.1:8000/api'), /Embedded credentials/, 'Requirement 9: Embedded credentials must be rejected');
-assert.throws(() => normalizeApiUrl('https://user:pass@simsit.example.sch.id/api'), /Embedded credentials/, 'Requirement 9: Embedded credentials must be rejected');
+assert.throws(() => normalizeApiUrl('https://user:pass@darelimanedu.example.sch.id/api'), /Embedded credentials/, 'Requirement 9: Embedded credentials must be rejected');
 console.log('✓ 6.9 Requirement 9: Embedded credentials strictly rejected');
 
 // 6.10 Production HTTP public domain is rejected
-assert.throws(() => normalizeApiUrl('http://simsit.example.sch.id/api', false), /Non-local production API URL must use HTTPS/, 'Requirement 10: Non-local HTTP domain in production must be rejected');
+assert.throws(() => normalizeApiUrl('http://darelimanedu.example.sch.id/api', false), /Non-local production API URL must use HTTPS/, 'Requirement 10: Non-local HTTP domain in production must be rejected');
 console.log('✓ 6.10 Requirement 10: Production HTTP public domain is rejected');
 
 // 6.11 Production HTTPS domain is accepted
-const prodHttps = normalizeApiUrl('https://simsit.example.sch.id/api', false);
-assert.strictEqual(prodHttps, 'https://simsit.example.sch.id/api', 'Requirement 11: Production HTTPS domain must be accepted');
+const prodHttps = normalizeApiUrl('https://darelimanedu.example.sch.id/api', false);
+assert.strictEqual(prodHttps, 'https://darelimanedu.example.sch.id/api', 'Requirement 11: Production HTTPS domain must be accepted');
 console.log('✓ 6.11 Requirement 11: Production HTTPS domain is accepted');
 
 // 6.12 Explicit environment produces exactly one candidate URL
@@ -322,7 +322,7 @@ console.log('✓ 6.14 Requirement 14: Explicit environment never rotates to 10.0
 const loginEndpoint = `${usbUrl}/auth/login`;
 assert.strictEqual(loginEndpoint, 'http://127.0.0.1:8000/api/auth/login', 'Requirement 15: Login endpoint must resolve correctly');
 const prodLogin = `${prodHttps}/auth/login`;
-assert.strictEqual(prodLogin, 'https://simsit.example.sch.id/api/auth/login', 'Requirement 15: Production login endpoint must resolve correctly');
+assert.strictEqual(prodLogin, 'https://darelimanedu.example.sch.id/api/auth/login', 'Requirement 15: Production login endpoint must resolve correctly');
 console.log('✓ 6.15 Requirement 15: Login endpoint resolves correctly for development and production');
 
 // 6.16 Network failure retains configured active URL

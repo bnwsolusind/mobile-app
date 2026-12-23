@@ -32,7 +32,7 @@ export default function MaintenanceScreen() {
 
       <Text style={styles.badge}>PEMELIHARAAN SISTEM</Text>
 
-      <Text style={styles.title}>{config.branding?.app_name || 'SIMSIT'}</Text>
+      <Text style={styles.title}>{config.branding?.app_name || 'DARELIMANEDU'}</Text>
       {Boolean(config.branding?.school_name) && (
         <Text style={styles.schoolName}>{config.branding.school_name}</Text>
       )}

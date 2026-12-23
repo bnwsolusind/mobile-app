@@ -26,10 +26,10 @@
    - Menjalankan background worker sebelum Metro aktif:
      1. Menunggu hingga Metro bundler siap merespons (`http://localhost:8081/status`).
      2. Menyalakan layar HP (`input keyevent KEYCODE_WAKEUP`) dan membuka kunci (`wm dismiss-keyguard`).
-     3. Membuka Activity utama aplikasi SIMSIT (`am start -n id.sch.dareliman.simsit/.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER`).
+     3. Membuka Activity utama aplikasi DARELIMANEDU (`am start -n id.sch.dareliman.darelimanedu/.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER`).
      4. Mengirim sinyal broadcast reload (`ACTION_RELOAD`) agar aplikasi langsung me-refresh bundle dari Metro.
 5. **Konfigurasi Expo:**
-   - Menambahkan opsi `--scheme simsit` untuk menghindari peringatan URI scheme dev-client.
+   - Menambahkan opsi `--scheme darelimanedu` untuk menghindari peringatan URI scheme dev-client.
 
 ---
 
@@ -39,7 +39,7 @@
   - Script mendeteksi perangkat fisik Vivo V2322 (`192.168.1.7:41919`).
   - Metro bundler berhasil aktif di port 8081 dengan Node v22.23.2.
   - ADB reverse port 8081 dan 8000 berhasil dipasang.
-  - Aplikasi `id.sch.dareliman.simsit` berhasil diluncurkan ke layar HP dan menjadi `mCurrentFocus` / `mFocusedApp`.
+  - Aplikasi `id.sch.dareliman.darelimanedu` berhasil diluncurkan ke layar HP dan menjadi `mCurrentFocus` / `mFocusedApp`.
   - Tangkapan layar dari HP fisik berhasil diambil dan memverifikasi aplikasi tampil sempurna di HP.
 
 ---

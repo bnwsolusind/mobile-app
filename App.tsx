@@ -23,6 +23,7 @@ import NetworkStatusBar from './src/components/NetworkStatusBar';
 import { SimulationClockBanner } from './src/components/SimulationClockBanner';
 import GlobalFeedbackContainer from './src/components/GlobalFeedbackContainer';
 import { useAuthStore } from './src/stores/authStore';
+import { disconnectMobileRealtime, initMobileRealtime } from './src/services/realtimeClient';
 import { useMobileConfigStore } from './src/stores/mobileConfigStore';
 import { useServerConfigStore } from './src/stores/serverConfigStore';
 import { useSimulationClockStore } from './src/stores/simulationClockStore';
@@ -38,8 +39,20 @@ function isValidHex(color: string | undefined): boolean {
 
 export default function App() {
   const token = useAuthStore((state) => state.token);
+  const user = useAuthStore((state) => state.user);
   const isHydrated = useAuthStore((state) => state.isHydrated);
   const hydrateAuth = useAuthStore((state) => state.hydrate);
+
+  useEffect(() => {
+    if (user?.id && token) {
+      initMobileRealtime(user, token);
+    } else {
+      disconnectMobileRealtime();
+    }
+    return () => {
+      disconnectMobileRealtime();
+    };
+  }, [user?.id, user?.unit_id, token]);
 
   const [splashFinished, setSplashFinished] = useState(false);
   const handleSplashFinish = React.useCallback(() => {

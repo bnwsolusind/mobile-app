@@ -162,8 +162,8 @@ export default function BantuanScreen({ navigation }: any) {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [contactPhone, setContactPhone] = useState<string>('081234567890');
-  const [contactEmail, setContactEmail] = useState<string>('bantuan@dareliman.sch.id');
+  const [contactPhone, setContactPhone] = useState<string>('');
+  const [contactEmail, setContactEmail] = useState<string>('');
 
   const handleBack = () => {
     const handled = useNavigationHistoryStore.getState().goBackDynamic(navigation);
@@ -227,6 +227,7 @@ export default function BantuanScreen({ navigation }: any) {
 
   const handleOpenWhatsApp = () => {
     const cleanPhone = contactPhone.replace(/[^0-9]/g, '');
+    if (!cleanPhone) return;
     const phoneWithCountry = cleanPhone.startsWith('0') ? `62${cleanPhone.slice(1)}` : cleanPhone;
     const message = encodeURIComponent('Assalamu’alaikum Admin Bantuan DARELIMANEDU, saya memerlukan panduan/bantuan terkait aplikasi.');
     Linking.openURL(`https://wa.me/${phoneWithCountry}?text=${message}`).catch(() => {
@@ -235,6 +236,7 @@ export default function BantuanScreen({ navigation }: any) {
   };
 
   const handleOpenEmail = () => {
+    if (!contactEmail) return;
     const subject = encodeURIComponent('Bantuan Aplikasi DARELIMANEDU Terpadu');
     Linking.openURL(`mailto:${contactEmail}?subject=${subject}`).catch(() => {});
   };
